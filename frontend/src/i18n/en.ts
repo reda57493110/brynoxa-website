@@ -193,7 +193,6 @@ export const en = {
     setupsBandTitle: 'Made for how you use it',
     setupsBandKicker: 'Gaming · Study · Work · Creation',
     setupsBandBody: 'Tell us what it’s for: we show the PC, screen and gear that fit.',
-    brandsTitle: 'Our brands',
     scrollPrev: 'Previous products',
     scrollNext: 'Next products',
     freeDelivery: 'Free delivery',

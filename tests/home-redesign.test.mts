@@ -12,7 +12,7 @@ const src = (p: string) => fs.readFileSync(path.join(root, 'frontend/src', p), '
 
 test('order of the sections; one main title', () => {
   const home = src('pages/store/Home.tsx');
-  const marks = ['<HomeHero', '<HomeTrustBar />', '<HomeIntro', '<HomeDealsBlock', '<HomeSelection', '<HomeSignatureBanner', '<HomeCategoryTabs', '<HomeBudgetCards', '<HomeSetupsBand />', '<HomeBrands'];
+  const marks = ['<HomeHero', '<HomeTrustBar />', '<HomeIntro', '<HomeDealsBlock', '<HomeSelection', '<HomeSignatureBanner', '<HomeCategoryTabs', '<HomeBudgetCards', '<HomeSetupsBand />', '<HomeHelpBand />'];
   const pos = marks.map((m) => home.indexOf(m));
   assert.ok(pos.every((p, i) => p > 0 && (i === 0 || p > pos[i - 1])), marks.map((m, i) => `${m}: ${pos[i]}`).join('\n'));
   const all = ['components/home/HomeHero.tsx', 'components/home/HomeBlocks.tsx', 'components/home/HomeHeroSlider.tsx', 'pages/store/Home.tsx'].map(src).join('\n');
@@ -67,10 +67,10 @@ test('products by category: one request per opened tab, in stock only', () => {
   assert.ok(src('pages/store/Home.tsx').includes('<HomeCategoryTabs categories={homeCategories.slice(0, 6)} />'));
 });
 
-test('brands: only brands of products on the page (so each has stock), three at least', () => {
-  const b = src('components/home/HomeBlocks.tsx');
-  assert.ok(b.includes('if (brands.length < 3) return null'));
-  assert.ok(b.includes('to={`/shop?brand=${encodeURIComponent(b.slug)}`}'));
+test('no "Our brands" section any more (home page and admin board)', () => {
+  assert.ok(!src('pages/store/Home.tsx').includes('HomeBrands'));
+  assert.ok(!src('components/home/HomeBlocks.tsx').includes('export function HomeBrands'));
+  assert.ok(!src('components/admin/HomeLayoutBoard.tsx').includes("tr('products.board.brands')"));
 });
 
 test('promises strip: cash on delivery, delivery, returns, WhatsApp; no warranty length promised', () => {
@@ -83,7 +83,7 @@ test('texts in the three languages', () => {
   const keys = [
     'trustLabel', 'trustCodTitle', 'trustCodBody', 'trustDeliveryTitle', 'trustDeliveryBody', 'trustReturnsTitle', 'trustReturnsBody', 'trustHelpTitle', 'trustHelpBody',
     'prevDeal', 'nextDeal', 'allCategories', 'promoSetupTitle', 'dealsMomentTitle', 'selectionTitle', 'tabPicks', 'tabNew', 'tabBest', 'badgeNew', 'badgeTop',
-    'catProductsTitle', 'catSeeAll', 'setupsBandTitle', 'setupsBandBody', 'brandsTitle', 'scrollPrev', 'scrollNext',
+    'catProductsTitle', 'catSeeAll', 'setupsBandTitle', 'setupsBandBody', 'scrollPrev', 'scrollNext',
   ];
   for (const l of ['en', 'fr', 'ar']) {
     const t = src(`i18n/${l}.ts`);

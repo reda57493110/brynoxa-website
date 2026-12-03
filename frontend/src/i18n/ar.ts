@@ -195,7 +195,6 @@ export const ar: Messages = {
     setupsBandTitle: 'مصمّم على حسب الاستعمال ديالك',
     setupsBandKicker: 'الألعاب · الدراسة · الخدمة · الإبداع',
     setupsBandBody: 'قول لينا علاش غادي تخدمو: نوريوك الحاسوب، الشاشة والإكسسوارات اللي مناسبين.',
-    brandsTitle: 'الماركات ديالنا',
     scrollPrev: 'المنتجات السابقة',
     scrollNext: 'المنتجات التالية',
     freeDelivery: 'التوصيل مجاني',

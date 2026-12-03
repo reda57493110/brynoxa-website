@@ -195,7 +195,6 @@ export const fr: Messages = {
     setupsBandTitle: 'Pensé pour votre usage',
     setupsBandKicker: 'Gaming · Études · Travail · Création',
     setupsBandBody: 'Dites-nous à quoi il sert : on vous montre le PC, l’écran et les accessoires qui vont avec.',
-    brandsTitle: 'Nos marques',
     scrollPrev: 'Produits précédents',
     scrollNext: 'Produits suivants',
     freeDelivery: 'Livraison gratuite',

@@ -8,7 +8,6 @@ import { useHomeRows } from '@/hooks/useHomeRows'
 import { HomeHero } from '@/components/home/HomeHero'
 import { HomeTrustBar } from '@/components/home/HomeTrustBar'
 import {
-  HomeBrands,
   HomeBudgetCards,
   HomeCategoryTabs,
   HomeDealsBlock,
@@ -44,7 +43,7 @@ const unique = (list: Product[]) => list.filter((p, i, all) => all.findIndex((q)
  * 7. Products by category (a tab per category)
  * 8. Shop by budget
  * 9. Find your next setup
- * 10. Our brands
+ * 10. Not sure what to choose? (help)
  * Every list staff choose in Admin → Products → Home page still feeds the same place.
  */
 export function Home() {
@@ -160,8 +159,6 @@ export function Home() {
       <HomeSetupsBand />
 
       <HomeHelpBand />
-
-      <HomeBrands products={unique([...deals.products, ...topPicks, ...rows.deals, ...rows.newArrivals, ...rows.budgets.flatMap((b) => b.items)])} />
     </>
   )
 }

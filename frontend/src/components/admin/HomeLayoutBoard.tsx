@@ -502,8 +502,6 @@ function HomeBoard({ onOpen }: { onOpen: (p: Product) => void }) {
     queryKey: ['products', 'home-best'],
     queryFn: async () => (await productsApi.list({ sort: 'popular', inStock: true, limit: 10 })).data.data,
   })
-  // Our brands: the brands of the products on the home page (3 at least)
-  const pageProducts = [...place.deals.products, ...place.featuredList, ...place.row, ...rows.deals, ...rows.newArrivals, ...rows.budgets.flatMap((b) => b.items)]
   // The whole catalog, for the suggestions of every section
   const catalog = useQuery({
     queryKey: ['admin-products', 'suggest-catalog'],
@@ -511,7 +509,6 @@ function HomeBoard({ onOpen }: { onOpen: (p: Product) => void }) {
     staleTime: 60_000,
   })
   const sug = catalog.data ? suggestHome(catalog.data, rows.budgets, { banner: MAX_HOME_DEALS, featured: HOME_FEATURED_LIMIT, row: HOME_ROW_LIMIT }) : null
-  const brandNames = [...new Set(pageProducts.map((p) => (typeof p.brand === 'object' && p.brand ? p.brand.name : '')).filter(Boolean))].slice(0, 12)
 
   if (!place.ready || !rows.ready || catalog.isPending) {
     return (
@@ -642,23 +639,6 @@ function HomeBoard({ onOpen }: { onOpen: (p: Product) => void }) {
             empty={tr('products.board.noAtPrice')}
           />
         ))}
-        <div className="min-w-0 rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg-muted)]/15 p-2.5">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="grid size-5 shrink-0 place-items-center rounded-full bg-[var(--fg)] text-[10px] font-bold text-[var(--bg)]" title={tr('products.board.placeOnPage')}>
-              9
-            </span>
-            <SiteIcon name="tag" size={14} className="shrink-0 text-[var(--brand-text)]" />
-            <p className="truncate text-[13px] font-semibold">{tr('products.board.brands')}</p>
-            <StatusPill note={brandNames.length < 3 ? tr('products.board.hiddenNeeds', { count: 3 }) : tr('products.board.autoBrands')} warn={brandNames.length < 3} />
-          </div>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {brandNames.map((n) => (
-              <span key={n} className="rounded-full border border-[var(--border)] px-2.5 py-1 text-[11px] font-semibold uppercase">
-                {n}
-              </span>
-            ))}
-          </div>
-        </div>
       </div>
     </>
   )

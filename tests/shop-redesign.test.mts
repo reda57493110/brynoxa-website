@@ -205,9 +205,9 @@ test('phones: bigger photos in the deals banner and the list view; your own budg
 
 test('Admin board shows every home section with products, also the automatic ones', () => {
   const b = src('components/admin/HomeLayoutBoard.tsx');
-  for (const k of ["title={tr('products.board.best')}", "title={tr('products.board.browse')}", "{tr('products.board.brands')}</p>"]) assert.ok(b.includes(k), k);
+  for (const k of ["title={tr('products.board.best')}", "title={tr('products.board.browse')}"]) assert.ok(b.includes(k), k);
   const texts = src('i18n/adminText/products.ts');
-  for (const k of ["'products.board.best': 'Our selection · Best sellers'", "'products.board.browse': 'Browse by category'", "'products.board.brands': 'Our brands'"]) assert.ok(texts.includes(k), k);
+  for (const k of ["'products.board.best': 'Our selection · Best sellers'", "'products.board.browse': 'Browse by category'"]) assert.ok(texts.includes(k), k);
   assert.ok(b.includes("queryKey: ['products', 'home-best']") && b.includes("queryKey: ['products', 'home-category', active?.slug]"), 'the same requests as the home page');
   assert.ok(b.includes('readOnly'), 'automatic sections: products can be opened, not moved or removed');
 });

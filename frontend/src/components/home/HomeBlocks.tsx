@@ -20,7 +20,7 @@ import { formatCurrency } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { categoryDisplayName, type MessageKey } from '@/i18n'
 import { useLocaleStore } from '@/store/localeStore'
-import type { Brand, Category, Product } from '@/types'
+import type { Category, Product } from '@/types'
 import { HomeGrid, HomeSectionHead, HomeShelf } from './HomeShelf'
 import type { CardBadge } from './HomeShopCard'
 
@@ -558,46 +558,6 @@ export function HomeSetupsBand() {
   )
 }
 
-/* ------------------------------------------------------------------------------------------ */
-
-/**
- * "Our brands": the brands of the products already on the page (so every brand shown has
- * something in stock), each opening the shop on that brand.
- */
-export function HomeBrands({ products }: { products: Product[] }) {
-  const t = useT()
-  const seen = new Map<string, Brand>()
-  for (const p of products) {
-    const b = typeof p.brand === 'object' ? (p.brand as Brand) : null
-    if (b?.slug && !seen.has(b.slug)) seen.set(b.slug, b)
-  }
-  const brands = [...seen.values()].slice(0, 12)
-  if (brands.length < 3) return null
-  return (
-    <section data-reveal="" aria-labelledby="home-brands-heading" className="py-4 sm:py-8">
-      <Container>
-        <HomeSectionHead id="home-brands-heading" title={t('home.brandsTitle')} viewAll={{ to: '/shop', label: t('common.viewAll') }} />
-        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6">
-          {brands.map((b) => (
-            <li key={b.slug}>
-              <Link
-                to={`/shop?brand=${encodeURIComponent(b.slug)}`}
-                className="flex h-14 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3 transition hover:border-[var(--brand)] sm:h-20"
-                title={b.name}
-              >
-                {b.logo ? (
-                  <img src={sizedImageUrl(b.logo, 240)} alt={b.name} width={120} height={40} loading="lazy" className="max-h-7 w-auto max-w-full object-contain sm:max-h-9" />
-                ) : (
-                  <span className="truncate font-display text-sm font-extrabold uppercase tracking-wider text-[var(--fg-muted)] sm:text-lg">{b.name}</span>
-                )}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Container>
-    </section>
-  )
-}
 
 /* ------------------------------------------------------------------------------------------ */
 
