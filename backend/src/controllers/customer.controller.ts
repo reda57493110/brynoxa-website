@@ -140,3 +140,34 @@ export const myWholesale = asyncHandler(async (req: AuthRequest, res: Response) 
 export const myPricing = asyncHandler(async (req: AuthRequest, res: Response) => {
   sendSuccess(res, { terms: await getWholesaleTerms(req.user?.userId) });
 });
+
+/* Admin → Business: business customers and suppliers */
+export const businessCustomers = asyncHandler(async (_req: AuthRequest, res: Response) => {
+  const business = await import('../services/business.service');
+  sendSuccess(res, await business.businessCustomers());
+});
+
+export const suppliers = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const business = await import('../services/business.service');
+  sendSuccess(res, await business.listSuppliers(req.user?.role));
+});
+
+export const supplierDetail = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const business = await import('../services/business.service');
+  sendSuccess(res, await business.supplierDetail(String(req.query.name || ''), req.user?.role));
+});
+
+export const createSupplier = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const business = await import('../services/business.service');
+  sendSuccess(res, await business.createSupplier(req.body), 'Supplier saved', 201);
+});
+
+export const updateSupplier = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const business = await import('../services/business.service');
+  sendSuccess(res, await business.updateSupplier(param(req, 'id'), req.body), 'Supplier saved');
+});
+
+export const deleteSupplier = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const business = await import('../services/business.service');
+  sendSuccess(res, await business.deleteSupplier(param(req, 'id')), 'Supplier removed');
+});

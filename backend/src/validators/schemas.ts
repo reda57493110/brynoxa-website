@@ -964,3 +964,20 @@ export const newsletterUnsubscribeSchema = z.object({
   id: objectId,
   t: z.string().min(10).max(64),
 });
+
+/** Admin → Business → Suppliers: a supplier card */
+const supplierFields = {
+  name: z.string().trim().min(1).max(120),
+  contactName: z.string().trim().max(120).optional(),
+  phone: z.string().trim().max(30).optional(),
+  email: z.union([z.literal(''), z.string().trim().email().max(160)]).optional(),
+  ice: z.string().trim().max(30).optional(),
+  city: z.string().trim().max(60).optional(),
+  address: z.string().trim().max(240).optional(),
+  sells: z.string().trim().max(240).optional(),
+  paymentTerms: z.string().trim().max(120).optional(),
+  notes: z.string().max(2000).optional(),
+  isActive: z.boolean().optional(),
+};
+export const supplierSchema = z.object(supplierFields);
+export const supplierUpdateSchema = z.object({ ...supplierFields, name: supplierFields.name.optional() });

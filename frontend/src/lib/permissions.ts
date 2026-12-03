@@ -81,6 +81,8 @@ export const ADMIN_NAV_PERMISSION: Record<string, Permission> = {
   '/admin/inventory/settings': 'settings',
   '/admin/setup': 'products:read',
   '/admin/customers': 'customers:read',
+  // Business customers (customers:read); the Suppliers tab also needs inventory:write
+  '/admin/business': 'customers:read',
   '/admin/roles': 'users:manage',
   // Team history: what every staff member did (owner only)
   '/admin/history': 'users:manage',

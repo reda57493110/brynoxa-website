@@ -7,9 +7,19 @@ import {
   returnRefundSchema,
   updateCustomerSchema,
   wholesaleReviewSchema,
+  supplierSchema,
+  supplierUpdateSchema,
 } from '../validators/schemas';
 
 const router = Router();
+
+// Admin → Business: companies that buy from the shop, and suppliers the shop buys from
+router.get('/admin/business/customers', requireAuth, requirePermission('customers:read'), customer.businessCustomers);
+router.get('/admin/business/suppliers', requireAuth, requirePermission('inventory:write'), customer.suppliers);
+router.get('/admin/business/supplier', requireAuth, requirePermission('inventory:write'), customer.supplierDetail);
+router.post('/admin/business/suppliers', requireAuth, requirePermission('inventory:write'), validate(supplierSchema), customer.createSupplier);
+router.patch('/admin/business/suppliers/:id', requireAuth, requirePermission('inventory:write'), validate(supplierUpdateSchema), customer.updateSupplier);
+router.delete('/admin/business/suppliers/:id', requireAuth, requirePermission('inventory:write'), customer.deleteSupplier);
 
 // Admin customer management (literal paths before /:id)
 router.get('/admin/customers', requireAuth, requirePermission('customers:read'), customer.list);

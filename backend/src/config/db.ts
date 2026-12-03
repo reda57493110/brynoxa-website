@@ -43,6 +43,7 @@ async function syncIndexesWhenChanged() {
     import('../models/Settings'),
     import('../models/StaffAction'),
     import('../models/StoredImage'),
+    import('../models/Supplier'),
     import('../models/User'),
     import('../models/Wishlist'),
   ]);

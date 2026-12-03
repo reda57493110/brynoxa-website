@@ -5,6 +5,7 @@ import * as orderDetail from './adminText/orderDetail'
 import * as products from './adminText/products'
 import * as customers from './adminText/customers'
 import * as history from './adminText/history'
+import * as business from './adminText/business'
 
 /**
  * Admin texts in English, French and Arabic (Moroccan Darija for the staff). The menu and top bar
@@ -31,6 +32,7 @@ const core = {
   'nav.orders': 'Orders',
   'nav.inbox': 'Inbox',
   'nav.customers': 'Customers',
+  'nav.business': 'Business',
   'nav.products': 'Products',
   'nav.inventory': 'Inventory',
   'nav.profit': 'Profit',
@@ -68,7 +70,7 @@ const core = {
   'top.language': 'Language',
 } as const
 
-const en = { ...core, ...common.en, ...dashboard.en, ...orders.en, ...orderDetail.en, ...products.en, ...customers.en, ...history.en }
+const en = { ...core, ...common.en, ...dashboard.en, ...orders.en, ...orderDetail.en, ...products.en, ...customers.en, ...history.en, ...business.en }
 
 export type AdminKey = keyof typeof en
 
@@ -80,6 +82,7 @@ const fr: Partial<Record<AdminKey, string>> = {
   ...products.fr,
   ...customers.fr,
   ...history.fr,
+  ...business.fr,
   'group.daily': 'Au quotidien',
   'group.catalog': 'Catalogue',
   'group.money': 'Argent',
@@ -89,6 +92,7 @@ const fr: Partial<Record<AdminKey, string>> = {
   'nav.orders': 'Commandes',
   'nav.inbox': 'Messages',
   'nav.customers': 'Clients',
+  'nav.business': 'Entreprises',
   'nav.products': 'Produits',
   'nav.inventory': 'Stock',
   'nav.profit': 'Bénéfice',
@@ -132,6 +136,7 @@ const ar: Partial<Record<AdminKey, string>> = {
   ...products.ar,
   ...customers.ar,
   ...history.ar,
+  ...business.ar,
   'group.daily': 'الخدمة اليومية',
   'group.catalog': 'الكتالوج',
   'group.money': 'الفلوس',
@@ -141,6 +146,7 @@ const ar: Partial<Record<AdminKey, string>> = {
   'nav.orders': 'الطلبات',
   'nav.inbox': 'الرسائل',
   'nav.customers': 'الزبناء',
+  'nav.business': 'الشركات',
   'nav.products': 'المنتجات',
   'nav.inventory': 'المخزون',
   'nav.profit': 'الربح',
