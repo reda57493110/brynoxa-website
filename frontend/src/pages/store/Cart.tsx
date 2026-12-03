@@ -47,7 +47,7 @@ export function Cart() {
   if (!items.length) {
     return (
       <>
-        <PageHero
+        <PageHero compact
           kicker={t('cart.kicker')}
           title={t('cart.heading')}
           description={t('cart.emptyHero')}
@@ -82,7 +82,7 @@ export function Cart() {
 
   return (
     <>
-      <PageHero
+      <PageHero compact
         kicker={t('cart.kicker')}
         title={t('cart.heading')}
         description={

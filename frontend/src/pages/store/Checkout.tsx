@@ -314,7 +314,7 @@ export function Checkout() {
   if (!items.length) {
     return (
       <>
-        <PageHero
+        <PageHero compact
           kicker={t('checkout.kicker')}
           title={t('checkout.heading')}
           description={t('checkout.emptyHero')}

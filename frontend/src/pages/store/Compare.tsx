@@ -87,7 +87,7 @@ export function Compare() {
   if (!list.length) {
     return (
       <>
-        <PageHero kicker={t('compare.kicker')} title={t('compare.heading')} />
+        <PageHero compact kicker={t('compare.kicker')} title={t('compare.heading')} />
         <Container className="py-5 sm:py-10">
           <EmptyState
             icon="layers"
@@ -198,7 +198,7 @@ export function Compare() {
 
   return (
     <>
-      <PageHero
+      <PageHero compact
         kicker={t('compare.kicker')}
         title={t('compare.heading')}
         description={t('compare.count', { count: list.length, max: COMPARE_MAX })}

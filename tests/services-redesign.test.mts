@@ -74,8 +74,12 @@ test('information pages share the band: path, Brynoxa band (photo kept where the
 
 test('cart, checkout, compare, legal pages, order confirmation and the WhatsApp window: the same look', () => {
   const hero = src('components/layout/PageHero.tsx')
-  assert.match(hero, /<PageBand crumbs=\{\[\{ label: crumb \?\? \(typeof title === 'string' \? title : ''\) \}\]\}/, 'path and Brynoxa band on every page using the page header')
+  assert.match(hero, /<PageBand crumbs=\{\[\{ label \}\]\} titleId=\{titleId\}/, 'path and Brynoxa band on the information pages')
   for (const p of ['Cart', 'Compare', 'Legal', 'OrderConfirmation', 'Checkout']) assert.match(src(`pages/store/${p}.tsx`), /<PageHero/, p)
+  // Shopping steps: a slim header (path + one line), so the products show at once
+  assert.ok(hero.includes('<PageCrumbs items={[{ label }]} />'))
+  for (const p of ['Cart', 'Compare', 'Checkout']) assert.doesNotMatch(src(`pages/store/${p}.tsx`), /<PageHero(?! compact)/, `${p}: compact header`)
+  for (const p of ['Legal', 'OrderConfirmation']) assert.doesNotMatch(src(`pages/store/${p}.tsx`), /<PageHero compact/, `${p}: keeps the band`)
   assert.match(src('pages/store/Checkout.tsx'), /<h1 id="page-heading" className="[^"]*font-black uppercase/, 'checkout keeps its compact header, in the same style')
   const wa = src('components/contact/WhatsAppHost.tsx')
   assert.match(wa, /className="ink relative isolate flex items-center/, 'the reply line in the Brynoxa band look')
