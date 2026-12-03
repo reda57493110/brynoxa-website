@@ -106,3 +106,10 @@ test('wired: routes, rate limit, staff log, Admin → Business applications, sig
   assert.ok(fe('components/account/WholesaleAccount.tsx').includes('wholesaleApi.apply('));
   for (const l of ['en', 'fr', 'ar']) assert.ok(fe(`i18n/${l}.ts`).includes('    registerAsBusiness:'), l);
 });
+
+test('the request is on the main account page (and still in Settings); staff never see it', () => {
+  const fe = (p) => fs.readFileSync(path.join(ROOT, 'frontend/src', p), 'utf8');
+  assert.ok(fe('pages/store/Account.tsx').includes('<WholesaleAccount className="mt-6 max-w-none" />'));
+  assert.ok(fe('pages/store/AccountSettings.tsx').includes('<WholesaleAccount'));
+  assert.ok(fe('components/account/WholesaleAccount.tsx').includes("enabled: Boolean(user && !user.isGuest && user.role === 'customer')"));
+});

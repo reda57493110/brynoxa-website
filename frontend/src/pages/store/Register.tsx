@@ -77,7 +77,7 @@ export function Register() {
       }
       setAuth(payload.user, payload.accessToken)
       toast.success(t(asBusiness ? 'wholesale.registerPending' : 'auth.registerSuccess'))
-      navigate(asBusiness ? '/account/settings' : '/', { replace: true })
+      navigate(asBusiness ? '/account' : '/', { replace: true })
     } catch (err) {
       const message = getErrorMessage(err, t('auth.registerFailed'))
       setFormError(message)

@@ -75,7 +75,7 @@ export function WholesaleAccount({ className }: { className?: string }) {
   }
 
   return (
-    <section className={cn(surfaceCard, 'max-w-2xl p-5 sm:p-6', className)}>
+    <section id="business" className={cn(surfaceCard, 'max-w-2xl scroll-mt-28 p-5 sm:p-6', className)}>
       <h2 className="font-display text-lg font-semibold">{t('wholesale.title')}</h2>
 
       {data.status === 'approved' ? (

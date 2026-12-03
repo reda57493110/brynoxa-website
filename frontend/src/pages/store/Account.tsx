@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button'
 import { Container } from '@/components/ui/Container'
 import { AccountHeader } from '@/components/layout/AccountHeader'
 import { DepositDueBanner } from '@/components/order/DepositDueBanner'
+import { WholesaleAccount } from '@/components/account/WholesaleAccount'
 import { surfaceCard } from '@/components/layout/pageStyles'
 import { authApi } from '@/api/authApi'
 import { useAuthStore } from '@/store/authStore'
@@ -73,6 +74,9 @@ export function Account() {
             </Link>
           ))}
         </div>
+
+        {/* Business / reseller account: ask for it, see the request, or the prices you get */}
+        <WholesaleAccount className="mt-6 max-w-none" />
       </Container>
     </>
   )
