@@ -7,11 +7,8 @@ import { QueryErrorState } from '@/components/ui/QueryErrorState'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { SiteIcon, type SiteIconName } from '@/components/ui/SiteIcon'
 import { EmailNotificationsSettings } from '@/components/admin/EmailNotificationsSettings'
-import { WholesaleTiersSettings } from '@/components/admin/WholesaleTiersSettings'
-import { CustomerSegmentSettings } from '@/components/admin/CustomerSegmentSettings'
 import { CategoriesSettings } from '@/components/admin/settings/CategoriesSettings'
 import { BrandsSettings } from '@/components/admin/settings/BrandsSettings'
-import { BlockedPhonesSettings } from '@/components/admin/settings/BlockedPhonesSettings'
 import { TrackingSettings } from '@/components/admin/settings/TrackingSettings'
 import { ContactSettings } from '@/components/admin/settings/ContactSettings'
 import { DeliverySettings } from '@/components/admin/settings/DeliverySettings'
@@ -21,14 +18,13 @@ import { DirtyContext } from '@/components/admin/settings/dirty'
 import { cn } from '@/lib/cn'
 import type { StoreSettings } from '@/types'
 
-type SectionId = 'general' | 'contact' | 'delivery' | 'catalog' | 'customers' | 'tracking' | 'notifications'
+type SectionId = 'general' | 'contact' | 'delivery' | 'catalog' | 'tracking' | 'notifications'
 
 const SECTIONS: { id: SectionId; label: string; icon: SiteIconName; description: string }[] = [
   { id: 'general', label: 'General', icon: 'settings', description: 'Store identity and storage' },
   { id: 'contact', label: 'Contact & business', icon: 'phone', description: 'Numbers, social pages and legal details shown in the shop' },
   { id: 'delivery', label: 'Delivery', icon: 'truck', description: 'What customers pay for delivery' },
   { id: 'catalog', label: 'Catalog', icon: 'layers', description: 'Categories, spec types and brands' },
-  { id: 'customers', label: 'Customers & pricing', icon: 'users', description: 'Wholesale tiers, segments and blocked numbers' },
   { id: 'tracking', label: 'Tracking codes', icon: 'megaphone', description: 'Meta Pixel, TikTok Pixel and Google Analytics for your ads' },
   { id: 'notifications', label: 'Notifications', icon: 'mail', description: 'Automatic emails' },
 ]
@@ -39,6 +35,8 @@ const MOVED_SETTINGS_TABS: Record<string, string> = {
   storefront: '/admin/products?board=home',
   inventory: '/admin/inventory/settings',
   security: '/admin/security',
+  // Price tiers, customer groups and blocked numbers: their own page now (next to Coupons)
+  customers: '/admin/pricing',
 }
 
 function SectionBody({ id, settings }: { id: SectionId; settings?: StoreSettings }): ReactNode {
@@ -60,14 +58,6 @@ function SectionBody({ id, settings }: { id: SectionId; settings?: StoreSettings
           <CategoriesSettings />
           <BrandsSettings />
         </div>
-      )
-    case 'customers':
-      return (
-        <>
-          <WholesaleTiersSettings settings={settings} />
-          <CustomerSegmentSettings settings={settings} />
-          <BlockedPhonesSettings />
-        </>
       )
     case 'tracking':
       return <TrackingSettings settings={settings} />

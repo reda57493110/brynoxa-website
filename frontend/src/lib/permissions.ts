@@ -91,6 +91,8 @@ export const ADMIN_NAV_PERMISSION: Record<string, Permission> = {
   '/admin/messages': 'messages',
   '/admin/emails': 'messages',
   '/admin/coupons': 'coupons',
+  // Price tiers, customer groups, blocked numbers (saved in the store settings)
+  '/admin/pricing': 'settings',
   '/admin/notifications': 'push',
   '/admin/ads': 'ads',
   '/admin/social': 'ads',

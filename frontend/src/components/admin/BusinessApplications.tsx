@@ -30,7 +30,7 @@ function NoTiers() {
   return (
     <div className="rounded-xl border border-[var(--warning)] p-3 text-sm">
       <p>{tr('biz.noTiers')}</p>
-      <Link to="/admin/settings?tab=customers" className="mt-1 inline-flex items-center gap-1 font-semibold text-[var(--brand-text)] hover:underline">
+      <Link to="/admin/pricing" className="mt-1 inline-flex items-center gap-1 font-semibold text-[var(--brand-text)] hover:underline">
         <SiteIcon name="settings" size={14} /> {tr('biz.openSettings')}
       </Link>
     </div>

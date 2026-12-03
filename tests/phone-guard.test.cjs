@@ -111,9 +111,9 @@ test('blocking: one row per number; unblock by id or by number; routes, rights, 
   assert.equal(describeStaffAction('DELETE', 'admin/blocked-phones/x').action, 'Unblocked a phone number');
 });
 
-test('admin: history + Block on every order; the list in Settings → Customers & pricing', () => {
+test('admin: history + Block on every order; the list in Customers & pricing', () => {
   const f = (p) => read(path.join('frontend/src', p));
   assert.ok(f('pages/admin/OrderDetail.tsx').includes('<PhoneRiskCard phone={o.shippingAddress?.phone || phone || undefined} orderId={o._id} />'));
-  assert.ok(f('pages/admin/Settings.tsx').includes('<BlockedPhonesSettings />'));
+  assert.ok(f('pages/admin/Pricing.tsx').includes('<BlockedPhonesSettings />'));
   assert.ok(f('lib/adminSearch.ts').includes("label: 'Blocked phone numbers'"));
 });

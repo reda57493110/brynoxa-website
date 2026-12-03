@@ -40,6 +40,7 @@ const items: {
   { to: '/admin/social', label: 'nav.social', icon: 'chat', group: 'group.marketing' },
   { to: '/admin/ads', label: 'nav.ads', icon: 'megaphone', group: 'group.marketing' },
   { to: '/admin/coupons', label: 'nav.coupons', icon: 'ticket', group: 'group.marketing' },
+  { to: '/admin/pricing', label: 'nav.pricing', icon: 'tag', group: 'group.marketing' },
   { to: '/admin/notifications', label: 'nav.notifications', icon: 'bell', group: 'group.marketing' },
   { to: '/admin/emails', label: 'nav.emails', icon: 'mail', group: 'group.marketing' },
   { to: '/admin/settings', label: 'nav.settings', icon: 'settings', group: 'group.store' },
