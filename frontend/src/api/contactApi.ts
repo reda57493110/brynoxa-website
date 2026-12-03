@@ -7,6 +7,8 @@ export const contactApi = {
     email: string
     subject: string
     message: string
+    orderNumber?: string
+    phone?: string
   }) => api.post<ApiResponse<{ id: string }>>('/contact', payload),
 
   subscribe: (email: string) =>

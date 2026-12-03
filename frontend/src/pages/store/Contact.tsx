@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { m, useReducedMotion } from 'framer-motion'
 import { Container } from '@/components/ui/Container'
 import { Input } from '@/components/ui/Input'
@@ -16,6 +16,7 @@ import { useMessages, useT } from '@/hooks/useT'
 import { useSeo } from '@/hooks/useSeo'
 import { toast } from '@/store/toastStore'
 import { useWhatsAppStore } from '@/store/whatsappStore'
+import { useAuthStore } from '@/store/authStore'
 import { cn } from '@/lib/cn'
 import { PageBand, bandPrimaryPill, pagePanel } from '@/components/layout/PageBand'
 import { HomeSectionHead } from '@/components/home/HomeShelf'
@@ -25,24 +26,49 @@ const CONTACT_HERO_IMAGE =
 
 type FormErrors = Partial<Record<'name' | 'email' | 'subject' | 'message', string>>
 
+/**
+ * "Send a message" topics: each one says what to write, shows an example, asks for the order
+ * number when it helps, and links to the page that may answer at once (tracking, returns, warranty).
+ */
+const CONTACT_TOPICS = ['order', 'warranty', 'return', 'advice', 'bulk', 'other'] as const
+type ContactTopic = (typeof CONTACT_TOPICS)[number]
+const TOPIC_TEXT = {
+  order: { label: 'contact.subjectOrder', hint: 'contact.hintOrder', ph: 'contact.phOrder' },
+  warranty: { label: 'contact.subjectWarranty', hint: 'contact.hintWarranty', ph: 'contact.phWarranty' },
+  return: { label: 'contact.subjectReturn', hint: 'contact.hintReturn', ph: 'contact.phReturn' },
+  advice: { label: 'contact.subjectAdvice', hint: 'contact.hintAdvice', ph: 'contact.phAdvice' },
+  bulk: { label: 'contact.subjectBulk', hint: 'contact.hintBulk', ph: 'contact.phBulk' },
+  other: { label: 'contact.subjectOther', hint: 'contact.hintOther', ph: 'contact.phOther' },
+} as const
+/** Topics where the order number helps us find the order at once */
+const ORDER_TOPICS: ContactTopic[] = ['order', 'warranty', 'return']
+const MESSAGE_MAX = 5000
+
 export function Contact() {
   const reduceMotion = useReducedMotion()
   const { contact } = useMessages()
   const t = useT()
   const openWhatsAppPicker = useWhatsAppStore((s) => s.open)
+  const user = useAuthStore((s) => s.user)
+  // /contact?topic=order&order=BRX-… (from an order page) opens the form ready
+  const [params] = useSearchParams()
+  const startTopic = CONTACT_TOPICS.find((x) => x === params.get('topic')) ?? ''
+  const startOrder = (params.get('order') || '').slice(0, 40)
 
-  const SUBJECT_PRESETS = [
-    t('contact.subjectOrder'),
-    t('contact.subjectWarranty'),
-    t('contact.subjectReturn'),
-    t('contact.subjectAdvice'),
-    t('contact.subjectBulk'),
-  ]
-
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [subject, setSubject] = useState('')
+  const [topic, setTopic] = useState<ContactTopic | ''>(startTopic || (startOrder ? 'order' : ''))
+  const [name, setName] = useState(user?.name ?? '')
+  const [email, setEmail] = useState(user?.email && !/\.invalid$/i.test(user.email) ? user.email : '')
+  const [subject, setSubject] = useState(startTopic || startOrder ? t(TOPIC_TEXT[startTopic || 'order'].label) : '')
   const [message, setMessage] = useState('')
+  const [orderNumber, setOrderNumber] = useState(startOrder)
+  const [phone, setPhone] = useState(user?.phone ?? '')
+  const pickTopic = (next: ContactTopic) => {
+    // The subject follows the topic, unless the customer wrote their own
+    const auto = !subject.trim() || CONTACT_TOPICS.some((x) => t(TOPIC_TEXT[x].label) === subject)
+    setTopic(next)
+    if (auto) setSubject(t(TOPIC_TEXT[next].label))
+  }
+  const askOrder = (topic && ORDER_TOPICS.includes(topic)) || Boolean(orderNumber)
   const [errors, setErrors] = useState<FormErrors>({})
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
@@ -82,12 +108,14 @@ export function Contact() {
         email: email.trim(),
         subject: subject.trim(),
         message: message.trim(),
+        ...(orderNumber.trim() ? { orderNumber: orderNumber.trim() } : {}),
+        ...(phone.trim() ? { phone: phone.trim() } : {}),
       })
       setSent(true)
-      setName('')
-      setEmail('')
       setSubject('')
       setMessage('')
+      setOrderNumber('')
+      setTopic('')
       setErrors({})
       toast.success(t('contact.sentToast'))
     } catch (err) {
@@ -188,23 +216,53 @@ export function Contact() {
                     onSubmit={onSubmit}
                     noValidate
                   >
-                    <div className="flex flex-wrap gap-2">
-                      {SUBJECT_PRESETS.map((preset) => (
-                        <button
-                          key={preset}
-                          type="button"
-                          onClick={() => setSubject(preset)}
-                          className={cn(
-                            'h-8 rounded-full border px-3 text-xs font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]',
-                            subject === preset
-                              ? 'border-transparent bg-[color-mix(in_srgb,var(--brand)_16%,transparent)] text-[var(--brand-text)]'
-                              : 'border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)] hover:border-[var(--brand)] hover:text-[var(--brand-text)]'
-                          )}
-                        >
-                          {preset}
-                        </button>
-                      ))}
-                    </div>
+                    <fieldset>
+                      <legend className="mb-2 text-sm font-medium">{t('contact.topicLabel')}</legend>
+                      <div className="flex flex-wrap gap-2">
+                        {CONTACT_TOPICS.map((id) => (
+                          <button
+                            key={id}
+                            type="button"
+                            aria-pressed={topic === id}
+                            onClick={() => pickTopic(id)}
+                            className={cn(
+                              'h-8 rounded-full border px-3 text-xs font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]',
+                              topic === id
+                                ? 'border-transparent bg-[color-mix(in_srgb,var(--brand)_16%,transparent)] text-[var(--brand-text)]'
+                                : 'border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)] hover:border-[var(--brand)] hover:text-[var(--brand-text)]'
+                            )}
+                          >
+                            {t(TOPIC_TEXT[id].label)}
+                          </button>
+                        ))}
+                      </div>
+                    </fieldset>
+
+                    {topic ? (
+                      <div className="flex items-start gap-2.5 rounded-xl bg-[color-mix(in_srgb,var(--brand)_8%,transparent)] px-3 py-2.5" aria-live="polite">
+                        <SiteIcon name="help" size={16} className="mt-0.5 shrink-0 text-[var(--brand-text)]" />
+                        <div className="min-w-0 text-[13px] leading-relaxed">
+                          <p>{t(TOPIC_TEXT[topic].hint)}</p>
+                          {topic === 'order' ? (
+                            <Link to="/track-order" className="mt-1 inline-flex items-center gap-1 font-semibold text-[var(--brand-text)] hover:underline">
+                              <SiteIcon name="truck" size={14} /> {t('contact.quickTrack')}
+                            </Link>
+                          ) : topic === 'return' ? (
+                            <Link to="/services/returns" className="mt-1 inline-flex items-center gap-1 font-semibold text-[var(--brand-text)] hover:underline">
+                              <SiteIcon name="refresh" size={14} /> {t('contact.quickReturn')}
+                            </Link>
+                          ) : topic === 'warranty' ? (
+                            <Link to="/services/warranty" className="mt-1 inline-flex items-center gap-1 font-semibold text-[var(--brand-text)] hover:underline">
+                              <SiteIcon name="shield" size={14} /> {t('contact.quickWarranty')}
+                            </Link>
+                          ) : topic === 'advice' ? (
+                            <button type="button" onClick={() => openWhatsAppPicker()} className="mt-1 inline-flex items-center gap-1 font-semibold text-[var(--brand-text)] hover:underline">
+                              <SiteIcon name="chat" size={14} /> {t('contact.quickAdvice')}
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
+                    ) : null}
                     <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4">
                       <Input
                         label={t('contact.fullName')}
@@ -228,34 +286,85 @@ export function Contact() {
                         aria-invalid={Boolean(errors.email)}
                       />
                     </div>
+                    <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4">
+                      {askOrder ? (
+                        <div>
+                          <Input
+                            label={t('contact.orderNumber')}
+                            name="orderNumber"
+                            dir="ltr"
+                            placeholder="BRX-…"
+                            maxLength={40}
+                            value={orderNumber}
+                            onChange={(e) => setOrderNumber(e.target.value)}
+                          />
+                          <p className="mt-1 text-[11px] text-[var(--fg-muted)]">{t('contact.orderNumberHint')}</p>
+                        </div>
+                      ) : null}
+                      <div>
+                        <Input
+                          label={t('contact.phoneOptional')}
+                          name="phone"
+                          type="tel"
+                          dir="ltr"
+                          autoComplete="tel"
+                          inputMode="tel"
+                          placeholder="06 12 34 56 78"
+                          maxLength={30}
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                        />
+                        <p className="mt-1 text-[11px] text-[var(--fg-muted)]">{t('contact.phoneHint')}</p>
+                      </div>
+                    </div>
                     <Input
                       label={t('contact.subject')}
                       name="subject"
+                      maxLength={120}
                       value={subject}
                       onChange={(e) => setSubject(e.target.value)}
                       error={errors.subject}
                       required
                       aria-invalid={Boolean(errors.subject)}
                     />
-                    <Textarea
-                      label={t('contact.message')}
-                      name="message"
-                      rows={5}
-                      value={message}
-                      onChange={(e) => setMessage(e.target.value)}
-                      error={errors.message}
-                      required
-                      aria-invalid={Boolean(errors.message)}
-                    />
+                    <div>
+                      <Textarea
+                        label={t('contact.message')}
+                        name="message"
+                        rows={5}
+                        maxLength={MESSAGE_MAX}
+                        placeholder={t(TOPIC_TEXT[topic || 'other'].ph)}
+                        value={message}
+                        onChange={(e) => setMessage(e.target.value)}
+                        error={errors.message}
+                        required
+                        aria-invalid={Boolean(errors.message)}
+                      />
+                      {message.length > MESSAGE_MAX * 0.8 ? (
+                        <p className="mt-1 text-end text-[11px] tabular-nums text-[var(--fg-muted)]">
+                          {message.length} / {MESSAGE_MAX}
+                        </p>
+                      ) : null}
+                    </div>
                     {formError ? (
                       <p className="text-sm text-[var(--danger)]" role="alert">
                         {formError}
                       </p>
                     ) : null}
-                    <Button type="submit" size="lg" loading={sending} className="w-full rounded-full sm:w-auto">
-                      <SiteIcon name="send" size={16} />
-                      {t('contact.send')}
-                    </Button>
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+                      <Button type="submit" size="lg" loading={sending} className="w-full rounded-full sm:w-auto">
+                        <SiteIcon name="send" size={16} />
+                        {t('contact.send')}
+                      </Button>
+                      <div className="text-xs leading-relaxed text-[var(--fg-muted)]">
+                        <p className="flex items-center gap-1.5">
+                          <SiteIcon name="clock" size={13} /> {t('contact.replyEmail')}
+                        </p>
+                        <button type="button" onClick={() => openWhatsAppPicker()} className="mt-0.5 inline-flex items-center gap-1.5 font-semibold text-[var(--brand-text)] hover:underline">
+                          <SiteIcon name="chat" size={13} /> {t('contact.replyFaster')}
+                        </button>
+                      </div>
+                    </div>
                   </form>
                 )}
               </div>

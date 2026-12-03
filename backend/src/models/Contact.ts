@@ -5,6 +5,8 @@ export interface IContactMessage extends Document {
   email: string;
   subject: string;
   message: string;
+  orderNumber?: string;
+  phone?: string;
   status: 'new' | 'read' | 'archived';
   createdAt: Date;
   updatedAt: Date;
@@ -16,6 +18,8 @@ const contactMessageSchema = new Schema<IContactMessage>(
     email: { type: String, required: true, lowercase: true, trim: true },
     subject: { type: String, required: true, trim: true },
     message: { type: String, required: true },
+    orderNumber: { type: String, trim: true, maxlength: 40 },
+    phone: { type: String, trim: true, maxlength: 30 },
     status: { type: String, enum: ['new', 'read', 'archived'], default: 'new' },
   },
   { timestamps: true }

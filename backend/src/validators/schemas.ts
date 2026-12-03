@@ -504,6 +504,9 @@ export const contactSchema = z.object({
   email: z.string().email(),
   subject: z.string().min(3).max(120),
   message: z.string().min(10).max(5000),
+  /** Optional: the order the message is about, and a WhatsApp number to answer faster */
+  orderNumber: z.string().trim().max(40).optional(),
+  phone: z.string().trim().max(30).optional(),
 });
 
 export const newsletterSchema = z.object({

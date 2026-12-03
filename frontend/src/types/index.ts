@@ -712,6 +712,8 @@ export interface ContactInboxMessage {
   email: string
   subject: string
   message: string
+  orderNumber?: string
+  phone?: string
   status: 'new' | 'read' | 'archived'
   createdAt: string
 }
