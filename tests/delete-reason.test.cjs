@@ -118,3 +118,41 @@ test('wired on both server paths and in every delete window', () => {
   for (const p of ['CustomerProfile', 'Products', 'InventoryProduct']) assert.ok(read(`frontend/src/pages/admin/${p}.tsx`).includes('<DeleteWithReason'), p);
   assert.ok(read('frontend/src/pages/admin/TeamHistory.tsx').includes("tr('hist.reason')"));
 });
+
+test('a deleted order is kept as a copy in the history line: customer, products, prices, stock', async () => {
+  const { Order } = require(dist('models/Order'));
+  const { DepositProof } = require(dist('models/DepositProof'));
+  const { DepositReceipt } = require(dist('models/DepositReceipt'));
+  const { Notification } = require(dist('models/Notification'));
+  const svc = require(dist('services/order.service'));
+  const current = {
+    _id: '64b000000000000000000009',
+    orderNumber: 'BRX-9',
+    orderStatus: 'shipped',
+    createdAt: new Date('2026-11-20'),
+    stockReserved: true,
+    stockDispatched: true,
+    inventoryLedger: true,
+    refunds: [],
+    shippingAddress: { fullName: 'Hamza Tazi', phone: '0644556677', city: 'Casablanca', line1: '12 Rue Ibn Sina' },
+    items: [{ product: P1, name: 'Laptop', qty: 1, price: 9000, returnedQty: 0 }],
+    pricing: { subtotal: 9000, discount: 0, shipping: 0, total: 9000 },
+  };
+  Order.findById = async () => current;
+  Order.deleteOne = async () => ({});
+  DepositProof.deleteMany = async () => ({});
+  DepositReceipt.deleteMany = async () => ({});
+  Notification.deleteMany = async () => ({});
+  const done = await svc.deleteOrder(current._id, { isOwner: true, reason: 'test order', stock: { [P1]: 'issue' } });
+  assert.equal(done.reason, 'test order');
+  assert.equal(done.snapshot.type, 'order');
+  assert.equal(done.snapshot.orderNumber, 'BRX-9');
+  assert.deepEqual(done.snapshot.customer, { name: 'Hamza Tazi', phone: '0644556677', city: 'Casablanca', address: '12 Rue Ibn Sina' });
+  assert.deepEqual(done.snapshot.items, [{ name: 'Laptop', qty: 1, price: 9000, returnedQty: 0 }]);
+  assert.equal(done.snapshot.pricing.total, 9000);
+  assert.deepEqual(done.snapshot.stock, ['Laptop ×1: defective (has an issue)']);
+  // saved with the line, and shown in Team history
+  const model = fs.readFileSync(path.join(ROOT, 'backend/src/models/StaffAction.ts'), 'utf8');
+  assert.ok(model.includes('snapshot: { type: Schema.Types.Mixed },'));
+  assert.ok(fs.readFileSync(path.join(ROOT, 'frontend/src/pages/admin/TeamHistory.tsx'), 'utf8').includes('<DeletedSnapshot snapshot={f.snapshot} />'));
+});

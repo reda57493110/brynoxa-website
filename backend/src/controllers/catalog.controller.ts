@@ -151,7 +151,7 @@ export const deleteProduct = asyncHandler(async (req: Request, res: Response) =>
   const { deleteReason, noteStaffAction } = await import('../utils/deleteReason');
   const reason = deleteReason(req.body?.reason);
   const product = await catalog.deleteProduct(param(req, 'id'));
-  noteStaffAction(req, { reason, detail: `${product.name}${product.sku ? ` (${product.sku})` : ''}`.slice(0, 300) });
+  noteStaffAction(req, { reason, detail: `${product.name}${product.sku ? ` (${product.sku})` : ''}`.slice(0, 300), snapshot: { type: 'product', name: product.name, sku: product.sku || '', price: product.price, stock: product.stock ?? 0, category: String(product.category || '') } });
   sendSuccess(res, null, 'Product deleted');
 });
 

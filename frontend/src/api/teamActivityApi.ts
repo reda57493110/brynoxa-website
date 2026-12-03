@@ -29,7 +29,7 @@ export interface StaffActivityDetail {
   handled: { total: number; done: number; open: number; returned: number; cancelled: number; finishedRate: number | null }
   unfinished: { _id: string; orderNumber: string; status: string; statusLabel: string; customer: string; total: number; since: string; stuck: boolean }[]
   /** reason: why it was deleted (typed by the staff member) */
-  feed: { at: string; action: string; kind: string; link?: string; detail?: string; reason?: string }[]
+  feed: { at: string; action: string; kind: string; link?: string; detail?: string; reason?: string; snapshot?: Record<string, unknown> }[]
 }
 
 export const ACTIVITY_PERIODS = [7, 30, 90, 365] as const
@@ -43,6 +43,8 @@ export interface TeamHistoryItem {
   detail?: string
   /** Deletes: why (typed by the staff member) */
   reason?: string
+  /** Deletes: a copy of what was deleted (order, customer, product) */
+  snapshot?: Record<string, unknown>
   by: string
   byName: string
   role: string

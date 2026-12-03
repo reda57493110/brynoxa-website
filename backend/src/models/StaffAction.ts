@@ -17,6 +17,8 @@ export interface IStaffAction extends Document {
   /** Deletes: why (typed by the staff member) and what it was (order number, customer, product) */
   reason?: string;
   detail?: string;
+  /** Deletes: a copy of what was deleted (the order with its products, the customer, the product) */
+  snapshot?: Record<string, unknown>;
   at: Date;
 }
 
@@ -30,6 +32,7 @@ const staffActionSchema = new Schema<IStaffAction>({
   path: { type: String, required: true, maxlength: 300 },
   reason: { type: String, maxlength: 500 },
   detail: { type: String, maxlength: 300 },
+  snapshot: { type: Schema.Types.Mixed },
   at: { type: Date, default: Date.now },
 });
 

@@ -213,7 +213,7 @@ async function handleProductRoutes(req, res, route) {
     if (!user) return;
     const { reason } = validated('deleteWithReasonSchema', await readJsonBody(req));
     const product = await catalog.deleteProduct(id);
-    req.__staffNote = { reason, detail: `${product.name}${product.sku ? ` (${product.sku})` : ''}`.slice(0, 300) };
+    req.__staffNote = { reason, detail: `${product.name}${product.sku ? ` (${product.sku})` : ''}`.slice(0, 300), snapshot: { type: 'product', name: product.name, sku: product.sku || '', price: product.price, stock: product.stock ?? 0, category: String(product.category || '') } };
     resetDashboardCaches();
     sendJson(res, 200, { success: true, message: 'Product deleted', data: null });
     return;

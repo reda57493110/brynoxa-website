@@ -1431,7 +1431,20 @@ export async function deleteOrder(
   invalidateDashboardCache();
   const who = order.shippingAddress?.fullName || '';
   const stock = stockLines.length ? ` · ${stockLines.join('; ')}` : '';
-  return { reason, detail: `Order #${order.orderNumber}${who ? ` — ${who}` : ''} — ${order.pricing?.total ?? 0} DH${stock}`.slice(0, 300) };
+  const a = order.shippingAddress;
+  const snapshot = {
+    type: 'order',
+    orderNumber: order.orderNumber,
+    status: order.orderStatus,
+    createdAt: order.createdAt,
+    customer: { name: a?.fullName || '', phone: a?.phone || '', city: a?.city || '', address: [a?.line1, a?.line2].filter(Boolean).join(', ') },
+    items: (order.items || []).slice(0, 50).map((it) => ({ name: it.name, qty: it.qty, price: it.price, returnedQty: it.returnedQty || 0 })),
+    pricing: { subtotal: order.pricing?.subtotal ?? 0, discount: order.pricing?.discount ?? 0, shipping: order.pricing?.shipping ?? 0, total: order.pricing?.total ?? 0 },
+    ...(order.coupon?.code ? { coupon: order.coupon.code } : {}),
+    ...(order.deposit?.amount ? { deposit: { amount: order.deposit.amount, status: order.deposit.status } } : {}),
+    stock: stockLines,
+  };
+  return { reason, snapshot, detail: `Order #${order.orderNumber}${who ? ` — ${who}` : ''} — ${order.pricing?.total ?? 0} DH${stock}`.slice(0, 300) };
 }
 
 /**

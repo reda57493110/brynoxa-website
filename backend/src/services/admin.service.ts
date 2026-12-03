@@ -168,7 +168,17 @@ export async function deleteCustomer(id: string, reasonInput?: unknown) {
   invalidateDashboardCache();
   const company = user.business?.companyName ? ` (${user.business.companyName})` : '';
   const contact = [user.phone, /\.invalid$/i.test(user.email || '') ? '' : user.email].filter(Boolean).join(', ');
-  return { reason, detail: `${user.name}${company}${contact ? ` — ${contact}` : ''}`.slice(0, 300) };
+  const snapshot = {
+    type: 'customer',
+    name: user.name,
+    email: /\.invalid$/i.test(user.email || '') ? '' : user.email,
+    phone: user.phone || '',
+    customerType: user.customerType,
+    company: user.business?.companyName || '',
+    registeredAt: user.createdAt,
+    orders: await Order.countDocuments({ user: user._id }),
+  };
+  return { reason, snapshot, detail: `${user.name}${company}${contact ? ` — ${contact}` : ''}`.slice(0, 300) };
 }
 
 export async function listUsers(

@@ -19,7 +19,7 @@ const DAY = 86_400_000;
 const PERIODS = [7, 30, 90, 365] as const;
 export const periodDays = (v: unknown) => (PERIODS as readonly number[]).includes(Number(v)) ? Number(v) : 30;
 
-type TrackedRequest = IncomingMessage & { originalUrl?: string; __staffTracked?: boolean; __staffNote?: { reason?: string; detail?: string } };
+type TrackedRequest = IncomingMessage & { originalUrl?: string; __staffTracked?: boolean; __staffNote?: { reason?: string; detail?: string; snapshot?: Record<string, unknown> } };
 
 /**
  * Called by the staff checks (Express and the server functions): once a change by a staff member
@@ -185,7 +185,7 @@ export async function teamActivity(days: number) {
   };
 }
 
-type FeedItem = { at: Date; action: string; kind: string; link?: string; detail?: string; reason?: string };
+type FeedItem = { at: Date; action: string; kind: string; link?: string; detail?: string; reason?: string; snapshot?: Record<string, unknown> };
 
 /** Admin → Roles → one staff member: figures, unfinished orders and everything they did. */
 export async function staffActivity(userId: string, days: number) {
@@ -234,7 +234,7 @@ export async function staffActivity(userId: string, days: number) {
             : undefined;
     // Deleted: no link (it is gone), but why and what it was
     const gone = a.method === 'DELETE';
-    feed.push({ at: a.at, kind: a.kind, link: gone ? undefined : link, action: a.action, ...(a.detail ? { detail: a.detail } : {}), ...(a.reason ? { reason: a.reason } : {}) });
+    feed.push({ at: a.at, kind: a.kind, link: gone ? undefined : link, action: a.action, ...(a.detail ? { detail: a.detail } : {}), ...(a.reason ? { reason: a.reason } : {}), ...(a.snapshot ? { snapshot: a.snapshot } : {}) });
   }
   feed.sort((x, y) => new Date(y.at).getTime() - new Date(x.at).getTime());
 
@@ -310,7 +310,7 @@ export async function teamHistory(days: number, staffId?: string) {
       .lean<OrderWithWork[]>(),
   ]);
 
-  type Item = { at: Date; action: string; kind: string; link?: string; detail?: string; reason?: string; by: string; byName: string; role: string; orderNumber?: string; status?: OrderStatus; channel?: string; outcome?: string };
+  type Item = { at: Date; action: string; kind: string; link?: string; detail?: string; reason?: string; snapshot?: Record<string, unknown>; by: string; byName: string; role: string; orderNumber?: string; status?: OrderStatus; channel?: string; outcome?: string };
   const feed: Item[] = [];
   const person = (by: unknown) => {
     const p = who.get(String(by));
@@ -359,7 +359,7 @@ export async function teamHistory(days: number, staffId?: string) {
           : a.targetId && a.kind === 'customer' ? `/admin/customers/${a.targetId}`
             : undefined;
     const gone = a.method === 'DELETE';
-    feed.push({ at: a.at, kind: a.kind, link: gone ? undefined : link, action: a.action, ...(a.detail ? { detail: a.detail } : {}), ...(a.reason ? { reason: a.reason } : {}), ...person(a.user) });
+    feed.push({ at: a.at, kind: a.kind, link: gone ? undefined : link, action: a.action, ...(a.detail ? { detail: a.detail } : {}), ...(a.reason ? { reason: a.reason } : {}), ...(a.snapshot ? { snapshot: a.snapshot } : {}), ...person(a.user) });
   }
   feed.sort((x, y) => new Date(y.at).getTime() - new Date(x.at).getTime());
 

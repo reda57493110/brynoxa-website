@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { teamActivityApi, ACTIVITY_PERIODS, type TeamHistoryItem, type TeamHistoryOrder } from '@/api/teamActivityApi'
 import { AdminHeader } from '@/components/admin/AdminHeader'
+import { DeletedSnapshot } from '@/components/admin/DeletedSnapshot'
 import { Badge } from '@/components/ui/Badge'
 import { Spinner } from '@/components/ui/Spinner'
 import { QueryErrorState } from '@/components/ui/QueryErrorState'
@@ -200,6 +201,7 @@ export function TeamHistory() {
                           <span className="font-semibold">{tr('hist.reason')}</span> {f.reason}
                         </p>
                       ) : null}
+                      {f.snapshot ? <DeletedSnapshot snapshot={f.snapshot} /> : null}
                       <p className="mt-1 text-[11px] text-[var(--fg-muted)]">
                         <span className="font-semibold text-[var(--fg)]">{f.byName}</span>
                         {f.role ? ` · ${roleName(f.role)}` : ''} · {formatDateTime(f.at)}

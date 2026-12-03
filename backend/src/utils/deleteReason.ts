@@ -11,7 +11,8 @@ export function deleteReason(input: unknown) {
 }
 
 /** What the request handler tells the staff log about a delete (read by trackStaffRequest) */
-export type StaffNote = { reason?: string; detail?: string };
+/** `snapshot`: a copy of what was deleted, to see it later in Team history */
+export type StaffNote = { reason?: string; detail?: string; snapshot?: Record<string, unknown> };
 
 export function noteStaffAction(req: unknown, note: StaffNote) {
   (req as { __staffNote?: StaffNote }).__staffNote = note;
