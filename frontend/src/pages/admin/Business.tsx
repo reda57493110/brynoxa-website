@@ -5,6 +5,7 @@ import { businessApi, type BusinessCustomer, type SupplierCard, type SupplierRow
 import { getErrorMessage } from '@/api/client'
 import { AdminHeader } from '@/components/admin/AdminHeader'
 import { Panel } from '@/components/admin/Panel'
+import { BusinessApplications, MakeBusinessCustomer } from '@/components/admin/BusinessApplications'
 import { Badge, type BadgeVariant } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -62,12 +63,17 @@ const STATUS: Record<BusinessCustomer['status'], { key: 'biz.approved' | 'biz.pe
 function CustomersTab() {
   const tr = useAdminT()
   const [q, setQ] = useState('')
+  const [making, setMaking] = useState(false)
+  const canEdit = hasPermission(useAuthStore((st) => st.user?.role), 'customers:write')
   const data = useQuery({ queryKey: ['admin-business-customers'], queryFn: async () => (await businessApi.customers()).data.data })
-  const items = useMemo(() => (data.data?.items ?? []).filter((c) => search(q, c.company, c.name, c.phone, c.email, c.taxId)), [data.data, q])
+  // Applications have their own box above; the list shows the others
+  const all = useMemo(() => (data.data?.items ?? []).filter((c) => c.status !== 'pending'), [data.data])
+  const items = useMemo(() => all.filter((c) => search(q, c.company, c.name, c.phone, c.email, c.taxId)), [all, q])
 
   if (data.isLoading) return <Loading />
   if (data.isError) return <QueryErrorState onRetry={() => data.refetch()} />
   const s = data.data!.summary
+  const tiers = data.data!.tiers ?? []
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
@@ -76,8 +82,19 @@ function CustomersTab() {
         <Tile icon="banknote" label={tr('biz.bought')} value={formatCurrency(s.bought)} />
         <Tile icon="truck" label={tr('biz.openOrders')} value={s.openOrders} />
       </div>
-      <Panel title={tr('biz.tabCustomers')}>
-        {data.data!.items.length ? (
+      {canEdit ? <BusinessApplications items={data.data!.items.filter((c) => c.status === 'pending')} tiers={tiers} /> : null}
+      <Panel
+        title={tr('biz.tabCustomers')}
+        actions={
+          canEdit ? (
+            <Button size="sm" onClick={() => setMaking(true)}>
+              <SiteIcon name="plus" size={14} /> {tr('biz.makeBusiness')}
+            </Button>
+          ) : null
+        }
+      >
+        {making ? <MakeBusinessCustomer tiers={tiers} onClose={() => setMaking(false)} /> : null}
+        {all.length ? (
           <div className="space-y-3">
             <Input placeholder={tr('biz.search')} value={q} onChange={(e) => setQ(e.target.value)} />
             <ul className="-mx-1 divide-y divide-[var(--border)]">

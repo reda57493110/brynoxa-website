@@ -13,6 +13,12 @@ export interface BusinessCustomer {
   status: 'none' | 'pending' | 'approved' | 'rejected'
   tier: { name: string; discountPercent: number } | null
   paymentTerms: string
+  address: string
+  contactName: string
+  /** The application, while it waits for the owner */
+  requestedType: 'business' | 'wholesale' | null
+  applicationMessage: string
+  requestedAt: string | null
   orders: number
   open: number
   wholesaleOrders: number
@@ -22,7 +28,14 @@ export interface BusinessCustomer {
   since: string
 }
 
+export interface PriceTier {
+  id: string
+  name: string
+  discountPercent: number
+}
+
 export interface BusinessCustomers {
+  tiers: PriceTier[]
   summary: { accounts: number; approved: number; pending: number; bought: number; openOrders: number }
   items: BusinessCustomer[]
 }
@@ -69,8 +82,21 @@ export interface SupplierDetail {
   products: { product: string; name: string; sku: string; qty: number; lastCost?: number; lastAt: string }[]
 }
 
+/** "Make a business customer": company details and the price tier they get */
+export interface PromotePayload {
+  customerType: 'business' | 'wholesale'
+  companyName: string
+  contactName?: string
+  taxId?: string
+  phone?: string
+  address?: string
+  tierId: string
+  paymentTerms?: string
+}
+
 export const businessApi = {
   customers: () => api.get<ApiResponse<BusinessCustomers>>('/admin/business/customers'),
+  promote: (id: string, payload: PromotePayload) => api.post<ApiResponse<{ promoted: boolean }>>(`/admin/business/customers/${id}/promote`, payload),
   suppliers: () => api.get<ApiResponse<SupplierList>>('/admin/business/suppliers'),
   supplier: (name: string) => api.get<ApiResponse<SupplierDetail>>('/admin/business/supplier', { params: { name } }),
   createSupplier: (card: SupplierCard) => api.post<ApiResponse<SupplierCard & { _id: string }>>('/admin/business/suppliers', card),

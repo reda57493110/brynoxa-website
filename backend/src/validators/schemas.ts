@@ -18,6 +18,23 @@ const customerPassword = z
   .max(100)
   .refine((p) => !isBlockedPassword(p), BLOCKED_PASSWORD_MESSAGE);
 
+/** A customer asking for a business account (at sign-up or from their account page) */
+export const businessApplicationSchema = z.object({
+  customerType: z.enum(['business', 'wholesale']).default('business'),
+  companyName: z.string().trim().min(2).max(120),
+  taxId: z.string().trim().max(60).optional(),
+  phone: z.string().trim().max(40).optional(),
+  address: z.string().trim().max(300).optional(),
+  message: z.string().trim().max(1000).optional(),
+});
+
+/** Admin → Business: the owner makes an existing customer a business customer */
+export const promoteBusinessSchema = businessApplicationSchema.omit({ message: true }).extend({
+  contactName: z.string().trim().max(120).optional(),
+  tierId: z.string().trim().min(1).max(24),
+  paymentTerms: z.string().trim().max(200).optional(),
+});
+
 export const registerSchema = z.object({
   name: z.string().trim().min(2).max(80),
   email: z.string().trim().email(),
@@ -27,6 +44,8 @@ export const registerSchema = z.object({
     .trim()
     .optional()
     .transform((value) => (value ? value : undefined)),
+  /** "Register as a business": the account is created and the application waits for the owner */
+  business: businessApplicationSchema.optional(),
 });
 
 /** "Continue with Google": the ID token Google's button gives */

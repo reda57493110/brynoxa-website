@@ -42,6 +42,77 @@ export async function getMyWholesale(userId: string) {
   };
 }
 
+export type BusinessApplication = {
+  customerType?: 'business' | 'wholesale';
+  companyName: string;
+  taxId?: string;
+  phone?: string;
+  address?: string;
+  message?: string;
+};
+
+type ApplicantDoc = InstanceType<typeof User> & { activity?: { type: string; note: string; at: Date }[] };
+
+/** Writes a business application on an account (no discount until the owner approves it) */
+export function fillApplication(user: ApplicantDoc, input: BusinessApplication, now = new Date()) {
+  user.business = {
+    ...(user.business ?? {}),
+    companyName: input.companyName.trim(),
+    ...(input.taxId?.trim() ? { taxId: input.taxId.trim() } : {}),
+    ...(input.phone?.trim() ? { phone: input.phone.trim() } : {}),
+    ...(input.address?.trim() ? { address: input.address.trim() } : {}),
+  };
+  user.wholesale = {
+    ...(user.wholesale ?? { status: 'none' }),
+    status: 'pending',
+    requestedType: input.customerType ?? 'business',
+    applicationMessage: input.message?.trim() || undefined,
+    requestedAt: now,
+    rejectionReason: undefined,
+  };
+  user.activity?.push({ type: 'wholesale-apply', note: `Asked for a business account: ${input.companyName.trim()}`, at: now });
+  user.markModified('wholesale');
+  user.markModified('business');
+}
+
+/** A signed-in customer asks for a business account (account page). Owner decides in Admin → Business. */
+export async function applyForBusiness(userId: string, input: BusinessApplication) {
+  const user = (await User.findById(userId).select('+activity')) as ApplicantDoc | null;
+  if (!user || user.role !== 'customer' || !user.isActive) throw new ApiError(403, 'Only customer accounts can ask for a business account');
+  if (user.isGuest) throw new ApiError(403, 'Create your account with a password first');
+  if (user.wholesale?.status === 'approved') throw new ApiError(400, 'Your business account is already approved');
+  fillApplication(user, input);
+  await user.save();
+  return getMyWholesale(userId);
+}
+
+/**
+ * The owner makes an existing customer a business customer (Admin → Business → "Make a business
+ * customer"): company details saved, then approved with a price tier — like accepting an application.
+ */
+export async function promoteToBusiness(
+  customerId: string,
+  input: BusinessApplication & { contactName?: string; tierId: string; paymentTerms?: string },
+  actorId: string
+) {
+  const user = await User.findOne({ _id: customerId, role: 'customer' }).select('business isGuest');
+  if (!user) throw new ApiError(404, 'Customer not found');
+  if (!(await getSettingsCached()).wholesaleTiers?.some((t) => t.id === input.tierId)) {
+    throw new ApiError(400, 'Choose a price tier (create tiers in Settings → Wholesale first)');
+  }
+  user.business = {
+    ...(user.business ?? {}),
+    companyName: input.companyName.trim(),
+    ...(input.contactName?.trim() ? { contactName: input.contactName.trim() } : {}),
+    ...(input.taxId?.trim() ? { taxId: input.taxId.trim() } : {}),
+    ...(input.phone?.trim() ? { phone: input.phone.trim() } : {}),
+    ...(input.address?.trim() ? { address: input.address.trim() } : {}),
+  };
+  user.markModified('business');
+  await user.save();
+  return reviewWholesale(customerId, { action: 'approve', tierId: input.tierId, paymentTerms: input.paymentTerms, customerType: input.customerType ?? 'business' }, actorId);
+}
+
 /** Staff decision on a wholesale account. Logged on the customer's activity timeline. */
 export async function reviewWholesale(
   customerId: string,

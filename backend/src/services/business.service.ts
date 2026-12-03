@@ -66,6 +66,12 @@ export async function businessCustomers() {
         status: u.wholesale?.status || 'none',
         tier: tier ? { name: tier.name, discountPercent: tier.discountPercent } : null,
         paymentTerms: u.wholesale?.paymentTerms || '',
+        address: u.business?.address || '',
+        contactName: u.business?.contactName || '',
+        // The application, while it waits for the owner
+        requestedType: u.wholesale?.requestedType || null,
+        applicationMessage: u.wholesale?.applicationMessage || '',
+        requestedAt: u.wholesale?.requestedAt || null,
         orders: s?.orders ?? 0,
         open: s?.open ?? 0,
         wholesaleOrders: s?.wholesaleOrders ?? 0,
@@ -76,6 +82,7 @@ export async function businessCustomers() {
     })
     .sort((a, b) => b.bought - a.bought || (b.lastOrderAt ? +new Date(b.lastOrderAt) : 0) - (a.lastOrderAt ? +new Date(a.lastOrderAt) : 0));
   return {
+    tiers: (settings.wholesaleTiers || []).map((t) => ({ id: t.id, name: t.name, discountPercent: t.discountPercent })),
     summary: {
       accounts: items.length,
       approved: items.filter((c) => c.status === 'approved').length,

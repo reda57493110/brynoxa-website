@@ -1,8 +1,9 @@
 import api, { resetSessionCheck } from './client'
+import type { BusinessApplication } from './wholesaleApi'
 import type { Address, ApiResponse, AuthPayload, User } from '@/types'
 
 export const authApi = {
-  register: (payload: { name: string; email: string; password: string; phone?: string }) =>
+  register: (payload: { name: string; email: string; password: string; phone?: string; business?: BusinessApplication }) =>
     api.post<ApiResponse<AuthPayload>>('/auth/register', payload),
 
   /** "Continue with Google": the token Google's button gives */

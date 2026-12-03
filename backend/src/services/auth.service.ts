@@ -20,6 +20,7 @@ import { randomAccountPassword, verifyGoogleCredential } from './googleAuth.serv
 import { recordStaffSignIn } from './staffActivity.service';
 import { clearLoginFailures, lockRefuses, recordLoginFailure, visitorBlocked } from './loginGuard.service';
 import { accountClaimEmail, notifySecurityEvent, passwordResetEmail, verificationEmail } from './accountEmail.service';
+import { fillApplication, type BusinessApplication } from './wholesale.service';
 
 function scheduleStaffLoginNotify(
   user: { name?: string; email?: string; role?: string; phone?: string },
@@ -657,6 +658,8 @@ export async function registerUser(input: {
   email: string;
   password: string;
   phone?: string;
+  /** "Register as a business": the application waits for the owner (Admin → Business) */
+  business?: BusinessApplication;
 }) {
   const email = input.email.toLowerCase();
   const exists = await User.findOne({ email }).select('+password +refreshToken');
@@ -676,6 +679,7 @@ export async function registerUser(input: {
     isGuest: false,
     emailVerified: true,
   });
+  if (input.business) fillApplication(user, input.business);
 
   const { accessToken, refreshToken } = issueTokens(user);
   user.refreshToken = hashRefreshToken(refreshToken);

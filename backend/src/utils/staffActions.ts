@@ -39,6 +39,7 @@ const RULES: Rule[] = [
   { rx: /^admin\/(inventory\/)?repairs/, action: 'Updated a repair', kind: 'inventory' },
   { rx: /^admin\/(inventory\/)?returns/, action: 'Handled a return', kind: 'inventory' },
   { rx: /^admin\/(inventory|stock)/, action: 'Changed stock', kind: 'inventory' },
+  { rx: /^admin\/business\/customers\/([^/]+)\/promote/, action: 'Made a customer a business customer', kind: 'customer' },
   { rx: /^admin\/business\/suppliers/, action: crud('a supplier'), kind: 'inventory' },
   { rx: /^admin\/(customers|wholesale)\/([^/]+)/, action: 'Updated a customer', kind: 'customer' },
   { rx: /^admin\/(customers|wholesale)/, action: 'Updated customers', kind: 'customer' },

@@ -136,7 +136,13 @@ export const myWholesale = asyncHandler(async (req: AuthRequest, res: Response) 
   sendSuccess(res, await getMyWholesale(req.user!.userId));
 });
 
-/** Wholesale and business accounts are set up by staff (Admin → Customers), not requested by customers. */
+/** A customer asks for a business account (account page); the owner decides in Admin → Business */
+export const applyBusiness = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const { applyForBusiness } = await import('../services/wholesale.service');
+  sendSuccess(res, await applyForBusiness(req.user!.userId, req.body), 'Application sent', 201);
+});
+
+/** Prices for the signed-in customer (an approved business account gets its tier) */
 export const myPricing = asyncHandler(async (req: AuthRequest, res: Response) => {
   sendSuccess(res, { terms: await getWholesaleTerms(req.user?.userId) });
 });
@@ -145,6 +151,13 @@ export const myPricing = asyncHandler(async (req: AuthRequest, res: Response) =>
 export const businessCustomers = asyncHandler(async (_req: AuthRequest, res: Response) => {
   const business = await import('../services/business.service');
   sendSuccess(res, await business.businessCustomers());
+});
+
+/** The owner makes an existing customer a business customer, with a price tier */
+export const promoteBusiness = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const { promoteToBusiness } = await import('../services/wholesale.service');
+  await promoteToBusiness(param(req, 'id'), req.body, req.user!.userId);
+  sendSuccess(res, { promoted: true }, 'Business customer added');
 });
 
 export const suppliers = asyncHandler(async (req: AuthRequest, res: Response) => {

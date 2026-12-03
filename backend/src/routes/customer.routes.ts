@@ -2,12 +2,15 @@ import { Router } from 'express';
 import * as customer from '../controllers/customer.controller';
 import { requireAuth, requirePermission } from '../middleware/auth';
 import { validate } from '../middleware/validate';
+import rateLimit from 'express-rate-limit';
 import {
   refundSchema,
   returnRefundSchema,
   updateCustomerSchema,
   wholesaleReviewSchema,
   supplierSchema,
+  businessApplicationSchema,
+  promoteBusinessSchema,
   supplierUpdateSchema,
 } from '../validators/schemas';
 
@@ -15,6 +18,7 @@ const router = Router();
 
 // Admin → Business: companies that buy from the shop, and suppliers the shop buys from
 router.get('/admin/business/customers', requireAuth, requirePermission('customers:read'), customer.businessCustomers);
+router.post('/admin/business/customers/:id/promote', requireAuth, requirePermission('customers:write'), validate(promoteBusinessSchema), customer.promoteBusiness);
 router.get('/admin/business/suppliers', requireAuth, requirePermission('inventory:write'), customer.suppliers);
 router.get('/admin/business/supplier', requireAuth, requirePermission('inventory:write'), customer.supplierDetail);
 router.post('/admin/business/suppliers', requireAuth, requirePermission('inventory:write'), validate(supplierSchema), customer.createSupplier);
@@ -60,6 +64,9 @@ router.post(
 
 // Customer wholesale account
 router.get('/wholesale/me', requireAuth, customer.myWholesale);
+// A customer asks for a business account (few tries: it writes on their account)
+const applyLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 5, standardHeaders: true, legacyHeaders: false, message: { success: false, message: 'Too many tries, wait a little' } });
+router.post('/wholesale/apply', requireAuth, applyLimiter, validate(businessApplicationSchema), customer.applyBusiness);
 router.get('/wholesale/pricing', requireAuth, customer.myPricing);
 
 export default router;

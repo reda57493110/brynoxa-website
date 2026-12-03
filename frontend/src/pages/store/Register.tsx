@@ -6,6 +6,7 @@ import { getErrorMessage } from '@/api/client'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { LegalConsent } from '@/components/legal/LegalConsent'
+import { BusinessTypePicker } from '@/components/account/WholesaleAccount'
 import { useAuthStore } from '@/store/authStore'
 import { toast } from '@/store/toastStore'
 import { usePageTitle } from '@/hooks/usePageTitle'
@@ -23,6 +24,11 @@ export function Register() {
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [formError, setFormError] = useState('')
+  // "I am registering for a company": the account works at once, the owner approves the company
+  const [asBusiness, setAsBusiness] = useState(false)
+  const [businessType, setBusinessType] = useState<'business' | 'wholesale'>('business')
+  const [companyName, setCompanyName] = useState('')
+  const [ice, setIce] = useState('')
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -40,6 +46,10 @@ export function Register() {
       setFormError(t('auth.emailInvalid'))
       return
     }
+    if (asBusiness && companyName.trim().length < 2) {
+      setFormError(t('contact.errCompany'))
+      return
+    }
     if (password.length < 6) {
       setFormError(t('auth.passwordTooShort'))
       return
@@ -52,6 +62,9 @@ export function Register() {
         email: trimmedEmail,
         password,
         phone: trimmedPhone || undefined,
+        ...(asBusiness
+          ? { business: { customerType: businessType, companyName: companyName.trim(), ...(ice.trim() ? { taxId: ice.trim() } : {}), ...(trimmedPhone ? { phone: trimmedPhone } : {}) } }
+          : {}),
       })
       const payload = res.data?.data
       if (payload?.verificationRequired) {
@@ -63,8 +76,8 @@ export function Register() {
         throw new Error(t('auth.registerFailed'))
       }
       setAuth(payload.user, payload.accessToken)
-      toast.success(t('auth.registerSuccess'))
-      navigate('/', { replace: true })
+      toast.success(t(asBusiness ? 'wholesale.registerPending' : 'auth.registerSuccess'))
+      navigate(asBusiness ? '/account/settings' : '/', { replace: true })
     } catch (err) {
       const message = getErrorMessage(err, t('auth.registerFailed'))
       setFormError(message)
@@ -132,6 +145,20 @@ export function Register() {
           required
           minLength={6}
         />
+        <div className="rounded-2xl border border-[var(--border)] p-3.5">
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium">
+            <input type="checkbox" checked={asBusiness} onChange={(e) => setAsBusiness(e.target.checked)} className="size-4 accent-[var(--brand)]" />
+            {t('wholesale.registerAsBusiness')}
+          </label>
+          {asBusiness ? (
+            <div className="mt-3 space-y-3">
+              <BusinessTypePicker value={businessType} onChange={setBusinessType} />
+              <Input label={t('wholesale.companyName')} name="organization" autoComplete="organization" value={companyName} maxLength={120} onChange={(e) => setCompanyName(e.target.value)} required />
+              <Input label={t('wholesale.ice')} name="ice" dir="ltr" inputMode="numeric" value={ice} maxLength={60} onChange={(e) => setIce(e.target.value)} />
+              <p className="text-xs text-[var(--fg-muted)]">{t('wholesale.registerBusinessHint')}</p>
+            </div>
+          ) : null}
+        </div>
         {formError ? (
           <p className="rounded-xl border border-[var(--danger)]/40 bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] px-3.5 py-2.5 text-sm text-[var(--danger)]" role="alert">
             {formError}
