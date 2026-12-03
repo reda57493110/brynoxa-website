@@ -55,7 +55,7 @@ function Slide({ product, active, eager }: { product: Product; active: boolean; 
       className={cn(
         // Phones: the photo on top across the width, the text under it; from tablets: side by side
         // Phones: the photo fills the top of the card edge to edge (like the other product cards), text under it
-        'grid h-full grid-cols-1 content-start items-center gap-3 p-0 [grid-area:1/1] sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] sm:content-center sm:gap-6 sm:p-8 lg:gap-6 lg:p-8',
+        'grid h-full grid-cols-1 content-start items-center gap-3 p-0 [grid-area:1/1] sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] sm:content-center sm:gap-6 sm:p-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.45fr)] lg:gap-5 lg:p-5',
         'transition-opacity ease-[cubic-bezier(0.4,0,0.2,1)]',
         active ? 'z-[1] opacity-100 duration-500' : 'pointer-events-none opacity-0 duration-300'
       )}
@@ -88,7 +88,7 @@ function Slide({ product, active, eager }: { product: Product; active: boolean; 
           className={cn(
             'transition duration-[900ms] ease-out group-hover:scale-[1.04]',
             // Packshot: inside its frame; photo: full width at its own height (the frame follows it)
-            contain ? 'absolute inset-0 h-full w-full object-contain p-2 mix-blend-multiply sm:p-3' : 'block h-auto max-h-[16rem] w-full object-cover sm:max-h-[19rem] sm:w-auto sm:max-w-full lg:max-h-[21rem]',
+            contain ? 'absolute inset-0 h-full w-full object-contain p-2 mix-blend-multiply sm:p-3' : 'block h-auto max-h-[16rem] w-full object-cover sm:max-h-[19rem] sm:w-auto sm:max-w-full lg:max-h-[24rem]',
             active ? 'scale-100' : 'scale-[1.05]',
             photo.loaded ? 'opacity-100' : 'opacity-0'
           )}

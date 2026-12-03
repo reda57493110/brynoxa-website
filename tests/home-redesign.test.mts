@@ -185,5 +185,12 @@ test('top banner: up to 8 products (shop and server agree); the small pictures s
   const slider = read('frontend/src/components/home/HomeHeroSlider.tsx')
   assert.ok(slider.includes('flex min-w-0 flex-1 gap-1.5 overflow-x-auto'), 'the row scrolls')
   assert.ok(slider.includes('row.scrollTo({ left:'), 'the chosen one stays in view')
-  assert.ok(slider.includes('max-h-[16rem] w-full object-cover sm:max-h-[19rem] sm:w-auto sm:max-w-full lg:max-h-[21rem]'), 'the photo height is capped (whole photo, sharp)')
+  assert.ok(slider.includes('max-h-[16rem] w-full object-cover sm:max-h-[19rem] sm:w-auto sm:max-w-full lg:max-h-[24rem]'), 'the photo height is capped (whole photo, sharp)')
+})
+
+test('computers: bigger banner photo; Our selection 4 a row (bigger photos)', () => {
+  const slider = src('components/home/HomeHeroSlider.tsx')
+  assert.ok(slider.includes('lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.45fr)] lg:gap-5 lg:p-5'), 'the photo gets most of the banner')
+  const grid = src('components/home/HomeShelf.tsx')
+  assert.ok(grid.includes('lg:grid-cols-4 [&::-webkit-scrollbar]:hidden') && !grid.includes('xl:grid-cols-5'), '4 a row, never 5')
 })

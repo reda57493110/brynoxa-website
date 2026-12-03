@@ -258,9 +258,9 @@ export function HomeSelection({
             {error && active.id !== 'best' ? (
               <EmptyState icon="package-open" title={t('home.featuredErrorTitle')} description={t('home.featuredErrorBody')} actionLabel={t('common.retry')} onAction={onRetry} />
             ) : loading ? (
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5" role="status" aria-busy="true">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <Skeleton spinner key={i} className={cn('aspect-[3/4.4] rounded-2xl', i > 1 && 'max-sm:hidden', i > 3 && 'max-xl:hidden')} />
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4" role="status" aria-busy="true">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <Skeleton spinner key={i} className={cn('aspect-[3/4.4] rounded-2xl', i > 1 && 'max-sm:hidden')} />
                 ))}
                 <span className="sr-only">{t('ui.loadingProducts')}</span>
               </div>
