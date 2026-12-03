@@ -76,7 +76,7 @@ export function HomeShopCard({ product, badge = null, eager = false }: { product
 
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] transition duration-300 hover:-translate-y-0.5 hover:border-[rgb(0_194_255/0.6)] hover:shadow-[0_18px_40px_-24px_rgb(0_194_255/0.7)]">
-      <div ref={photo.ref} className={cn('relative aspect-[6/5] overflow-hidden sm:aspect-square', contain ? 'photo-stage' : 'bg-[#0b1116]')}>
+      <div ref={photo.ref} className={cn('relative aspect-square overflow-hidden', contain ? 'photo-stage' : 'bg-[#0b1116]')}>
         {photo.loaded ? null : <ImageSpinner size="sm" tone={contain ? 'auto' : 'dark'} />}
         <SafeImage
           src={src}

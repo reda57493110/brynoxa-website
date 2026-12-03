@@ -102,7 +102,7 @@ test('category photos show at once; sub-categories are visible on the shop, in i
   assert.ok(hero.includes('Sub-categories (Mice, Headphones…) look exactly like the main ones') && !hero.includes('ps-9'), 'menu: sub-categories listed, same look as the main ones');
   // Banner: a photo is shown whole at its own shape (no blur, nothing cut); the deals tile keeps its own photo
   const slider = src('components/home/HomeHeroSlider.tsx');
-  assert.ok(slider.includes(": 'block h-auto max-h-[15rem] w-auto max-w-full sm:max-h-[19rem] lg:max-h-[21rem]',"), 'photo in its own shape, height capped so the small pictures stay visible');
+  assert.ok(slider.includes(": 'block h-auto max-h-[14rem] w-auto max-w-full sm:max-h-[19rem] lg:max-h-[21rem]',"), 'photo in its own shape, height capped so the small pictures stay visible');
   assert.ok(!slider.includes('blur-2xl'), 'no blurred bands');
   assert.ok(hero.includes('photo="/categories/laptops-v2-480.webp"') && !hero.includes('topDealPhoto'));
   const { pathToFileURL } = await import('node:url');
@@ -162,17 +162,17 @@ test('photos sit well on the dark page: shop banner photo on the right, softened
   assert.ok(blocks.includes('<span className="relative block aspect-[4/3] overflow-hidden">'), 'the category photo in its own landscape frame, the text under it');
 });
 
-test('phones: compact banner, cards and texts (computers keep their sizes)', () => {
+test('phones: big banner photo and card photos, compact texts (computers keep their sizes)', () => {
   const slider = src('components/home/HomeHeroSlider.tsx');
-  assert.ok(slider.includes("'grid h-full grid-cols-[45%_minmax(0,1fr)] items-center gap-3 p-3 [grid-area:1/1] sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]"), 'deals banner: photo beside the text on phones');
+  assert.ok(slider.includes("'grid h-full grid-cols-1 content-start items-center gap-3 p-3 [grid-area:1/1] sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]"), 'deals banner: on phones the photo on top, big, the text under it');
+  assert.ok(src('components/home/HomeShopCard.tsx').includes("'relative aspect-square overflow-hidden'"), 'home cards: square photos on phones too');
   assert.ok(slider.includes('text-[15px] font-bold leading-tight tracking-tight sm:mt-4 sm:text-3xl'), 'banner title: small on phones, as before on computers');
   const card = src('components/home/HomeShopCard.tsx');
-  assert.ok(card.includes("'relative aspect-[6/5] overflow-hidden sm:aspect-square'"), 'card photo: shorter on phones');
   assert.ok(card.includes('text-[11px] font-bold uppercase leading-[1.25] tracking-tight text-[var(--fg)] sm:text-sm'));
   assert.ok(src('components/home/HomeTrustBar.tsx').includes('hidden text-[11px] leading-snug text-[var(--fg-muted)] sm:block'), 'promises: titles only on phones');
   const grid = src('components/home/HomeShelf.tsx');
   assert.ok(grid.includes('-mx-2.5 flex snap-x snap-mandatory') && grid.includes('sm:grid sm:grid-cols-3'), 'Our selection: a row you swipe on phones, a grid from tablets up');
-  assert.ok(grid.includes('w-[44%] shrink-0 snap-start sm:w-auto'), 'a bit of the third card shows, so the row clearly moves');
+  assert.ok(grid.includes('w-[calc((100%-0.625rem)/2)] shrink-0 snap-start sm:w-auto'), 'two cards in view on phones, as big as in the other rows');
   const list = src('components/shop/ShopListCard.tsx');
   assert.ok(list.includes('grid-cols-[8.5rem_minmax(0,1fr)]'), 'list view: photo beside the text on phones');
   assert.ok(list.includes('col-start-2 row-span-2 row-start-1'), 'list view: Add to cart beside the price on phones');

@@ -104,8 +104,8 @@ export function HomeGrid({ products, badge }: { products: Product[]; badge?: (p:
   return (
     <ul className="-mx-2.5 flex snap-x snap-mandatory scroll-px-2.5 gap-2.5 overflow-x-auto px-2.5 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4 xl:grid-cols-5 [&::-webkit-scrollbar]:hidden">
       {products.map((p, i) => (
-        // Phones: a bit of the third card shows, so it is clear the row moves
-        <li key={p._id} className="w-[44%] shrink-0 snap-start sm:w-auto">
+        // Phones: two cards in view, as big as in the other rows (swipe for more)
+        <li key={p._id} className="w-[calc((100%-0.625rem)/2)] shrink-0 snap-start sm:w-auto">
           <HomeShopCard product={p} badge={badge ? badge(p) : null} eager={i < 2} />
         </li>
       ))}
