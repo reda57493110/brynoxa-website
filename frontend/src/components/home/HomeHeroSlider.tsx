@@ -54,7 +54,8 @@ function Slide({ product, active, eager }: { product: Product; active: boolean; 
       aria-hidden={!active}
       className={cn(
         // Phones: the photo on top across the width, the text under it; from tablets: side by side
-        'grid h-full grid-cols-1 content-start items-center gap-3 p-3 [grid-area:1/1] sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] sm:content-center sm:gap-6 sm:p-8 lg:gap-6 lg:p-8',
+        // Phones: the photo fills the top of the card edge to edge (like the other product cards), text under it
+        'grid h-full grid-cols-1 content-start items-center gap-3 p-0 [grid-area:1/1] sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] sm:content-center sm:gap-6 sm:p-8 lg:gap-6 lg:p-8',
         'transition-opacity ease-[cubic-bezier(0.4,0,0.2,1)]',
         active ? 'z-[1] opacity-100 duration-500' : 'pointer-events-none opacity-0 duration-300'
       )}
@@ -66,8 +67,8 @@ function Slide({ product, active, eager }: { product: Product; active: boolean; 
         aria-hidden="true"
         ref={photo.ref}
         className={cn(
-          'group relative block overflow-hidden rounded-xl sm:order-2 sm:rounded-[1.4rem]',
-          contain ? 'photo-stage aspect-[4/3] w-full sm:aspect-[5/4]' : 'w-fit max-w-full justify-self-center bg-[#0b1116] sm:justify-self-end'
+          'group relative block overflow-hidden rounded-none sm:order-2 sm:rounded-[1.4rem]',
+          contain ? 'photo-stage aspect-[4/3] w-full sm:aspect-[5/4]' : 'w-full bg-[#0b1116] sm:w-fit sm:max-w-full sm:justify-self-end'
         )}
       >
         {photo.loaded ? null : <ImageSpinner size="lg" tone={contain ? 'auto' : 'dark'} />}
@@ -87,7 +88,7 @@ function Slide({ product, active, eager }: { product: Product; active: boolean; 
           className={cn(
             'transition duration-[900ms] ease-out group-hover:scale-[1.04]',
             // Packshot: inside its frame; photo: full width at its own height (the frame follows it)
-            contain ? 'absolute inset-0 h-full w-full object-contain p-2 mix-blend-multiply sm:p-3' : 'block h-auto max-h-[14rem] w-auto max-w-full sm:max-h-[19rem] lg:max-h-[21rem]',
+            contain ? 'absolute inset-0 h-full w-full object-contain p-2 mix-blend-multiply sm:p-3' : 'block h-auto max-h-[16rem] w-full object-cover sm:max-h-[19rem] sm:w-auto sm:max-w-full lg:max-h-[21rem]',
             active ? 'scale-100' : 'scale-[1.05]',
             photo.loaded ? 'opacity-100' : 'opacity-0'
           )}
@@ -98,7 +99,7 @@ function Slide({ product, active, eager }: { product: Product; active: boolean; 
       </Link>
 
       {/* Text */}
-      <div className="@container min-w-0 sm:order-1 lg:self-center">
+      <div className="@container min-w-0 px-3.5 pb-3 sm:order-1 sm:p-0 lg:self-center">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex h-5 items-center gap-1 rounded-full bg-[rgb(0_194_255/0.14)] px-2 text-[9px] font-bold uppercase tracking-[0.12em] text-[var(--brand)] ring-1 ring-[rgb(0_194_255/0.35)] sm:h-8 sm:px-3 sm:text-xs">
             <SiteIcon name={d ? 'tag' : 'star'} size={13} solid={!d} />

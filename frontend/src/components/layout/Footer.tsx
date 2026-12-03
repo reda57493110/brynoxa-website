@@ -13,18 +13,16 @@ import { openConsent } from '@/lib/consent'
 import { brandTagline } from '@/lib/brand'
 import { useLocaleStore } from '@/store/localeStore'
 
+// Only the essentials: Setups, Services and My account are already in the top menu
 const explore = [
   { to: '/shop', key: 'common.shop' as const },
-  { to: '/setups', key: 'common.setups' as const },
-  { to: '/services', key: 'common.services' as const },
   { to: '/contact', key: 'common.contact' as const },
 ]
 
-// Short on purpose: warranty and returns are in Services and the Help Center
+// Short on purpose: warranty and returns are in the Help Center
 const support = [
-  { to: '/help', key: 'help.kicker' as const },
   { to: '/track-order', key: 'orders.trackOrder' as const },
-  { to: '/account', key: 'footer.myAccount' as const },
+  { to: '/help', key: 'help.kicker' as const },
 ]
 
 const linkClass =

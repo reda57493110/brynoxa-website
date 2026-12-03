@@ -102,7 +102,7 @@ test('category photos show at once; sub-categories are visible on the shop, in i
   assert.ok(hero.includes('Sub-categories (Mice, Headphones…) look exactly like the main ones') && !hero.includes('ps-9'), 'menu: sub-categories listed, same look as the main ones');
   // Banner: a photo is shown whole at its own shape (no blur, nothing cut); the deals tile keeps its own photo
   const slider = src('components/home/HomeHeroSlider.tsx');
-  assert.ok(slider.includes(": 'block h-auto max-h-[14rem] w-auto max-w-full sm:max-h-[19rem] lg:max-h-[21rem]',"), 'photo in its own shape, height capped so the small pictures stay visible');
+  assert.ok(slider.includes(": 'block h-auto max-h-[16rem] w-full object-cover sm:max-h-[19rem] sm:w-auto sm:max-w-full lg:max-h-[21rem]',"), 'photo in its own shape, height capped so the small pictures stay visible');
   assert.ok(!slider.includes('blur-2xl'), 'no blurred bands');
   assert.ok(hero.includes('photo="/categories/laptops-v2-480.webp"') && !hero.includes('topDealPhoto'));
   const { pathToFileURL } = await import('node:url');
@@ -164,7 +164,7 @@ test('photos sit well on the dark page: shop banner photo on the right, softened
 
 test('phones: big banner photo and card photos, compact texts (computers keep their sizes)', () => {
   const slider = src('components/home/HomeHeroSlider.tsx');
-  assert.ok(slider.includes("'grid h-full grid-cols-1 content-start items-center gap-3 p-3 [grid-area:1/1] sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]"), 'deals banner: on phones the photo on top, big, the text under it');
+  assert.ok(slider.includes("'grid h-full grid-cols-1 content-start items-center gap-3 p-0 [grid-area:1/1] sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]"), 'deals banner: on phones the photo on top, big, the text under it');
   assert.ok(src('components/home/HomeShopCard.tsx').includes("'relative aspect-square overflow-hidden'"), 'home cards: square photos on phones too');
   assert.ok(slider.includes('text-[15px] font-bold leading-tight tracking-tight sm:mt-4 sm:text-3xl'), 'banner title: small on phones, as before on computers');
   const card = src('components/home/HomeShopCard.tsx');

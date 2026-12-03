@@ -7,10 +7,12 @@ const path = require('path');
 const { ROOT } = require('./_helpers.cjs');
 const src = (p) => fs.readFileSync(path.join(ROOT, 'frontend/src', p), 'utf8');
 
-test('menus and footer link to /setups', () => {
+test('menus link to /setups (the footer keeps only the essentials)', () => {
   assert.ok(src('components/layout/Navbar.tsx').includes("{ to: '/setups', label: t('common.setups') },"));
   assert.ok(src('components/layout/MobileNav.tsx').includes("{ to: '/setups', label: t('common.setups'), icon: 'monitor' },"));
-  assert.ok(src('components/layout/Footer.tsx').includes("{ to: '/setups', key: 'common.setups' as const },"));
+  const footer = src('components/layout/Footer.tsx');
+  for (const gone of ["to: '/setups'", "to: '/services'", "to: '/account'"]) assert.ok(!footer.includes(gone), `footer: ${gone} is already in the top menu`);
+  for (const kept of ["to: '/shop'", "to: '/contact'", "to: '/track-order'", "to: '/help'", 'to="/terms"', 'to="/privacy"']) assert.ok(footer.includes(kept), kept);
 });
 
 test('home: the four setups, each opening its own page (the setups band, after the budgets)', () => {
