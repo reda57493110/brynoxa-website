@@ -24,7 +24,7 @@ import { HomeSectionHead } from '@/components/home/HomeShelf'
 const CONTACT_HERO_IMAGE =
   'https://images.unsplash.com/photo-1525182008055-f88b95ff7980?auto=format&fit=crop&w=2560&q=80'
 
-type FormErrors = Partial<Record<'name' | 'email' | 'subject' | 'message', string>>
+type FormErrors = Partial<Record<'name' | 'email' | 'subject' | 'message' | 'company', string>>
 
 /**
  * "Send a message" topics: each one says what to write, shows an example, asks for the order
@@ -69,6 +69,20 @@ export function Contact() {
     if (auto) setSubject(t(TOPIC_TEXT[next].label))
   }
   const askOrder = (topic && ORDER_TOPICS.includes(topic)) || Boolean(orderNumber)
+  // Writing as a business = the "Bulk / business" topic, with the company's details
+  const business = topic === 'bulk'
+  const [company, setCompany] = useState('')
+  const [ice, setIce] = useState('')
+  const [quantity, setQuantity] = useState('')
+  const [city, setCity] = useState('')
+  const [invoice, setInvoice] = useState(false)
+  const writeAs = (asBusiness: boolean) => {
+    if (asBusiness) pickTopic('bulk')
+    else if (business) {
+      setTopic('')
+      if (subject === t(TOPIC_TEXT.bulk.label)) setSubject('')
+    }
+  }
   const [errors, setErrors] = useState<FormErrors>({})
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
@@ -89,7 +103,8 @@ export function Contact() {
     const next: FormErrors = {}
     if (name.trim().length < 2) next.name = t('contact.errName')
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = t('contact.errEmail')
-    if (subject.trim().length < 3) next.subject = t('contact.errSubject')
+    if (business && company.trim().length < 2) next.company = t('contact.errCompany')
+    else if (!business && subject.trim().length < 3) next.subject = t('contact.errSubject')
     if (message.trim().length < 10) next.message = t('contact.errMessage')
     setErrors(next)
     return Object.keys(next).length === 0
@@ -106,9 +121,20 @@ export function Contact() {
       await contactApi.sendMessage({
         name: name.trim(),
         email: email.trim(),
-        subject: subject.trim(),
+        subject: business ? `${t('contact.bizTitle')} — ${company.trim()}`.slice(0, 120) : subject.trim(),
         message: message.trim(),
-        ...(orderNumber.trim() ? { orderNumber: orderNumber.trim() } : {}),
+        ...(business
+          ? {
+              business: {
+                company: company.trim(),
+                ...(ice.trim() ? { ice: ice.trim() } : {}),
+                ...(quantity.trim() ? { quantity: quantity.trim() } : {}),
+                ...(city.trim() ? { city: city.trim() } : {}),
+                ...(invoice ? { invoice: true } : {}),
+              },
+            }
+          : {}),
+        ...(!business && orderNumber.trim() ? { orderNumber: orderNumber.trim() } : {}),
         ...(phone.trim() ? { phone: phone.trim() } : {}),
       })
       setSent(true)
@@ -216,10 +242,79 @@ export function Contact() {
                     onSubmit={onSubmit}
                     noValidate
                   >
+                    {/* Customer or business: a business gets its own request form */}
+                    <div role="radiogroup" aria-label={t('contact.whoLabel')} className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-1">
+                      {([false, true] as const).map((asBusiness) => (
+                        <button
+                          key={String(asBusiness)}
+                          type="button"
+                          role="radio"
+                          aria-checked={business === asBusiness}
+                          onClick={() => writeAs(asBusiness)}
+                          className={cn(
+                            'flex h-10 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]',
+                            business === asBusiness
+                              ? 'bg-[color-mix(in_srgb,var(--brand)_16%,transparent)] text-[var(--brand-text)]'
+                              : 'text-[var(--fg-muted)] hover:text-[var(--fg)]'
+                          )}
+                        >
+                          <SiteIcon name={asBusiness ? 'warehouse' : 'user'} size={16} />
+                          {t(asBusiness ? 'contact.whoBusiness' : 'contact.whoPersonal')}
+                        </button>
+                      ))}
+                    </div>
+
+                    {business ? (
+                      <div className="rounded-2xl border border-[color-mix(in_srgb,var(--brand)_35%,var(--border))] bg-[color-mix(in_srgb,var(--brand)_6%,var(--bg-elevated))] p-4">
+                        <p className="flex items-center gap-2 text-base font-bold">
+                          <SiteIcon name="warehouse" size={18} className="text-[var(--brand-text)]" />
+                          {t('contact.bizTitle')}
+                        </p>
+                        <p className="mt-1 text-[13px] leading-relaxed text-[var(--fg-muted)]">{t('contact.bizBody')}</p>
+                        <ul className="mt-3 grid gap-1.5 text-[13px] sm:grid-cols-3">
+                          {(['contact.bizPerk1', 'contact.bizPerk2', 'contact.bizPerk3'] as const).map((k) => (
+                            <li key={k} className="flex items-center gap-1.5">
+                              <SiteIcon name="check" size={14} className="shrink-0 text-[var(--success)]" />
+                              {t(k)}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null}
+
+                    {business ? (
+                      <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4">
+                        <Input
+                          label={t('contact.company')}
+                          name="company"
+                          autoComplete="organization"
+                          maxLength={120}
+                          value={company}
+                          onChange={(e) => setCompany(e.target.value)}
+                          error={errors.company}
+                          required
+                          aria-invalid={Boolean(errors.company)}
+                        />
+                        <Input label={t('contact.ice')} name="ice" dir="ltr" inputMode="numeric" maxLength={20} value={ice} onChange={(e) => setIce(e.target.value)} />
+                        <Input
+                          label={t('contact.quantity')}
+                          name="quantity"
+                          placeholder={t('contact.quantityPh')}
+                          maxLength={80}
+                          value={quantity}
+                          onChange={(e) => setQuantity(e.target.value)}
+                        />
+                        <Input label={t('contact.city')} name="city" autoComplete="address-level2" maxLength={60} value={city} onChange={(e) => setCity(e.target.value)} />
+                        <label className="flex cursor-pointer items-center gap-2 text-sm sm:col-span-2">
+                          <input type="checkbox" checked={invoice} onChange={(e) => setInvoice(e.target.checked)} className="size-4 accent-[var(--brand)]" />
+                          {t('contact.invoice')}
+                        </label>
+                      </div>
+                    ) : (
                     <fieldset>
                       <legend className="mb-2 text-sm font-medium">{t('contact.topicLabel')}</legend>
                       <div className="flex flex-wrap gap-2">
-                        {CONTACT_TOPICS.map((id) => (
+                        {CONTACT_TOPICS.filter((id) => id !== 'bulk').map((id) => (
                           <button
                             key={id}
                             type="button"
@@ -237,8 +332,9 @@ export function Contact() {
                         ))}
                       </div>
                     </fieldset>
+                    )}
 
-                    {topic ? (
+                    {topic && !business ? (
                       <div className="flex items-start gap-2.5 rounded-xl bg-[color-mix(in_srgb,var(--brand)_8%,transparent)] px-3 py-2.5" aria-live="polite">
                         <SiteIcon name="help" size={16} className="mt-0.5 shrink-0 text-[var(--brand-text)]" />
                         <div className="min-w-0 text-[13px] leading-relaxed">
@@ -265,7 +361,7 @@ export function Contact() {
                     ) : null}
                     <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4">
                       <Input
-                        label={t('contact.fullName')}
+                        label={t(business ? 'contact.bizName' : 'contact.fullName')}
                         name="name"
                         autoComplete="name"
                         value={name}
@@ -275,7 +371,7 @@ export function Contact() {
                         aria-invalid={Boolean(errors.name)}
                       />
                       <Input
-                        label={t('contact.email')}
+                        label={t(business ? 'contact.bizEmail' : 'contact.email')}
                         name="email"
                         type="email"
                         autoComplete="email"
@@ -287,7 +383,7 @@ export function Contact() {
                       />
                     </div>
                     <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4">
-                      {askOrder ? (
+                      {askOrder && !business ? (
                         <div>
                           <Input
                             label={t('contact.orderNumber')}
@@ -317,16 +413,18 @@ export function Contact() {
                         <p className="mt-1 text-[11px] text-[var(--fg-muted)]">{t('contact.phoneHint')}</p>
                       </div>
                     </div>
-                    <Input
-                      label={t('contact.subject')}
-                      name="subject"
-                      maxLength={120}
-                      value={subject}
-                      onChange={(e) => setSubject(e.target.value)}
-                      error={errors.subject}
-                      required
-                      aria-invalid={Boolean(errors.subject)}
-                    />
+                    {business ? null : (
+                      <Input
+                        label={t('contact.subject')}
+                        name="subject"
+                        maxLength={120}
+                        value={subject}
+                        onChange={(e) => setSubject(e.target.value)}
+                        error={errors.subject}
+                        required
+                        aria-invalid={Boolean(errors.subject)}
+                      />
+                    )}
                     <div>
                       <Textarea
                         label={t('contact.message')}
@@ -354,7 +452,7 @@ export function Contact() {
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
                       <Button type="submit" size="lg" loading={sending} className="w-full rounded-full sm:w-auto">
                         <SiteIcon name="send" size={16} />
-                        {t('contact.send')}
+                        {t(business ? 'contact.bizSend' : 'contact.send')}
                       </Button>
                       <div className="text-xs leading-relaxed text-[var(--fg-muted)]">
                         <p className="flex items-center gap-1.5">

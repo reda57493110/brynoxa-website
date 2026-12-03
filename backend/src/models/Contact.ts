@@ -7,6 +7,7 @@ export interface IContactMessage extends Document {
   message: string;
   orderNumber?: string;
   phone?: string;
+  business?: { company?: string; ice?: string; quantity?: string; city?: string; invoice?: boolean };
   status: 'new' | 'read' | 'archived';
   createdAt: Date;
   updatedAt: Date;
@@ -20,6 +21,19 @@ const contactMessageSchema = new Schema<IContactMessage>(
     message: { type: String, required: true },
     orderNumber: { type: String, trim: true, maxlength: 40 },
     phone: { type: String, trim: true, maxlength: 30 },
+    business: {
+      type: new Schema(
+        {
+          company: { type: String, trim: true, maxlength: 120 },
+          ice: { type: String, trim: true, maxlength: 20 },
+          quantity: { type: String, trim: true, maxlength: 80 },
+          city: { type: String, trim: true, maxlength: 60 },
+          invoice: { type: Boolean },
+        },
+        { _id: false }
+      ),
+      default: undefined,
+    },
     status: { type: String, enum: ['new', 'read', 'archived'], default: 'new' },
   },
   { timestamps: true }

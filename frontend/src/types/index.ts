@@ -706,6 +706,15 @@ export interface ProfitSummary {
   previous: ProfitTotals
 }
 
+/** Contact form "writing as a business" */
+export interface ContactBusiness {
+  company: string
+  ice?: string
+  quantity?: string
+  city?: string
+  invoice?: boolean
+}
+
 export interface ContactInboxMessage {
   _id: string
   name: string
@@ -714,6 +723,7 @@ export interface ContactInboxMessage {
   message: string
   orderNumber?: string
   phone?: string
+  business?: ContactBusiness
   status: 'new' | 'read' | 'archived'
   createdAt: string
 }

@@ -114,7 +114,14 @@ function MessagesTab() {
                     />
                     <span className="min-w-0 flex-1">
                       <span className="flex min-w-0 items-baseline justify-between gap-3">
-                        <span className={cn('truncate text-sm', unread ? 'font-semibold' : 'font-medium')}>{m.subject}</span>
+                        <span className="flex min-w-0 items-center gap-2">
+                          {m.business ? (
+                            <span className="shrink-0 rounded-full bg-[color-mix(in_srgb,var(--brand)_16%,transparent)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--brand-text)]">
+                              Business
+                            </span>
+                          ) : null}
+                          <span className={cn('truncate text-sm', unread ? 'font-semibold' : 'font-medium')}>{m.subject}</span>
+                        </span>
                         <span className="shrink-0 text-[11px] text-[var(--fg-muted)]">{formatDate(m.createdAt)}</span>
                       </span>
                       <span className="block truncate text-xs text-[var(--fg-muted)]">
@@ -126,6 +133,26 @@ function MessagesTab() {
                   </button>
                   {open ? (
                     <div className="space-y-3 px-4 pb-4 ps-9">
+                      {m.business ? (
+                        <dl className="grid gap-x-4 gap-y-1.5 rounded-xl border border-[var(--border)] p-3 text-sm sm:grid-cols-2">
+                          {(
+                            [
+                              ['Company', m.business.company],
+                              ['ICE', m.business.ice],
+                              ['What and how many', m.business.quantity],
+                              ['City', m.business.city],
+                              ['Invoice', m.business.invoice ? 'Wants an invoice in the company’s name' : ''],
+                            ] as const
+                          )
+                            .filter(([, v]) => v)
+                            .map(([k, v]) => (
+                              <div key={k} className="min-w-0">
+                                <dt className="text-[11px] text-[var(--fg-muted)]">{k}</dt>
+                                <dd className="break-words font-medium">{v}</dd>
+                              </div>
+                            ))}
+                        </dl>
+                      ) : null}
                       <p className="whitespace-pre-wrap text-sm leading-relaxed">{m.message}</p>
                       {m.orderNumber || m.phone ? (
                         <div className="flex flex-wrap gap-2 text-xs">

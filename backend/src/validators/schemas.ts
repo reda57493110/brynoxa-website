@@ -507,6 +507,16 @@ export const contactSchema = z.object({
   /** Optional: the order the message is about, and a WhatsApp number to answer faster */
   orderNumber: z.string().trim().max(40).optional(),
   phone: z.string().trim().max(30).optional(),
+  /** "Writing as a business": the company, what it needs, whether it wants an invoice */
+  business: z
+    .object({
+      company: z.string().trim().min(2).max(120),
+      ice: z.string().trim().max(20).optional(),
+      quantity: z.string().trim().max(80).optional(),
+      city: z.string().trim().max(60).optional(),
+      invoice: z.boolean().optional(),
+    })
+    .optional(),
 });
 
 export const newsletterSchema = z.object({

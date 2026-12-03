@@ -9,6 +9,7 @@ export const contactApi = {
     message: string
     orderNumber?: string
     phone?: string
+    business?: { company: string; ice?: string; quantity?: string; city?: string; invoice?: boolean }
   }) => api.post<ApiResponse<{ id: string }>>('/contact', payload),
 
   subscribe: (email: string) =>

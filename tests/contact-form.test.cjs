@@ -47,3 +47,17 @@ test('the admin Inbox shows the order (link to Orders) and a WhatsApp button', (
   assert.ok(inbox.includes('/admin/orders?q=${encodeURIComponent(m.orderNumber)}'));
   assert.ok(inbox.includes('waNumber(m.phone)'));
 });
+
+test('writing as a business: company required, details kept, shown in the Inbox', () => {
+  const ok = contactSchema.parse({ ...base, business: { company: ' Atlas Conseil SARL ', ice: '001234567000089', quantity: '12 laptops', city: 'Casablanca', invoice: true } });
+  assert.deepEqual(ok.business, { company: 'Atlas Conseil SARL', ice: '001234567000089', quantity: '12 laptops', city: 'Casablanca', invoice: true });
+  assert.equal(contactSchema.safeParse({ ...base, business: { company: '' } }).success, false, 'company needed');
+  assert.equal(contactSchema.safeParse({ ...base, business: { company: 'Atlas', ice: '1'.repeat(21) } }).success, false);
+  const { ContactMessage } = require(dist('models/Contact'));
+  assert.ok(ContactMessage.schema.path('business'), 'saved');
+  const page = fs.readFileSync(path.join(ROOT, 'frontend/src/pages/store/Contact.tsx'), 'utf8');
+  assert.ok(page.includes("const business = topic === 'bulk'") && page.includes('role="radiogroup"'), 'Customer / Business switch');
+  assert.ok(page.includes("if (business && company.trim().length < 2) next.company = t('contact.errCompany')"));
+  const inbox = fs.readFileSync(path.join(ROOT, 'frontend/src/pages/admin/Messages.tsx'), 'utf8');
+  assert.ok(inbox.includes("['Company', m.business.company]"));
+});
