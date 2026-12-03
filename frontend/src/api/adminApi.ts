@@ -154,7 +154,8 @@ export const adminApi = {
       api.post<ApiResponse<Product>>('/admin/products', payload),
     update: (id: string, payload: Partial<Product>) =>
       api.patch<ApiResponse<Product>>(`/admin/products/${id}`, payload),
-    remove: (id: string) => api.delete<ApiResponse<null>>(`/admin/products/${id}`),
+    /** Delete with a reason (kept in Team history) */
+    remove: (id: string, payload: { reason: string }) => api.delete<ApiResponse<null>>(`/admin/products/${id}`, { data: payload }),
     /** Low-stock threshold, and/or a new sellable count (logged adjustment: reason + approval rights). */
     inventory: (id: string, payload: { stock?: number; lowStockThreshold?: number; reason?: string }) =>
       api.patch<ApiResponse<Product>>(`/admin/products/${id}/inventory`, payload),
@@ -268,7 +269,9 @@ export const adminApi = {
       api.post<ApiResponse<Order>>(`/admin/orders/${id}/return-refund`, payload),
     recordRefund: (id: string, payload: { amount: number; reason: string; itemsReturned?: boolean }) =>
       api.post<ApiResponse<Order>>(`/admin/orders/${id}/refunds`, payload),
-    remove: (id: string) => api.delete<ApiResponse<null>>(`/admin/orders/${id}`),
+    /** Delete with a reason; stock: per product, fine (back in stock) / issue (defective) / lost */
+    remove: (id: string, payload: { reason: string; stock?: Record<string, 'fine' | 'issue' | 'lost'> }) =>
+      api.delete<ApiResponse<null>>(`/admin/orders/${id}`, { data: payload }),
   },
 
   customers: {
@@ -287,7 +290,8 @@ export const adminApi = {
       api.patch<ApiResponse<CustomerProfile>>(`/admin/customers/${id}`, { isActive }),
     reviewWholesale: (id: string, payload: WholesaleReviewPayload) =>
       api.post<ApiResponse<CustomerProfile>>(`/admin/customers/${id}/wholesale`, payload),
-    remove: (id: string) => api.delete<ApiResponse<null>>(`/admin/customers/${id}`),
+    /** Delete with a reason (kept in Team history) */
+    remove: (id: string, payload: { reason: string }) => api.delete<ApiResponse<null>>(`/admin/customers/${id}`, { data: payload }),
     /** One-time link (24 h) to choose a new password, for the owner to send on WhatsApp */
     passwordLink: (id: string) =>
       api.post<ApiResponse<{ link: string; expiresAt: string; name: string; phone?: string }>>(`/admin/customers/${id}/password-link`),

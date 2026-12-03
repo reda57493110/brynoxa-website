@@ -11,6 +11,7 @@ import {
   inventorySchema,
   setupPreviewSchema,
   setupSaveSchema,
+  deleteWithReasonSchema,
   forUpdate,
 } from '../validators/schemas';
 
@@ -107,6 +108,7 @@ router.delete(
   '/admin/products/:id',
   requireAuth,
   requirePermission('products:delete'),
+  validate(deleteWithReasonSchema),
   catalog.deleteProduct
 );
 router.post('/admin/products/:id/variants', requireAuth, requirePermission('products:write'), catalog.createVariant);

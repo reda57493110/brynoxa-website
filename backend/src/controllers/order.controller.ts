@@ -155,7 +155,9 @@ export const setOrderDeposit = asyncHandler(async (req: AuthRequest, res: Respon
 });
 
 export const deleteOrder = asyncHandler(async (req: AuthRequest, res: Response) => {
-  await orderService.deleteOrder(param(req, 'id'), { isOwner: req.user?.role === 'admin' });
+  const { noteStaffAction } = await import('../utils/deleteReason');
+  const done = await orderService.deleteOrder(param(req, 'id'), { isOwner: req.user?.role === 'admin', reason: req.body?.reason, stock: req.body?.stock, by: req.user?.userId });
+  noteStaffAction(req, done);
   sendSuccess(res, null, 'Order deleted');
 });
 

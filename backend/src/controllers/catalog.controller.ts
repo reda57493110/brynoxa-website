@@ -148,7 +148,10 @@ export const leaveVariants = asyncHandler(async (req: Request, res: Response) =>
 });
 
 export const deleteProduct = asyncHandler(async (req: Request, res: Response) => {
-  await catalog.deleteProduct(param(req, 'id'));
+  const { deleteReason, noteStaffAction } = await import('../utils/deleteReason');
+  const reason = deleteReason(req.body?.reason);
+  const product = await catalog.deleteProduct(param(req, 'id'));
+  noteStaffAction(req, { reason, detail: `${product.name}${product.sku ? ` (${product.sku})` : ''}`.slice(0, 300) });
   sendSuccess(res, null, 'Product deleted');
 });
 

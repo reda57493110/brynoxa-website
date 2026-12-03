@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
 import { QueryErrorState } from '@/components/ui/QueryErrorState'
 import { Pagination } from '@/components/ui/Pagination'
+import { DeleteOrderDialog, type DeletePayload } from '@/components/admin/DeleteWithReason'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { SiteIcon } from '@/components/ui/SiteIcon'
 import { OrderItemThumb } from '@/components/admin/OrderThumbs'
@@ -333,7 +334,7 @@ function OrdersList() {
   })
 
   const remove = useMutation({
-    mutationFn: (id: string) => adminApi.orders.remove(id),
+    mutationFn: ({ id, payload }: { id: string; payload: DeletePayload }) => adminApi.orders.remove(id, payload),
     onSuccess: () => {
       refresh()
       toast.success(tr('orders.deleted'))
@@ -800,15 +801,15 @@ function OrdersList() {
         onConfirm={() => bulk && runBulk.mutate(bulk)}
       />
 
-      <ConfirmDialog
-        open={Boolean(deleteId)}
+      <DeleteOrderDialog
+        orderId={deleteId}
         title={tr('orders.deleteTitle')}
         description={tr('orders.deleteDesc')}
         confirmLabel={tr('orders.delete')}
         loading={remove.isPending}
         onClose={() => setDeleteId(null)}
-        onConfirm={() => {
-          if (deleteId) remove.mutate(deleteId, { onSuccess: () => setDeleteId(null) })
+        onConfirm={(payload) => {
+          if (deleteId) remove.mutate({ id: deleteId, payload }, { onSuccess: () => setDeleteId(null) })
         }}
       />
     </div>

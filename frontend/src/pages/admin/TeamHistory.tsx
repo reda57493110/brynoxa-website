@@ -195,6 +195,11 @@ export function TeamHistory() {
                         <bdi>{lineText(f)}</bdi>
                       </p>
                       {f.detail ? <p className="mt-0.5 break-words text-xs text-[var(--fg-muted)]">{f.detail}</p> : null}
+                      {f.reason ? (
+                        <p className="mt-1 break-words rounded-lg bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] px-2 py-1 text-xs">
+                          <span className="font-semibold">{tr('hist.reason')}</span> {f.reason}
+                        </p>
+                      ) : null}
                       <p className="mt-1 text-[11px] text-[var(--fg-muted)]">
                         <span className="font-semibold text-[var(--fg)]">{f.byName}</span>
                         {f.role ? ` · ${roleName(f.role)}` : ''} · {formatDateTime(f.at)}

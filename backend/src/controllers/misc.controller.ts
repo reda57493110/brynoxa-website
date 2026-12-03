@@ -114,7 +114,8 @@ export const analytics = asyncHandler(async (req: Request, res: Response) => {
 });
 
 export const deleteCustomer = asyncHandler(async (req: Request, res: Response) => {
-  await adminService.deleteCustomer(param(req, 'id'));
+  const { noteStaffAction } = await import('../utils/deleteReason');
+  noteStaffAction(req, await adminService.deleteCustomer(param(req, 'id'), req.body?.reason));
   sendSuccess(res, null, 'Customer deleted');
 });
 

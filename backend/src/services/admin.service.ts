@@ -15,6 +15,7 @@ import { sendVerificationEmail } from './auth.service';
 import { isStaffRole, STAFF_ROLES, type StaffRole } from '../permissions';
 import { STORE_TIMEZONE } from './dashboard.service';
 import { attentionFilter } from '../utils/orderStatus';
+import { deleteReason } from '../utils/deleteReason';
 
 function escapeRegex(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -151,7 +152,9 @@ export function dashboardStatsFor(stats: DashboardStats, role: string | undefine
   };
 }
 
-export async function deleteCustomer(id: string) {
+/** Deletes a customer account (a reason is required; kept in Team history with who it was). Their orders stay. */
+export async function deleteCustomer(id: string, reasonInput?: unknown) {
+  const reason = deleteReason(reasonInput);
   const user = await User.findOne({ _id: id, role: 'customer' });
   if (!user) throw new ApiError(404, 'Customer not found');
 
@@ -163,6 +166,9 @@ export async function deleteCustomer(id: string) {
   ]);
 
   invalidateDashboardCache();
+  const company = user.business?.companyName ? ` (${user.business.companyName})` : '';
+  const contact = [user.phone, /\.invalid$/i.test(user.email || '') ? '' : user.email].filter(Boolean).join(', ');
+  return { reason, detail: `${user.name}${company}${contact ? ` — ${contact}` : ''}`.slice(0, 300) };
 }
 
 export async function listUsers(

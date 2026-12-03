@@ -172,6 +172,7 @@ export function StaffActivity() {
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm">{f.action}</span>
                       {f.detail ? <span className="block truncate text-xs text-[var(--fg-muted)]">{f.detail}</span> : null}
+                      {f.reason ? <span className="block truncate text-xs">Why: {f.reason}</span> : null}
                     </span>
                     <span className="shrink-0 text-end text-[11px] text-[var(--fg-muted)]" title={formatDateTime(f.at)}>
                       {timeAgo(f.at)}

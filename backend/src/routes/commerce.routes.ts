@@ -36,6 +36,7 @@ import {
   forUpdate,
   wishlistSyncSchema,
   resetDataSchema,
+  deleteWithReasonSchema,
 } from '../validators/schemas';
 import { z } from 'zod';
 import rateLimit from 'express-rate-limit';
@@ -139,6 +140,7 @@ router.delete(
   '/admin/orders/:id',
   requireAuth,
   requirePermission('orders:write'),
+  validate(deleteWithReasonSchema),
   order.deleteOrder
 );
 
@@ -207,6 +209,7 @@ router.delete(
   '/admin/customers/:id',
   requireAuth,
   requirePermission('customers:write'),
+  validate(deleteWithReasonSchema),
   misc.deleteCustomer
 );
 router.get('/admin/users', requireAuth, requirePermission('users:manage'), misc.users);

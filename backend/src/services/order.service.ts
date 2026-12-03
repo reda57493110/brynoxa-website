@@ -9,7 +9,8 @@ import { resolveShippingFee } from '../utils/shipping';
 import { dueOnDelivery, feeCreditOf, lineDeposit, roundMoney } from '../utils/deposit';
 import { wholesaleUnitPrice, type WholesaleTerms } from '../utils/wholesale';
 import { getWholesaleTerms } from './wholesale.service';
-import { dispatchOrderStock, releaseOrderStock, reserveOrderStock } from './orderStock.service';
+import { dispatchOrderStock, releaseOrderStock, reserveOrderStock, settleDeletedOrderStock, type DeletedStockOutcome } from './orderStock.service';
+import { deleteReason } from '../utils/deleteReason';
 import { ApiError } from '../utils/ApiError';
 import { DepositProof } from '../models/DepositProof';
 import { DepositReceipt } from '../models/DepositReceipt';
@@ -1395,7 +1396,16 @@ export function orderDeleteBlock(order: {
   return null;
 }
 
-export async function deleteOrder(id: string, opts: { isOwner?: boolean } = {}) {
+/**
+ * Deletes an order. `reason` is required (kept in Team history); `stock` says, per product, what
+ * happens to its units: fine → back in stock, issue → defective in Inventory, lost → nothing
+ * (orderStock.service settleDeletedOrderStock). Returns what was deleted, for the history.
+ */
+export async function deleteOrder(
+  id: string,
+  opts: { isOwner?: boolean; reason?: string; stock?: Record<string, DeletedStockOutcome | undefined>; by?: string } = {}
+) {
+  const reason = deleteReason(opts.reason);
   if (!Types.ObjectId.isValid(id)) throw new ApiError(404, 'Order not found');
   const order = await Order.findById(id);
   if (!order) throw new ApiError(404, 'Order not found');
@@ -1403,10 +1413,7 @@ export async function deleteOrder(id: string, opts: { isOwner?: boolean } = {}) 
   const blocked = opts.isOwner ? null : orderDeleteBlock(order);
   if (blocked) throw new ApiError(403, `${blocked}, so only the owner can delete it.`);
 
-  if (order.stockReserved && !order.stockDispatched) {
-    await releaseOrderStock(order, 'order deleted');
-    order.stockReserved = false;
-  }
+  const stockLines = await settleDeletedOrderStock(order, opts.stock ?? {}, reason, opts.by);
 
   if (order.orderStatus !== 'cancelled') await giveCouponBack(order);
 
@@ -1422,6 +1429,9 @@ export async function deleteOrder(id: string, opts: { isOwner?: boolean } = {}) 
   });
 
   invalidateDashboardCache();
+  const who = order.shippingAddress?.fullName || '';
+  const stock = stockLines.length ? ` · ${stockLines.join('; ')}` : '';
+  return { reason, detail: `Order #${order.orderNumber}${who ? ` — ${who}` : ''} — ${order.pricing?.total ?? 0} DH${stock}`.slice(0, 300) };
 }
 
 /**

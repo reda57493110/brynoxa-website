@@ -11,7 +11,7 @@ import { Spinner } from '@/components/ui/Spinner'
 import { QueryErrorState } from '@/components/ui/QueryErrorState'
 import { Badge } from '@/components/ui/Badge'
 import { SiteIcon } from '@/components/ui/SiteIcon'
-import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { DeleteOrderDialog, type DeletePayload } from '@/components/admin/DeleteWithReason'
 import { OrderDepositPanel } from '@/components/admin/OrderDepositPanel'
 import { OrderRefundsPanel } from '@/components/admin/OrderRefundsPanel'
 import { OrderReturnPanel } from '@/components/admin/OrderReturnPanel'
@@ -65,7 +65,7 @@ export function OrderDetail() {
   })
 
   const remove = useMutation({
-    mutationFn: () => adminApi.orders.remove(id),
+    mutationFn: (payload: DeletePayload) => adminApi.orders.remove(id, payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-orders'] })
       qc.invalidateQueries({ queryKey: ['admin-dashboard'] })
@@ -358,14 +358,14 @@ export function OrderDetail() {
         </button>
       </div>
 
-      <ConfirmDialog
-        open={confirmDelete}
+      <DeleteOrderDialog
+        orderId={confirmDelete ? id : null}
         title={tr('order.deleteTitle')}
         description={tr('order.deleteDesc')}
         confirmLabel={tr('order.delete')}
         loading={remove.isPending}
         onClose={() => setConfirmDelete(false)}
-        onConfirm={() => remove.mutate()}
+        onConfirm={(payload) => remove.mutate(payload)}
       />
     </div>
   )

@@ -14,6 +14,9 @@ export interface IStaffAction extends Document {
   targetId?: string;
   method: string;
   path: string;
+  /** Deletes: why (typed by the staff member) and what it was (order number, customer, product) */
+  reason?: string;
+  detail?: string;
   at: Date;
 }
 
@@ -25,6 +28,8 @@ const staffActionSchema = new Schema<IStaffAction>({
   targetId: { type: String, maxlength: 60 },
   method: { type: String, required: true, maxlength: 10 },
   path: { type: String, required: true, maxlength: 300 },
+  reason: { type: String, maxlength: 500 },
+  detail: { type: String, maxlength: 300 },
   at: { type: Date, default: Date.now },
 });
 

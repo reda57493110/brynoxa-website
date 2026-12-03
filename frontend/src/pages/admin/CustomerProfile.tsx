@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
 import { Spinner } from '@/components/ui/Spinner'
 import { QueryErrorState } from '@/components/ui/QueryErrorState'
+import { DeleteWithReason } from '@/components/admin/DeleteWithReason'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { SiteIcon } from '@/components/ui/SiteIcon'
 import { CalculationNote, PeriodFilter, StatusBadge, TypeBadge } from '@/components/admin/customers/shared'
@@ -108,7 +109,7 @@ export function CustomerProfile() {
   })
 
   const removeMut = useMutation({
-    mutationFn: () => adminApi.customers.remove(id),
+    mutationFn: (reason: string) => adminApi.customers.remove(id, { reason }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-customers'] })
       qc.invalidateQueries({ queryKey: ['admin-customer-summary'] })
@@ -322,14 +323,14 @@ export function CustomerProfile() {
         onClose={() => setConfirm(null)}
         onConfirm={() => toggleMut.mutate(!c.isActive)}
       />
-      <ConfirmDialog
+      <DeleteWithReason
         open={confirm === 'delete'}
         title="Delete this customer account?"
         description={`This permanently deletes ${c.name}'s account and wishlist. Orders and financial records are kept.`}
         confirmLabel="Delete account"
         loading={removeMut.isPending}
         onClose={() => setConfirm(null)}
-        onConfirm={() => removeMut.mutate()}
+        onConfirm={(reason) => removeMut.mutate(reason)}
       />
     </div>
   )

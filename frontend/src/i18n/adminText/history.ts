@@ -55,6 +55,7 @@ export const en = {
   'hist.disabled': 'disabled',
   'hist.openProfile': 'Their page',
   'hist.note': 'Other changes (products, stock, settings…) are written in English, as they were logged.',
+  'hist.reason': 'Why:',
 } as const
 
 type Texts = Partial<Record<keyof typeof en, string>>
@@ -115,6 +116,7 @@ export const fr: Texts = {
   'hist.disabled': 'désactivé',
   'hist.openProfile': 'Sa page',
   'hist.note': 'Les autres changements (produits, stock, paramètres…) restent en anglais, tels qu’ils ont été enregistrés.',
+  'hist.reason': 'Pourquoi :',
 }
 
 export const ar: Texts = {
@@ -173,4 +175,5 @@ export const ar: Texts = {
   'hist.disabled': 'موقوف',
   'hist.openProfile': 'الصفحة ديالو',
   'hist.note': 'التغييرات الأخرى (المنتجات، المخزون، الإعدادات…) باقية بالإنجليزية كيف تسجلات.',
+  'hist.reason': 'علاش:',
 }

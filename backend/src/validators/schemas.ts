@@ -1000,3 +1000,9 @@ const supplierFields = {
 };
 export const supplierSchema = z.object(supplierFields);
 export const supplierUpdateSchema = z.object({ ...supplierFields, name: supplierFields.name.optional() });
+
+/** Deleting an order / customer / product: why (kept in Team history); for an order, what happens to each product's stock */
+export const deleteWithReasonSchema = z.object({
+  reason: z.string().trim().min(3).max(500),
+  stock: z.record(z.string().regex(/^[a-f0-9]{24}$/i), z.enum(['fine', 'issue', 'lost'])).optional(),
+});

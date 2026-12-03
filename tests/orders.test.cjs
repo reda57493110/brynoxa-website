@@ -49,7 +49,7 @@ test('deleting orders: staff only when no money moved; the owner always; photos 
   const tryDelete = async (o, isOwner) => {
     current = { ...base, ...o };
     try {
-      await svc.deleteOrder(id, { isOwner });
+      await svc.deleteOrder(id, { isOwner, reason: 'test order' });
       return 'deleted';
     } catch (e) {
       return e.message;
@@ -69,5 +69,6 @@ test('deleting orders: staff only when no money moved; the owner always; photos 
   }
   assert.equal(await tryDelete({ orderStatus: 'delivered', deliveredAt: new Date() }, true), 'deleted');
   assert.equal(photosDeleted, deleted.length);
-  await assert.rejects(svc.deleteOrder('xyz', {}), /not found/);
+  await assert.rejects(svc.deleteOrder('xyz', { reason: 'test order' }), /not found/);
+  await assert.rejects(svc.deleteOrder(id, { isOwner: true }), /Write why/, 'a reason is required');
 });

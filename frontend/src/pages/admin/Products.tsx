@@ -8,7 +8,7 @@ import { getErrorMessage } from '@/api/client'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
 import { QueryErrorState } from '@/components/ui/QueryErrorState'
-import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { DeleteWithReason } from '@/components/admin/DeleteWithReason'
 import { SafeImage } from '@/components/ui/SafeImage'
 import { Badge, type BadgeVariant } from '@/components/ui/Badge'
 import { Pagination } from '@/components/ui/Pagination'
@@ -156,7 +156,7 @@ export function Products() {
   })
 
   const remove = useMutation({
-    mutationFn: (id: string) => adminApi.products.remove(id),
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => adminApi.products.remove(id, { reason }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-products'] })
       qc.invalidateQueries({ queryKey: ['admin-dashboard'] })
@@ -471,15 +471,15 @@ export function Products() {
       <ProductPlacementDialog product={placingLive} onClose={() => setPlacing(null)} />
       <SectionManager section={managing} onClose={() => setManaging(null)} />
 
-      <ConfirmDialog
+      <DeleteWithReason
         open={Boolean(deleteId)}
         title={tr('products.deleteTitle')}
         description={tr('products.deleteDesc')}
         confirmLabel={tr('products.delete')}
         loading={remove.isPending}
         onClose={() => setDeleteId(null)}
-        onConfirm={() => {
-          if (deleteId) remove.mutate(deleteId, { onSuccess: () => setDeleteId(null) })
+        onConfirm={(reason) => {
+          if (deleteId) remove.mutate({ id: deleteId, reason }, { onSuccess: () => setDeleteId(null) })
         }}
       />
     </div>

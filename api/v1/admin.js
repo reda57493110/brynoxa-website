@@ -211,7 +211,9 @@ async function handleProductRoutes(req, res, route) {
   if (req.method === 'DELETE') {
     const user = await requireStaff(req, res, ['products:delete']);
     if (!user) return;
-    await catalog.deleteProduct(id);
+    const { reason } = validated('deleteWithReasonSchema', await readJsonBody(req));
+    const product = await catalog.deleteProduct(id);
+    req.__staffNote = { reason, detail: `${product.name}${product.sku ? ` (${product.sku})` : ''}`.slice(0, 300) };
     resetDashboardCaches();
     sendJson(res, 200, { success: true, message: 'Product deleted', data: null });
     return;
@@ -362,7 +364,9 @@ async function handleOrderRoutes(req, res, route, query) {
   if (match && req.method === 'DELETE') {
     const user = await requireStaff(req, res, ['orders:write']);
     if (!user) return;
-    await orderService.deleteOrder(match[1], { isOwner: user.role === 'admin' });
+    const body = validated('deleteWithReasonSchema', await readJsonBody(req));
+    const done = await orderService.deleteOrder(match[1], { isOwner: user.role === 'admin', reason: body.reason, stock: body.stock, by: String(user._id) });
+    req.__staffNote = done;
     resetDashboardCaches();
     sendJson(res, 200, { success: true, message: 'Order deleted', data: null });
     return;

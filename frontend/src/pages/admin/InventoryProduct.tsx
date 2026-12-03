@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { inventoryApi } from '@/api/inventoryApi'
 import { adminApi } from '@/api/adminApi'
 import { getErrorMessage } from '@/api/client'
-import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { DeleteWithReason } from '@/components/admin/DeleteWithReason'
 import { toast } from '@/store/toastStore'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -40,7 +40,7 @@ export function InventoryProduct() {
   const navigate = useNavigate()
 
   const remove = useMutation({
-    mutationFn: () => adminApi.products.remove(id),
+    mutationFn: (reason: string) => adminApi.products.remove(id, { reason }),
     onSuccess: () => {
       toast.success('Product deleted')
       qc.invalidateQueries({ queryKey: ['admin-inventory'] })
@@ -248,7 +248,7 @@ export function InventoryProduct() {
         }
         onClose={() => setAddingStock(false)}
       />
-      <ConfirmDialog
+      <DeleteWithReason
         open={confirmDelete}
         title={`Delete ${p.name}?`}
         description={`This permanently removes the product and its images from the catalog${
@@ -257,7 +257,7 @@ export function InventoryProduct() {
         confirmLabel="Delete permanently"
         loading={remove.isPending}
         onClose={() => setConfirmDelete(false)}
-        onConfirm={() => remove.mutate()}
+        onConfirm={(reason) => remove.mutate(reason)}
       />
     </div>
   )

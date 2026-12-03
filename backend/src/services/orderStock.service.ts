@@ -129,3 +129,64 @@ export async function dispatchOrderStock(order: OrderDoc, by?: string) {
   }
   order.stockDispatched = true;
 }
+
+/**
+ * Deleting an order: what happens to each product's stock, chosen by the person deleting it.
+ * - `fine`: the product is fine → back in stock (available), as if nothing happened (a test order…)
+ * - `issue`: it has a problem → counted in Inventory as defective
+ * - `lost`: it did not come back (the customer kept it, lost by the courier…) → nothing moves
+ * Goods still in the shop (reserved) can only be fine or have an issue. No stock taken yet
+ * (order never confirmed) → nothing to do. Returns one line per product for the history.
+ */
+export type DeletedStockOutcome = 'fine' | 'issue' | 'lost';
+
+export function deleteStockState(order: { stockReserved?: boolean; stockDispatched?: boolean }) {
+  if (order.stockDispatched) return 'out' as const; // left the shop
+  if (order.stockReserved) return 'shop' as const; // put aside in the shop
+  return 'none' as const; // never taken from stock
+}
+
+export async function settleDeletedOrderStock(order: OrderDoc, outcomes: Record<string, DeletedStockOutcome | undefined>, reason: string, by?: string) {
+  const state = deleteStockState(order);
+  const lines: string[] = [];
+  if (state === 'none') return lines;
+  await withTransaction(async (session) => {
+    for (const item of order.items) {
+      const pid = String(item.product);
+      // Units already brought back through a return are not counted again
+      const qty = state === 'out' ? item.qty - (item.returnedQty || 0) : item.qty;
+      if (qty <= 0) continue;
+      let outcome: DeletedStockOutcome = outcomes[pid] ?? 'fine';
+      if (state === 'shop' && outcome === 'lost') outcome = 'issue'; // still in the shop: it cannot be gone
+      if (outcome === 'lost') {
+        lines.push(`${item.name} ×${qty}: did not come back`);
+        continue;
+      }
+      const to = outcome === 'fine' ? 'available' : 'defective';
+      const from = state === 'out' || !order.inventoryLedger ? 'external' : 'reserved';
+      const product = from === 'external' ? await Product.findById(item.product).select('+costPrice').session(session ?? null).lean() : null;
+      const res = await moveStock(
+        {
+          product: item.product,
+          qty,
+          from,
+          to,
+          type: from === 'external' ? 'customer-return' : outcome === 'fine' ? 'reservation-release' : 'condition-change',
+          reason: `Order #${order.orderNumber} deleted (${outcome === 'fine' ? 'product fine' : 'product has an issue'}): ${reason}`,
+          serials: qty === item.qty && item.serials?.length === item.qty ? item.serials : undefined,
+          unitCost: from === 'external' && typeof product?.costPrice === 'number' ? product.costPrice : undefined,
+          order: order._id,
+          orderNumber: order.orderNumber,
+          by,
+          idempotencyKey: `order:${order._id}:deleted:${pid}`,
+        },
+        session
+      );
+      if (!res.duplicate) {
+        await Product.updateOne({ _id: item.product, soldCount: { $gte: qty } }, { $inc: { soldCount: -qty } }, { session });
+      }
+      lines.push(`${item.name} ×${qty}: ${outcome === 'fine' ? 'back in stock' : 'defective (has an issue)'}`);
+    }
+  });
+  return lines;
+}
