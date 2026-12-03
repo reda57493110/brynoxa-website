@@ -17,7 +17,7 @@ import { StockMovement, InventoryUnit, SupplierReceipt, CustomerReturn, RepairRe
 import { Expense } from '../models/Expense';
 import { AdCampaign } from '../models/AdCampaign';
 import { SocialSnapshot } from '../models/SocialSnapshot';
-import { ContactMessage, NewsletterSubscriber } from '../models/Contact';
+import { ContactMessage, NewsletterCampaign, NewsletterSubscriber } from '../models/Contact';
 import { StaffAction } from '../models/StaffAction';
 import { STAFF_ROLES } from '../permissions';
 import { deleteUnusedImages } from './upload.service';
@@ -46,6 +46,7 @@ const notStaff = { role: { $nin: [...STAFF_ROLES] } };
 
 /** What each group holds now (shown before anything is deleted) */
 export async function resetPreview() {
+  const newsletters = await NewsletterCampaign.countDocuments({});
   const staffIds = (await User.find({ role: { $in: [...STAFF_ROLES] } }).select('_id').lean()).map((u) => u._id);
   const [products, wishlists, reviews, movements, units, receipts, returns, repairs, orders, proofs, receiptsDep, notifications, emails, customers, blocked, pushSubs, expenses, campaigns, pushCampaigns, social, newsletter, messages, history] =
     await Promise.all([
@@ -81,7 +82,7 @@ export async function resetPreview() {
       orders: { orders, deposits: proofs + receiptsDep, notifications, emails },
       customers: { customers, blocked, pushSubscriptions: pushSubs },
       money: { expenses, campaigns },
-      marketing: { pushCampaigns, social, newsletter },
+      marketing: { pushCampaigns, social, newsletter, newsletters },
       messages: { messages },
       history: { history },
     } satisfies Record<ResetGroup, Record<string, number>>,
@@ -150,6 +151,7 @@ export async function resetTestData(input: { ownerId: string; password: string; 
     count('pushCampaigns', await PushCampaign.deleteMany({}));
     count('social', await SocialSnapshot.deleteMany({}));
     count('newsletter', await NewsletterSubscriber.deleteMany({}));
+    count('newsletters', await NewsletterCampaign.deleteMany({}));
   }
   if (groups.includes('messages')) {
     count('messages', await ContactMessage.deleteMany({}));

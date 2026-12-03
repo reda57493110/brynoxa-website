@@ -59,6 +59,7 @@ const ServiceDetail = lazy(() =>
   import('@/pages/store/ServiceDetail').then((m) => ({ default: m.ServiceDetail }))
 )
 const Setups = lazy(() => import('@/pages/store/Setups').then((m) => ({ default: m.Setups })))
+const Unsubscribe = lazy(() => import('@/pages/store/Unsubscribe').then((m) => ({ default: m.Unsubscribe })))
 const Help = lazy(() => import('@/pages/store/Help').then((m) => ({ default: m.Help })))
 const Legal = lazy(() => import('@/pages/store/Legal').then((m) => ({ default: m.Legal })))
 
@@ -205,6 +206,7 @@ export function AppRouter() {
         <Route path="services" element={<S><Services /></S>} />
         <Route path="services/:slug" element={<S><ServiceDetail /></S>} />
         <Route path="help" element={<S><Help /></S>} />
+        <Route path="unsubscribe" element={<S><Unsubscribe /></S>} />
         <Route path="setups" element={<S><Setups /></S>} />
         <Route path="setups/:kind" element={<S><Setups /></S>} />
         <Route path="privacy" element={<S><Legal page="privacy" /></S>} />

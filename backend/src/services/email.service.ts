@@ -36,6 +36,7 @@ export async function sendEmail(input: {
   text?: string;
   idempotencyKey?: string;
   replyTo?: string;
+  headers?: Record<string, string>;
 }): Promise<boolean> {
   // Customers entered by staff without an email have an address on the reserved ".invalid" domain
   const recipients = (Array.isArray(input.to) ? input.to : [input.to]).filter((to) => !/\.invalid$/i.test(to.trim()));
@@ -65,6 +66,7 @@ export async function sendEmail(input: {
           html: input.html,
           text: input.text,
           replyTo: input.replyTo,
+          headers: input.headers,
         },
         input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : undefined
       );
@@ -82,6 +84,50 @@ export async function sendEmail(input: {
     await wait(RETRY_DELAYS_MS[attempt - 1] ?? 2000);
   }
   return false;
+}
+
+/**
+ * Up to 100 different emails in one call (Resend batch), e.g. a newsletter with a personal
+ * unsubscribe link each. Shop name / logo applied like sendEmail. Retries temporary failures.
+ * Returns 'sent', 'limit' (the daily / monthly quota is used up) or 'failed'. Never throws.
+ */
+export async function sendEmailBatch(
+  emails: { to: string; subject: string; html: string; text?: string; headers?: Record<string, string>; replyTo?: string }[],
+  idempotencyKey?: string
+): Promise<'sent' | 'limit' | 'failed'> {
+  if (!emails.length) return 'sent';
+  if (!isEmailConfigured()) return 'failed';
+  let brand: { storeName?: string | null; logo?: string | null } = {};
+  try {
+    const s = await getSettingsCached();
+    brand = { storeName: s.storeName, logo: s.branding?.logo };
+  } catch {
+    /* built-in name */
+  }
+  const payload = emails.slice(0, 100).map((e) => ({ from: env.EMAIL_FROM!, ...e, ...brandEmail(e, brand, siteUrl) }));
+  const resend = new Resend(env.RESEND_API_KEY!);
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    try {
+      const { error } = await resend.batch.send(payload, idempotencyKey ? { idempotencyKey } : undefined);
+      if (!error) return 'sent';
+      const quota = /quota|daily|monthly/i.test(`${error.name} ${error.message}`);
+      if (quota) {
+        console.error('[email] batch refused, quota reached:', error);
+        return 'limit';
+      }
+      if (!isRetryable(error) || attempt === MAX_ATTEMPTS) {
+        console.error(`[email] batch of ${payload.length} failed:`, error);
+        return 'failed';
+      }
+    } catch (err) {
+      if (attempt === MAX_ATTEMPTS) {
+        console.error(`[email] batch of ${payload.length} failed:`, err);
+        return 'failed';
+      }
+    }
+    await wait(RETRY_DELAYS_MS[attempt - 1] ?? 2000);
+  }
+  return 'failed';
 }
 
 export function escapeHtml(value: string) {

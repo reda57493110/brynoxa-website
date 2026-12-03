@@ -723,6 +723,42 @@ export interface NewsletterSub {
   createdAt: string
 }
 
+/** Admin → Inbox → Newsletter: a newsletter already sent (or still sending: `left` > 0) */
+export interface NewsletterCampaign {
+  _id: string
+  subject: string
+  message: string
+  products: string[]
+  sent: number
+  failed: number
+  sentBy: string
+  createdAt: string
+  finishedAt?: string
+  left: number
+}
+
+export interface NewsletterOverview {
+  subscribers: number
+  unsubscribed: number
+  batch: number
+  maxProducts: number
+  emailReady: boolean
+  campaigns: NewsletterCampaign[]
+}
+
+export interface NewsletterDraft {
+  subject: string
+  message: string
+  productIds?: string[]
+}
+
+export interface NewsletterSendResult {
+  campaignId: string
+  sentNow: number
+  sent: number
+  left: number
+}
+
 export type PushTranslations = Partial<Record<'en' | 'fr' | 'ar', { title: string; body: string }>>
 
 export interface PushCampaign {

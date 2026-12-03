@@ -78,7 +78,7 @@ test('health page answers without the database; reviews and db-ping are gone', a
   assert.equal(fs.existsSync(api('v1/reviews.js')), false);
   const router = require(dist('routes/commerce.routes')).default;
   const paths = router.stack.filter((l) => l.route).map((l) => l.route.path);
-  assert.equal(paths.some((p) => /review/i.test(p)), false);
+  assert.equal(paths.some((p) => /(^|\/)reviews?(\/|$)/i.test(p)), false); // ("preview" is fine)
 });
 
 test('browser security rules: connections only to this site and Google Analytics', () => {

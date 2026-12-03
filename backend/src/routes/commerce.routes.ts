@@ -25,6 +25,7 @@ import {
   manualEmailSchema,
   contactSchema,
   newsletterSchema,
+  newsletterDraftSchema,
   pushSubscribeSchema,
   pushUnsubscribeSchema,
   pushClickSchema,
@@ -246,6 +247,13 @@ router.patch(
 router.get('/admin/messages', requireAuth, requirePermission('messages'), misc.listMessages);
 router.patch('/admin/messages/:id', requireAuth, requirePermission('messages'), misc.updateMessage);
 router.get('/admin/subscribers', requireAuth, requirePermission('messages'), misc.listSubscribers);
+// Newsletter: write, preview, test to yourself, send to the subscribers (groups of 100)
+const newsletterLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { success: false, message: 'Too many tries, wait a little' } });
+router.get('/admin/newsletter', requireAuth, requirePermission('messages'), misc.newsletterOverview);
+router.post('/admin/newsletter/preview', requireAuth, requirePermission('messages'), validate(newsletterDraftSchema), misc.newsletterPreview);
+router.post('/admin/newsletter/test', requireAuth, requirePermission('messages'), newsletterLimiter, validate(newsletterDraftSchema), misc.newsletterTest);
+router.post('/admin/newsletter/send', requireAuth, requirePermission('messages'), newsletterLimiter, validate(newsletterDraftSchema), misc.newsletterSend);
+router.post('/admin/newsletter/:id/continue', requireAuth, requirePermission('messages'), newsletterLimiter, misc.newsletterContinue);
 
 router.get('/settings', misc.getStoreSettings);
 router.get('/admin/settings', requireAuth, requirePermission('settings'), misc.getAdminSettings);
@@ -290,6 +298,8 @@ router.post(
 
 router.post('/contact', contactLimiter, validate(contactSchema), misc.submitContact);
 router.post('/newsletter', contactLimiter, validate(newsletterSchema), misc.subscribeNewsletter);
+// Unsubscribe link in every newsletter email (also called by Gmail / Outlook "Unsubscribe")
+router.post('/newsletter/unsubscribe', contactLimiter, misc.newsletterUnsubscribe);
 
 router.get('/push/public-key', misc.pushPublicKey);
 router.post(

@@ -11,4 +11,8 @@ export const contactApi = {
 
   subscribe: (email: string) =>
     api.post<ApiResponse<{ email: string }>>('/newsletter', { email }),
+
+  /** The signed link at the bottom of a newsletter email */
+  unsubscribe: (id: string, t: string) =>
+    api.post<ApiResponse<{ unsubscribed: boolean }>>('/newsletter/unsubscribe', { id, t }),
 }

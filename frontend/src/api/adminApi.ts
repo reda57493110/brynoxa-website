@@ -17,6 +17,9 @@ import type {
   Coupon,
   DashboardStats,
   NewsletterSub,
+  NewsletterOverview,
+  NewsletterDraft,
+  NewsletterSendResult,
   Order,
   OrderStatus,
   OrderContactAttempt,
@@ -369,6 +372,14 @@ export const adminApi = {
 
   subscribers: {
     list: () => api.get<ApiResponse<NewsletterSub[]>>('/admin/subscribers'),
+  },
+
+  newsletter: {
+    overview: () => api.get<ApiResponse<NewsletterOverview>>('/admin/newsletter'),
+    preview: (draft: NewsletterDraft) => api.post<ApiResponse<{ html: string }>>('/admin/newsletter/preview', draft),
+    test: (draft: NewsletterDraft) => api.post<ApiResponse<{ sentTo: string }>>('/admin/newsletter/test', draft),
+    send: (draft: NewsletterDraft) => api.post<ApiResponse<NewsletterSendResult>>('/admin/newsletter/send', draft),
+    continue: (id: string) => api.post<ApiResponse<NewsletterSendResult>>(`/admin/newsletter/${id}/continue`),
   },
 
   push: {

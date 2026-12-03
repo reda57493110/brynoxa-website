@@ -366,6 +366,45 @@ export const adminPushSend = asyncHandler(async (req: Request, res: Response) =>
 
 void Settings;
 
+/** Admin → Inbox → Newsletter */
+export const newsletterOverview = asyncHandler(async (_req: Request, res: Response) => {
+  const nl = await import('../services/newsletter.service');
+  sendSuccess(res, await nl.newsletterOverview());
+});
+
+export const newsletterPreview = asyncHandler(async (req: Request, res: Response) => {
+  const nl = await import('../services/newsletter.service');
+  sendSuccess(res, await nl.previewNewsletter(req.body));
+});
+
+export const newsletterTest = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const nl = await import('../services/newsletter.service');
+  const result = await nl.sendNewsletterTest(req.body, req.user!.userId);
+  sendSuccess(res, result, `Test sent to ${result.sentTo}`);
+});
+
+export const newsletterSend = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const nl = await import('../services/newsletter.service');
+  sendSuccess(res, await nl.sendNewsletter(req.body, req.user!.userId), 'Newsletter sent');
+});
+
+export const newsletterContinue = asyncHandler(async (req: Request, res: Response) => {
+  const nl = await import('../services/newsletter.service');
+  sendSuccess(res, await nl.continueNewsletter(param(req, 'id')), 'Newsletter sent');
+});
+
+/** Unsubscribe link of a newsletter email (the page, or one click from Gmail / Outlook) */
+export const newsletterUnsubscribe = asyncHandler(async (req: Request, res: Response) => {
+  const nl = await import('../services/newsletter.service');
+  const id = req.body?.id ?? req.query.id;
+  const t = req.body?.t ?? req.query.t;
+  if (!(await nl.unsubscribe(id, t))) {
+    res.status(400).json({ success: false, message: 'This unsubscribe link is not valid' });
+    return;
+  }
+  sendSuccess(res, { unsubscribed: true }, 'Unsubscribed');
+});
+
 export const sendCustomerEmail = asyncHandler(async (req: AuthRequest, res: Response) => {
   const result = await sendManualEmail({ ...req.body, sentBy: req.user!.userId });
   sendSuccess(res, result, `Email sent to ${result.sentTo}`);

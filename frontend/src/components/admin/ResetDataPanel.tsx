@@ -22,7 +22,7 @@ const GROUPS: { id: Group; title: string; what: string; needs?: Group }[] = [
   { id: 'orders', title: 'Orders', what: 'All orders, deposits, customer notifications, sent emails; coupons stay (their use goes back to 0)' },
   { id: 'customers', title: 'Customers', what: 'Customer and guest accounts (never staff), blocked numbers, push subscriptions', needs: undefined },
   { id: 'money', title: 'Expenses & ads', what: 'Expenses (Profit) and ad campaigns with their spending' },
-  { id: 'marketing', title: 'Marketing', what: 'Push campaigns, social media figures, newsletter subscribers' },
+  { id: 'marketing', title: 'Marketing', what: 'Push campaigns, social media figures, newsletter subscribers and the newsletters sent' },
   { id: 'messages', title: 'Messages', what: 'Contact form messages (Inbox)' },
   { id: 'history', title: 'Team history', what: 'Everything staff did so far (a line saying you emptied the data is kept)' },
 ]
@@ -49,6 +49,7 @@ const ONE: Record<string, string> = {
   pushCampaigns: 'push campaign',
   social: 'social figure',
   newsletter: 'subscriber',
+  newsletters: 'newsletter sent',
   messages: 'message',
   history: 'history line',
 }
@@ -74,6 +75,7 @@ const LABEL: Record<string, string> = {
   pushCampaigns: 'push campaigns',
   social: 'social figures',
   newsletter: 'subscribers',
+  newsletters: 'newsletters sent',
   messages: 'messages',
   history: 'history lines',
 }

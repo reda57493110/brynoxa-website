@@ -938,3 +938,16 @@ export const adSpendSchema = z.object({
   day: dayString,
   note: z.string().trim().max(300).optional(),
 });
+
+/** Admin → Inbox → Newsletter: a newsletter (preview, test, send) */
+export const newsletterDraftSchema = z.object({
+  subject: z.string().trim().min(1).max(150),
+  message: z.string().trim().min(1).max(5000),
+  productIds: z.array(objectId).max(6).optional(),
+});
+
+/** The unsubscribe link of a newsletter email */
+export const newsletterUnsubscribeSchema = z.object({
+  id: objectId,
+  t: z.string().min(10).max(64),
+});
