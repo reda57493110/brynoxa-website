@@ -62,7 +62,7 @@ export function ReceiveProductPicker({
                 <li key={p._id}>
                   <button
                     type="button"
-                    className="flex w-full min-w-0 items-center gap-2 px-3 py-2 text-left text-sm hover:bg-[var(--bg-muted)]"
+                    className="flex w-full min-w-0 items-center gap-2 px-3 py-2 text-start text-sm hover:bg-[var(--bg-muted)]"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => {
                       onPick(p)

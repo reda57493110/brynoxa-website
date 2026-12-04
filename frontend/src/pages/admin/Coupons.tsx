@@ -357,7 +357,7 @@ export function Coupons() {
         </ul>
         <div className="hidden min-w-0 overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] md:block">
           <table className="w-full min-w-[40rem] text-sm">
-            <thead className="bg-[var(--bg-muted)] text-left text-xs text-[var(--fg-muted)]">
+            <thead className="bg-[var(--bg-muted)] text-start text-xs text-[var(--fg-muted)]">
               <tr>
                 <th className="px-4 py-2.5 font-medium">Code</th>
                 <th className="px-4 py-2.5 font-medium">Discount</th>

@@ -934,8 +934,6 @@ export const socialNumbersSchema = z.object({
     .max(3),
 });
 
-/** Wishlist sync after sign-in: product ids, 100 at most */
-export const wishlistSyncSchema = z.object({ productIds: z.array(z.string().max(40)).max(100) });
 
 /** Admin: block a phone number from ordering on the website */
 export const blockPhoneSchema = z.object({
@@ -976,12 +974,6 @@ export const newsletterDraftSchema = z.object({
   subject: z.string().trim().min(1).max(150),
   message: z.string().trim().min(1).max(5000),
   productIds: z.array(objectId).max(6).optional(),
-});
-
-/** The unsubscribe link of a newsletter email */
-export const newsletterUnsubscribeSchema = z.object({
-  id: objectId,
-  t: z.string().min(10).max(64),
 });
 
 /** Admin → Business → Suppliers: a supplier card */

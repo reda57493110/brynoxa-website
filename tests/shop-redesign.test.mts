@@ -56,7 +56,7 @@ test('categories under the search: round photos with the name under them, like t
 test('texts in the three languages', () => {
   for (const l of ['en', 'fr', 'ar']) {
     const t = src(`i18n/${l}.ts`);
-    for (const k of ['breadcrumb', 'readMore', 'readLess', 'resetFilters', 'apply', 'availability', 'showMore', 'showLess', 'viewGrid', 'viewList', 'seeDetails']) assert.ok(t.includes(`    ${k}: '`), `${l}: ${k}`);
+    for (const k of ['breadcrumb', 'resetFilters', 'apply', 'availability', 'showMore', 'showLess', 'viewGrid', 'viewList', 'seeDetails']) assert.ok(t.includes(`    ${k}: '`), `${l}: ${k}`);
   }
 });
 

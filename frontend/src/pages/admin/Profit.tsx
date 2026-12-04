@@ -21,6 +21,7 @@ import { optimizedImageUrl } from '@/lib/image'
 import { cn } from '@/lib/cn'
 import { toast } from '@/store/toastStore'
 import type { ExpenseCategory, ProfitOrderKind, ProfitOrderRow, ProfitReport, SalesRange } from '@/types'
+import { moroccoDay } from '@/lib/moroccoDay'
 
 const RANGES: { value: SalesRange; label: string }[] = [
   { value: 7, label: '7d' },
@@ -64,7 +65,7 @@ const EXPENSE_LABEL: Record<ExpenseCategory, string> = {
 
 const money = (n: number) => formatCurrency(n)
 const signed = (n: number) => (n < 0 ? `−${formatCurrency(Math.abs(n))}` : formatCurrency(n))
-const todayKey = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca' }).format(new Date())
+const todayKey = () => moroccoDay()
 
 /** Parses a DH amount typed by staff; '' → null. */
 function parseAmount(v: string): number | null | undefined {
@@ -330,7 +331,7 @@ function OrdersTab({ r }: { r: ProfitReport }) {
         <div className="-mx-3 hidden overflow-x-auto sm:-mx-5 sm:block">
           <table className="w-full min-w-[760px] text-sm">
             <thead>
-              <tr className="border-b border-[var(--border)] text-left text-xs text-[var(--fg-muted)]">
+              <tr className="border-b border-[var(--border)] text-start text-xs text-[var(--fg-muted)]">
                 <th className="px-3 py-2 font-medium sm:ps-5">Order</th>
                 <th className="px-2 py-2 text-right font-medium">Money in</th>
                 <th className="px-2 py-2 text-right font-medium">Products</th>
@@ -555,7 +556,7 @@ function ProductsTab({ r }: { r: ProfitReport }) {
           <div className="-mx-3 hidden overflow-x-auto sm:-mx-5 sm:block">
             <table className="w-full min-w-[640px] text-sm">
               <thead>
-                <tr className="border-b border-[var(--border)] text-left text-xs text-[var(--fg-muted)]">
+                <tr className="border-b border-[var(--border)] text-start text-xs text-[var(--fg-muted)]">
                   <th className="px-3 py-2 font-medium sm:ps-5">Product</th>
                   <th className="px-2 py-2 text-right font-medium">Sold</th>
                   <th className="px-2 py-2 text-right font-medium">Sales</th>

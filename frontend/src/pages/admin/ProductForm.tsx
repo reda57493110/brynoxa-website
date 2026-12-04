@@ -31,6 +31,7 @@ import { createVersions, validateVersionRows, type VersionRow } from '@/componen
 import { variantLabel, variantableFields } from '@/lib/variants'
 import { SPEC_FIELDS } from '@/lib/specs'
 import { productNameHint } from '@/lib/productNameHint'
+import { useUnsavedGuard } from '@/hooks/useUnsavedGuard'
 import {
   distribute,
   draftEntries,
@@ -362,15 +363,8 @@ export function ProductForm() {
       : null
   const salePrice = Number(form.price)
 
-  useEffect(() => {
-    if (!isDirty) return
-    const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault()
-      event.returnValue = ''
-    }
-    window.addEventListener('beforeunload', onBeforeUnload)
-    return () => window.removeEventListener('beforeunload', onBeforeUnload)
-  }, [isDirty])
+  // Unsaved changes: closing the tab or clicking a menu link asks first
+  useUnsavedGuard(isDirty)
 
   const save = useMutation({
     mutationFn: async () => {

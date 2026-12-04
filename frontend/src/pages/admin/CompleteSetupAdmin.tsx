@@ -17,6 +17,7 @@ import { cn } from '@/lib/cn'
 import { toast } from '@/store/toastStore'
 import { en } from '@/i18n/en'
 import type { Category, Product, SetupProductRef } from '@/types'
+import { useUnsavedGuard } from '@/hooks/useUnsavedGuard'
 
 const MAX_ITEMS = 12
 const OBJECT_ID = /^[a-f0-9]{24}$/i
@@ -462,16 +463,8 @@ export function CompleteSetupAdmin({ embedded = false }: { embedded?: boolean } 
   const currentKey = keyOf(rows, fill, hiddenList, off)
   const dirty = Boolean(detail.data) && currentKey !== savedKey
 
-  // Don't lose unsaved changes when leaving the page
-  useEffect(() => {
-    if (!dirty) return
-    const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      e.preventDefault()
-      e.returnValue = ''
-    }
-    window.addEventListener('beforeunload', onBeforeUnload)
-    return () => window.removeEventListener('beforeunload', onBeforeUnload)
-  }, [dirty])
+  // Don't lose unsaved changes when leaving the page (closing the tab or clicking a menu link)
+  useUnsavedGuard(dirty)
 
   const save = useMutation({
     mutationFn: () =>

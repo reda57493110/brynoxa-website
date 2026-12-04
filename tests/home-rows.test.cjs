@@ -56,7 +56,7 @@ test('home: two rows, deduplicated, Deals hidden under 2 products; shop understa
   assert.match(src('pages/store/Shop.tsx'), /onSale: params\.get\('onSale'\) === 'true' \? true : undefined/);
   for (const l of ['en', 'fr', 'ar']) {
     const t = src(`i18n/${l}.ts`);
-    for (const k of ['dealsKicker', 'dealsTitle', 'dealsBody', 'newKicker', 'newTitle', 'newBody', 'seeAllDeals', 'onSaleOnly']) assert.ok(t.includes(`    ${k}: '`), `${l}: ${k}`);
+    for (const k of ['dealsKicker', 'dealsTitle', 'dealsBody', 'seeAllDeals', 'onSaleOnly']) assert.ok(t.includes(`    ${k}: '`), `${l}: ${k}`);
   }
 });
 

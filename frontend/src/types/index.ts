@@ -442,12 +442,6 @@ export interface CouponValidation {
   message?: string
 }
 
-export interface WishlistDoc {
-  _id: string
-  user: string
-  products: Product[]
-}
-
 export interface NotificationsPayload {
   items: Notification[]
   unread: number

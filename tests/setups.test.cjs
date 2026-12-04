@@ -64,7 +64,7 @@ test('shop: "Grab your setup" opens /setups; page, routes, sitemap, admin ticks 
   assert.ok(router.includes('<Route path="setups/:kind" element={<S><Setups /></S>} />'));
   const page = src('pages/store/Setups.tsx');
   const hook = src('hooks/useSetupLists.ts');
-  assert.ok(page.includes('const byId = useSetupLists()'), 'page and admin board share one source');
+  assert.ok(page.includes('const byId = useSetupLists(active)'), 'page and admin board share one source');
   assert.ok(hook.includes('productsApi.list({ setup: id, inStock: true'), 'in stock only');
   assert.ok(hook.includes('.filter((p) => setupsFor(p).includes(id))'), 'the product words decide inside shared categories');
   assert.ok(page.includes('t(`setups.groups.${active}.${g.piece}`)'), 'group names per setup (Gaming mice, Laptops for learning)');

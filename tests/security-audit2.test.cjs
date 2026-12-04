@@ -116,11 +116,9 @@ test('#12 a failed start is tried again on the next request', () => {
   assert.match(read('backend/src/app.ts'), /initPromise = null;\r?\n\s+throw err;/);
 });
 
-test('#13 size limits: wishlist, brand form, push keys', () => {
-  const { wishlistSyncSchema, brandSchema, pushSubscribeSchema } = require(dist('validators/schemas.js'));
-  assert.ok(!wishlistSyncSchema.safeParse({ productIds: Array(101).fill('a') }).success);
-  assert.ok(wishlistSyncSchema.safeParse({ productIds: ['a'.repeat(24)] }).success);
-  assert.ok(read('api/v1/wishlist.js').includes('wishlistSyncSchema.safeParse(body)'), 'checked on the live site too');
+test('#13 size limits: brand form, push keys (the wishlist was removed)', () => {
+  const { brandSchema, pushSubscribeSchema } = require(dist('validators/schemas.js'));
+  assert.ok(!read('api/v1/wishlist.js').includes('wishlist.service'), 'only notifications are served by that function');
   assert.ok(!brandSchema.safeParse({ name: 'x'.repeat(61) }).success);
   assert.ok(!brandSchema.safeParse({ name: 'HP', logo: 'https://evil.test/logo.png' }).success);
   assert.ok(brandSchema.safeParse({ name: 'HP', logo: '' }).success);

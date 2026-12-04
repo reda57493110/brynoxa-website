@@ -29,7 +29,11 @@ export function ResetPassword() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (password.length < 6 || password !== confirmPassword) {
+    if (password.length < 6) {
+      setError(t('auth.passwordTooShort'))
+      return
+    }
+    if (password !== confirmPassword) {
       setError(t('account.passwordMismatch'))
       return
     }
@@ -49,6 +53,17 @@ export function ResetPassword() {
     <div>
       <p className="kicker">{t('auth.resetPassword')}</p>
       <h1 className="mt-2 font-display text-2xl font-semibold">{t('auth.resetPassword')}</h1>
+      {/* Opened without its key (old or cut link): say so, and offer a new link instead of a form that cannot work */}
+      {!token ? (
+        <div className="mt-6 space-y-4">
+          <p className="text-sm text-[var(--danger)]" role="alert">
+            {t('auth.linkInvalid')}
+          </p>
+          <Link to="/forgot-password" className="inline-flex h-11 w-full items-center justify-center rounded-full bg-[var(--brand)] px-4 text-sm font-semibold text-[var(--brand-fg)]">
+            {t('auth.newResetLink')}
+          </Link>
+        </div>
+      ) : (
       <form className="mt-6 space-y-4" onSubmit={submit}>
         <Input
           label={t('account.newPassword')}
@@ -73,6 +88,7 @@ export function ResetPassword() {
           {t('auth.resetPassword')}
         </Button>
       </form>
+      )}
       <Link to="/login" className="mt-5 block text-center text-sm text-[var(--brand-text)]">
         {t('auth.mfaBack')}
       </Link>

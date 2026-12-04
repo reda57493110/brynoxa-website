@@ -149,7 +149,7 @@ test('light mode: the Brynoxa cards turn light with dark text, no grid squares o
   assert.match(slider, /@max-\[24rem\]:sr-only/, 'View product becomes an arrow when the text side is narrow')
   assert.ok(css.includes(String.raw`html:not(.dark) .ink .text-\[var\(--brand\)\]`), 'a darker cyan stays readable on the light card')
   assert.match(css, /html:not\(\.dark\) \.ink \.ink-shade-x/)
-  assert.match(css, /html:not\(\.dark\) \.ink \.ink-shade-y/)
+  assert.doesNotMatch(css, /ink-shade-y/, 'no photo uses the vertical shade any more: removed')
   const files = ['components/home/HomeBlocks.tsx', 'components/home/HomeHero.tsx', 'components/home/HomeHeroSlider.tsx', 'pages/store/Setups.tsx']
   let cards = 0
   for (const f of files) {

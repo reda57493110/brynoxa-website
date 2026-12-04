@@ -112,7 +112,7 @@ export function InventoryReturns() {
 
           {/* Desktop table */}
           <div className={`${invCard} hidden overflow-x-auto md:block`}>
-            <table className="w-full min-w-[860px] text-left text-sm">
+            <table className="w-full min-w-[860px] text-start text-sm">
               <thead className="bg-[var(--bg-muted)] text-xs text-[var(--fg-muted)]">
                 <tr>
                   <th className="px-3 py-3 font-medium">Returned</th>

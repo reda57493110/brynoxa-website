@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useRef, useState, type ReactNode } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { adminApi } from '@/api/adminApi'
@@ -17,6 +17,7 @@ import { StorageCard } from '@/components/admin/settings/StorageCard'
 import { DirtyContext } from '@/components/admin/settings/dirty'
 import { cn } from '@/lib/cn'
 import type { StoreSettings } from '@/types'
+import { useUnsavedGuard } from '@/hooks/useUnsavedGuard'
 
 type SectionId = 'general' | 'contact' | 'delivery' | 'catalog' | 'tracking' | 'notifications'
 
@@ -91,15 +92,8 @@ export function Settings() {
   }, [])
   const [pendingTab, setPendingTab] = useState<SectionId | null>(null)
 
-  useEffect(() => {
-    if (!dirtyCount) return
-    const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      e.preventDefault()
-      e.returnValue = ''
-    }
-    window.addEventListener('beforeunload', onBeforeUnload)
-    return () => window.removeEventListener('beforeunload', onBeforeUnload)
-  }, [dirtyCount])
+  // Unsaved changes: closing the tab or clicking a menu link asks first (tabs here have their own box)
+  useUnsavedGuard(dirtyCount > 0)
 
   const go = (id: SectionId) => setParams(id === 'general' ? {} : { tab: id }, { replace: true })
   const select = (id: SectionId) => {

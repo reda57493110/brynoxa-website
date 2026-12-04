@@ -110,6 +110,7 @@ export const en = {
   'orders.dep.options': 'Payment options',
   'orders.dep.optionsHint': 'Bank, Cash Plus, Wafacash… and the steps customers see. Set once.',
   'orders.dep.show': 'Show',
+  'orders.bulkDepositWarn': '⚠ {count} of these orders had a deposit paid: give the money back to those customers (Refund on each order).',
 } as const
 
 type Texts = Partial<Record<keyof typeof en, string>>
@@ -213,6 +214,7 @@ export const fr: Texts = {
   'orders.dep.options': 'Moyens de paiement',
   'orders.dep.optionsHint': 'Banque, Cash Plus, Wafacash… et les étapes que voit le client. À régler une fois.',
   'orders.dep.show': 'Afficher',
+  'orders.bulkDepositWarn': '⚠ {count} de ces commandes ont un acompte payé : remboursez ces clients (Remboursement sur chaque commande).',
 }
 
 export const ar: Texts = {
@@ -314,4 +316,5 @@ export const ar: Texts = {
   'orders.dep.options': 'طرق الخلاص',
   'orders.dep.optionsHint': 'البنكة، Cash Plus، Wafacash… والخطوات اللي كيشوف الكليان. كتديرها مرة وحدة.',
   'orders.dep.show': 'بين',
+  'orders.bulkDepositWarn': '⚠ {count} من هاد الطلبات خلصو العربون: رجع الفلوس لهاد الزبناء (الاسترجاع فكل طلب).',
 }

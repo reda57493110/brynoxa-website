@@ -345,7 +345,7 @@ export function Dashboard() {
             </ul>
             <div className="hidden overflow-x-auto sm:block">
               <table className="w-full min-w-[34rem] text-sm">
-                <thead className="text-left text-xs text-[var(--fg-muted)]">
+                <thead className="text-start text-xs text-[var(--fg-muted)]">
                   <tr>
                     <th className="pb-2 font-medium">{tr('common.order')}</th>
                     <th className="pb-2 font-medium">{tr('common.customer')}</th>

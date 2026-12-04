@@ -17,6 +17,8 @@ import { toast } from '@/store/toastStore'
 import { formatDate } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import type { PlatformStats, SocialOverview, SocialPlatform } from '@/types/social'
+import { moroccoDay } from '@/lib/moroccoDay'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 
 /**
  * Admin → Social media: the followers (and posts) of Facebook, Instagram and TikTok typed by staff
@@ -32,7 +34,7 @@ const compact = (n?: number) => (typeof n === 'number' ? new Intl.NumberFormat('
 /** Followers now vs N days ago, from the daily snapshots */
 function change(growth: SocialOverview['growth'], platform: SocialPlatform, now: number | undefined, days: number) {
   if (typeof now !== 'number') return null
-  const since = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
+  const since = moroccoDay(-days)
   const rows = growth.filter((g) => g.platform === platform)
   const then = rows.find((r) => r.day >= since)
   if (!then || then.day === rows[rows.length - 1]?.day) return null
@@ -189,7 +191,8 @@ function Shortcuts() {
   )
 }
 
-const todayIso = () => new Date().toISOString().slice(0, 10)
+// Today in Morocco time (not UTC)
+const todayIso = () => moroccoDay()
 
 /** Update my numbers: followers and posts of each account, for a day (today by default) */
 function NumbersDialog({ open, onClose, last }: { open: boolean; onClose: () => void; last: PlatformStats[] }) {
@@ -274,10 +277,13 @@ function NumbersDialog({ open, onClose, last }: { open: boolean; onClose: () => 
 /** The numbers typed so far (to correct a mistake) */
 function TypedHistory({ rows }: { rows: SocialOverview['typed'] }) {
   const qc = useQueryClient()
+  // Asked first: the figures of that day are gone for good
+  const [confirm, setConfirm] = useState<SocialOverview['typed'][number] | null>(null)
   const remove = useMutation({
     mutationFn: (r: { platform: string; day: string }) => adminApi.social.deleteNumbers(r.platform, r.day),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-social'] })
+      setConfirm(null)
       toast.success('Removed')
     },
     onError: (e) => toast.error(getErrorMessage(e)),
@@ -296,7 +302,7 @@ function TypedHistory({ rows }: { rows: SocialOverview['typed'] }) {
             </span>
             <button
               type="button"
-              onClick={() => remove.mutate({ platform: r.platform, day: r.day })}
+              onClick={() => setConfirm(r)}
               aria-label={`Remove ${LABEL[r.platform]} ${r.day}`}
               className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[var(--fg-muted)] hover:text-[var(--danger)]"
             >
@@ -305,6 +311,15 @@ function TypedHistory({ rows }: { rows: SocialOverview['typed'] }) {
           </li>
         ))}
       </ul>
+      <ConfirmDialog
+        open={Boolean(confirm)}
+        title={confirm ? `Remove the ${LABEL[confirm.platform]} figures of ${formatDate(confirm.day)}?` : ''}
+        description="The followers and posts typed for that day are deleted. The growth chart is recalculated without them."
+        confirmLabel="Remove"
+        loading={remove.isPending}
+        onClose={() => setConfirm(null)}
+        onConfirm={() => confirm && remove.mutate({ platform: confirm.platform, day: confirm.day })}
+      />
     </details>
   )
 }

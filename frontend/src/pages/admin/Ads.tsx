@@ -32,6 +32,7 @@ import {
   type AdPlatform,
 } from '@/lib/adTracking'
 import type { AdCampaign, AdCampaignPayload, AdCampaignRow, AdRange, AdResults } from '@/types/ads'
+import { moroccoDay } from '@/lib/moroccoDay'
 
 const RANGES: { value: AdRange; label: string }[] = [
   { value: 7, label: 'Last 7 days' },
@@ -41,7 +42,8 @@ const RANGES: { value: AdRange; label: string }[] = [
   { value: 0, label: 'Since the start' },
 ]
 
-const today = () => new Date().toISOString().slice(0, 10)
+// Today in Morocco time (not UTC: just after midnight it would still be yesterday)
+const today = () => moroccoDay()
 const shopOrigin = () => absolute('/').replace(/\/$/, '')
 const linkOf = (c: AdCampaign) => trackingLink(shopOrigin(), c.landingPath, c.trackingQuery)
 

@@ -33,7 +33,7 @@ function Table({ head, children, minW = 'min-w-[720px]', phone }: { head: string
     <>
     <ul className={cn(cardClass, 'divide-y divide-[var(--border)] text-sm sm:hidden')}>{phone}</ul>
     <div className={cn(cardClass, 'hidden min-w-0 overflow-x-auto sm:block')}>
-      <table className={cn('w-full text-left text-sm', minW)}>
+      <table className={cn('w-full text-start text-sm', minW)}>
         <thead className="bg-[var(--bg-muted)] text-xs text-[var(--fg-muted)]">
           <tr>
             {head.map((h) => (

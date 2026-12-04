@@ -28,13 +28,11 @@ test('server: a product id or "none" per category address; "" = automatic; other
 
 test('shop: the header follows the category; admin tab "Shop page header"', () => {
   const src = (p) => fs.readFileSync(path.join(ROOT, 'frontend/src', p), 'utf8');
-  assert.ok(src('components/layout/StoreHero.tsx').includes('const hero = useHeroProduct(page, category)'));
   const hook = src('hooks/useHeroProduct.ts');
   assert.ok(hook.includes("productsApi.list({ category: cat!.slug, inStock: true, sort: 'popular', limit: 12 })"), 'in stock, from that category');
   assert.ok(hook.includes("const own = cat && !categoryChoice ? '' : pick.value"), 'the shop header choice never hides the category product');
   assert.ok(hook.includes("const needAuto = Boolean(page) && page !== 'shop' && !cat && settings.isSuccess"), 'a category never borrows the shop product (no laptop on Cameras)');
   assert.ok(hook.includes("? 'empty-category'"), 'nothing in stock: the category photo');
-  assert.ok(src('components/layout/StoreHero.tsx').includes("!photoCard && 'md:dark:hidden!'"), 'framed in dark mode too');
   // The shop has no header product any more (search bar only): its Admin tab, form box and
   // placement row are gone too (Nov 2026)
   const board = src('components/admin/HomeLayoutBoard.tsx');
@@ -45,11 +43,8 @@ test('shop: the header follows the category; admin tab "Shop page header"', () =
 test('shop "All": one product per category in turn, not always the same laptop; one product only if chosen for All', () => {
   const src = (p) => fs.readFileSync(path.join(ROOT, 'frontend/src', p), 'utf8');
   // (The shop page itself no longer shows a header product: only the search bar — Nov 2026)
-  const hero = src('components/layout/StoreHero.tsx');
-  assert.ok(hero.includes('<RotatingHeroCard products={rotate!} />'));
-  assert.ok(hero.includes('export const HERO_ROTATE_MS = 5000'));
-  assert.ok(hero.includes("prefers-reduced-motion: reduce") && hero.includes('onMouseEnter={() => setPaused(true)}'), 'stops for less motion and on hover');
-  assert.ok(!hero.includes('HeroMosaic'), 'no category photo collage');
+  // The old rotating header (StoreHero) was used by no page any more: removed (Dec 2026)
+  assert.ok(!fs.existsSync(path.join(ROOT, 'frontend/src/components/layout/StoreHero.tsx')));
   assert.ok(src('hooks/useHeroProduct.ts').includes("page !== 'shop' && !cat"), 'no automatic product on the shop');
   // Nothing in Admin offers the Shop header product any more
   assert.ok(!src('pages/admin/ProductForm.tsx').includes('categoryHeroes'));

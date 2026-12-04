@@ -126,7 +126,7 @@ test('product cards and home category tiles show at once (CSS rise, not the late
   assert.match(tiles, /data-rise="card"/);
   assert.match(src('index.css'), /\[data-rise\] \{\s+animation: hero-rise/);
   // Product page (photos, price, Add to cart) and the shop / category headers: same rule
-  for (const f of ['pages/store/ProductDetail.tsx', 'components/layout/StoreHero.tsx']) {
+  for (const f of ['pages/store/ProductDetail.tsx']) {
     const code = src(f);
     assert.doesNotMatch(code, /framer-motion|<m\.|opacity: 0/, f);
     assert.match(code, /'data-rise': 'card'/, f);

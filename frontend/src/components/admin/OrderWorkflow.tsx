@@ -26,6 +26,7 @@ import { toast } from '@/store/toastStore'
 import { useAdminT } from '@/store/adminLangStore'
 import type { AdminKey } from '@/i18n/admin'
 import type { Order, OrderContactAttempt, OrderStatus } from '@/types'
+import { moroccoDay } from '@/lib/moroccoDay'
 
 const DANGER: OrderStatus[] = ['cancelled', 'delivery_failed']
 
@@ -109,9 +110,7 @@ function personName(by: unknown) {
   return by && typeof by === 'object' && 'name' in by ? String((by as { name: string }).name) : ''
 }
 
-function todayInput() {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca' }).format(new Date())
-}
+const todayInput = () => moroccoDay()
 
 function useInvalidateOrder(id: string) {
   const qc = useQueryClient()

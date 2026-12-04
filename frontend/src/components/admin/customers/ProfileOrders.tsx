@@ -82,7 +82,7 @@ export function ProfileOrders({
                 ))}
               </ul>
             <div className="-mx-4 hidden overflow-x-auto sm:-mx-5 sm:block">
-              <table className="w-full min-w-[420px] text-left text-sm">
+              <table className="w-full min-w-[420px] text-start text-sm">
                 <thead className="text-xs text-[var(--fg-muted)]">
                   <tr>
                     <th className={th}>Product</th>
@@ -119,7 +119,7 @@ export function ProfileOrders({
         <Section title="Categories">
           {profile.categories.length ? (
             <div className="-mx-4 overflow-x-auto sm:-mx-5">
-              <table className="w-full text-left text-sm">
+              <table className="w-full text-start text-sm">
                 <thead className="text-xs text-[var(--fg-muted)]">
                   <tr>
                     <th className={th}>Category</th>
@@ -192,7 +192,7 @@ export function ProfileOrders({
               ))}
             </ul>
           <div className="-mx-4 hidden overflow-x-auto sm:-mx-5 sm:block">
-            <table className="w-full min-w-[960px] text-left text-sm">
+            <table className="w-full min-w-[960px] text-start text-sm">
               <thead className="text-xs text-[var(--fg-muted)]">
                 <tr>
                   <th className={th}>Order</th>

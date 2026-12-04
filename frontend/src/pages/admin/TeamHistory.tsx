@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Spinner } from '@/components/ui/Spinner'
 import { QueryErrorState } from '@/components/ui/QueryErrorState'
 import { SiteIcon, type SiteIconName } from '@/components/ui/SiteIcon'
-import { formatCurrency, formatDateTime } from '@/lib/format'
+import { dateLocale, formatCurrency, formatDateTime } from '@/lib/format'
 import { orderStatusLabel, orderStatusVariant } from '@/lib/orderStatus'
 import { cn } from '@/lib/cn'
 import { useAdminT } from '@/store/adminLangStore'
@@ -100,7 +100,7 @@ export function TeamHistory() {
   const today = dayKey(new Date().toISOString())
   const yesterday = dayKey(new Date(Date.now() - 86_400_000).toISOString())
   const dayTitle = (k: string, at: string) =>
-    k === today ? tr('hist.today') : k === yesterday ? tr('hist.yesterday') : new Date(at).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
+    k === today ? tr('hist.today') : k === yesterday ? tr('hist.yesterday') : new Date(at).toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })
   const roleName = (role: string) => (role === 'admin' ? tr('hist.owner') : tr(`role.${role}` as AdminKey))
 
   return (

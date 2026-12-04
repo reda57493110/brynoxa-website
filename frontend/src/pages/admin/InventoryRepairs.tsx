@@ -126,7 +126,7 @@ export function InventoryRepairs() {
           </ul>
 
           <div className={`${invCard} hidden overflow-x-auto md:block`}>
-            <table className="w-full min-w-[980px] text-left text-sm">
+            <table className="w-full min-w-[980px] text-start text-sm">
               <thead className="bg-[var(--bg-muted)] text-xs text-[var(--fg-muted)]">
                 <tr>
                   <th className="px-3 py-3 font-medium">Product</th>

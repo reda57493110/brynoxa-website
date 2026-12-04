@@ -17,7 +17,8 @@ test('reviews are gone from permissions and the dashboard (the old data is kept 
 
 test('unused pieces stay removed', () => {
   assert.ok(!fs.existsSync(path.join(ROOT, 'frontend/src/components/admin/HomeDealsSettings.tsx')));
-  assert.ok(!read('frontend/src/components/layout/StoreHero.tsx').includes('heroChip'));
+  // The old shop header (StoreHero) and useMediaQuery were not used by any page: removed (Dec 2026)
+  for (const gone of ['frontend/src/components/layout/StoreHero.tsx', 'frontend/src/hooks/useMediaQuery.ts', 'backend/src/services/wishlist.service.ts']) assert.ok(!fs.existsSync(path.join(ROOT, gone)), gone);
   assert.ok(!read('frontend/src/lib/consent.ts').includes('onConsentChange'));
   assert.ok(!read('frontend/src/lib/localePath.ts').includes('PREFIXED_LOCALES'));
 });

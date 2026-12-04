@@ -52,10 +52,6 @@
       "destination": "/api/v1/orders?__route=coupons/validate"
     },
     {
-      "source": "/api/v1/wishlist/(.*)",
-      "destination": "/api/v1/wishlist?__route=$1"
-    },
-    {
       "source": "/api/v1/newsletter",
       "destination": "/api/v1/contact?__route=newsletter"
     },

@@ -11,6 +11,7 @@ import { useSeo } from '@/hooks/useSeo'
 import { brandName } from '@/lib/brand'
 import { cn } from '@/lib/cn'
 import { SETUP_ICON, SETUP_IDS, isSetupId, type SetupId, type SetupPiece } from '@/lib/setups'
+import { QueryErrorState } from '@/components/ui/QueryErrorState'
 
 /** The category most of a group's products are in (its "See all" opens that category page) */
 function mainCategoryOf(items: { category?: unknown }[]) {
@@ -38,7 +39,7 @@ export function Setups() {
   const active: SetupId = isSetupId(kind) ? kind : 'gaming'
 
   // Every setup at once: the buttons show how many products each has
-  const byId = useSetupLists()
+  const byId = useSetupLists(active)
   const current = byId[active]
   const groups = current.groups
 
@@ -136,6 +137,10 @@ export function Setups() {
                 ))}
               </div>
               <span className="sr-only">{t('ui.loadingProducts')}</span>
+            </div>
+          ) : current.error ? (
+            <div className={cn(panel, 'lg:col-span-2')}>
+              <QueryErrorState onRetry={current.retry} />
             </div>
           ) : !groups.length ? (
             <div className={cn(panel, 'text-center lg:col-span-2')}>

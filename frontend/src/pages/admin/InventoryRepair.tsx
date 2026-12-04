@@ -149,10 +149,10 @@ export function InventoryRepair() {
 
       <section className={`${invCard} p-3 sm:p-5`}>
         <h2 className="font-semibold">History</h2>
-        <ol className="mt-3 space-y-3 border-l border-[var(--border)] pl-4">
+        <ol className="mt-3 space-y-3 border-s border-[var(--border)] ps-4">
           {[...r.history].reverse().map((h, i) => (
             <li key={`${h.at}-${i}`} className="relative text-sm">
-              <span className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full bg-[var(--brand)]" aria-hidden />
+              <span className="absolute -start-[21px] top-1.5 h-2.5 w-2.5 rounded-full bg-[var(--brand)]" aria-hidden />
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant={repairStatusVariant(h.status)}>{REPAIR_STATUS_LABELS[h.status] ?? h.status}</Badge>
                 <span className="text-xs text-[var(--fg-muted)]">

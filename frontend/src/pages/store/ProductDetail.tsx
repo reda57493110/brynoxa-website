@@ -200,9 +200,11 @@ function ProductDetailPage() {
     addItem(cartLine)
   }
 
-  // Buy now: put this product in the cart (once) and go straight to checkout
+  // Buy now: this product in the cart with the quantity chosen here (not added twice), then checkout
   const onBuyNow = () => {
-    if (!useCartStore.getState().items.some((item) => item.productId === p._id)) addItem(cartLine)
+    const cart = useCartStore.getState()
+    if (cart.items.some((item) => item.productId === p._id)) cart.updateQty(p._id, qty)
+    else addItem(cartLine)
     navigate('/checkout')
   }
 

@@ -34,7 +34,6 @@ import {
   createStaffUserSchema,
   staffPasswordSchema,
   forUpdate,
-  wishlistSyncSchema,
   resetDataSchema,
   deleteWithReasonSchema,
 } from '../validators/schemas';
@@ -146,20 +145,7 @@ router.delete(
 
 // Reviews were removed from the shop: no review routes (old reviews stay in the database)
 
-router.get('/wishlist', requireAuth, misc.getWishlist);
-router.post(
-  '/wishlist',
-  requireAuth,
-  validate(z.object({ productId: z.string().min(1) })),
-  misc.addWishlist
-);
-router.delete('/wishlist/:productId', requireAuth, misc.removeWishlist);
-router.post(
-  '/wishlist/sync',
-  requireAuth,
-  validate(wishlistSyncSchema),
-  misc.syncWishlist
-);
+// The wishlist was removed from the shop: no wishlist routes (old wishlists stay in the database)
 
 router.get('/notifications', requireAuth, misc.getNotifications);
 router.patch('/notifications/:id/read', requireAuth, misc.readNotification);

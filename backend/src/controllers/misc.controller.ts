@@ -2,7 +2,6 @@ import { Request, Response } from 'express';
 import { AuthRequest } from '../types/express';
 import { asyncHandler } from '../utils/asyncHandler';
 import { sendSuccess, sendPaginated } from '../utils/ApiResponse';
-import * as wishlistService from '../services/wishlist.service';
 import * as notificationService from '../services/notification.service';
 import * as couponService from '../services/coupon.service';
 import * as adminService from '../services/admin.service';
@@ -35,26 +34,6 @@ import * as pushService from '../services/push.service';
 import { param } from '../utils/params';
 import { getUserAgent } from '../utils/requestMeta';
 import { stampPaymentDetailsChange, touchesPaymentDetails } from '../utils/paymentDetailsAudit';
-
-export const getWishlist = asyncHandler(async (req: Request, res: Response) => {
-  const wishlist = await wishlistService.getWishlist(req.user!.userId);
-  sendSuccess(res, wishlist);
-});
-
-export const addWishlist = asyncHandler(async (req: Request, res: Response) => {
-  const wishlist = await wishlistService.addToWishlist(req.user!.userId, req.body.productId);
-  sendSuccess(res, wishlist, 'Added to wishlist');
-});
-
-export const removeWishlist = asyncHandler(async (req: Request, res: Response) => {
-  const wishlist = await wishlistService.removeFromWishlist(req.user!.userId, param(req, 'productId'));
-  sendSuccess(res, wishlist, 'Removed from wishlist');
-});
-
-export const syncWishlist = asyncHandler(async (req: Request, res: Response) => {
-  const wishlist = await wishlistService.syncWishlist(req.user!.userId, req.body.productIds || []);
-  sendSuccess(res, wishlist, 'Wishlist synced');
-});
 
 export const getNotifications = asyncHandler(async (req: Request, res: Response) => {
   const items = await notificationService.listNotifications(req.user!.userId);

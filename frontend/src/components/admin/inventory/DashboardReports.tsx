@@ -82,7 +82,7 @@ export function DashboardReports({ summary }: { summary: InventorySummary }) {
             ))}
           </ul>
           <div className={cn(cardClass, 'hidden min-w-0 overflow-x-auto sm:block')}>
-            <table className="w-full min-w-[640px] text-left text-sm">
+            <table className="w-full min-w-[640px] text-start text-sm">
               <thead className="bg-[var(--bg-muted)] text-xs text-[var(--fg-muted)]">
                 <tr>
                   <th className="px-3 py-2.5 font-medium">Supplier</th>

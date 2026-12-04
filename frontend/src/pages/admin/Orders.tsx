@@ -34,14 +34,8 @@ import { customerWhatsAppHref, telHref } from '@/lib/customerContact'
 import { timeAgo } from '@/api/teamActivityApi'
 import { useAdminT } from '@/store/adminLangStore'
 import { at, type AdminKey } from '@/i18n/admin'
+import { moroccoDay } from '@/lib/moroccoDay'
 
-/** "YYYY-MM-DD" in Morocco time, `offset` days from today. */
-function moroccoDay(offset = 0) {
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca' }).format(new Date())
-  const d = new Date(`${today}T12:00:00Z`)
-  d.setUTCDate(d.getUTCDate() + offset)
-  return d.toISOString().slice(0, 10)
-}
 
 // Labels are text keys, translated when shown
 const RANGES: { id: string; label: AdminKey; from: () => string }[] = [
@@ -345,6 +339,9 @@ function OrdersList() {
   const items = orders.data?.items ?? []
   const total = orders.data?.meta?.total ?? items.length
   const selectedOrders = items.filter((o) => selected.has(o._id))
+  // Of the orders an action would change, those with a deposit already paid
+  const depositPaid = (action: (typeof BULK_ACTIONS)[number]) =>
+    selectedOrders.filter((o) => action.from.includes(o.orderStatus) && o.deposit?.status === 'received').length
 
   // One request per order, in turn; failures are listed and stay selected
   const runBulk = useMutation({
@@ -789,6 +786,8 @@ function OrdersList() {
             ? [
                 tr('orders.bulkDesc'),
                 selected.size - eligible(bulk) ? tr('orders.bulkSkipped', { count: selected.size - eligible(bulk) }) : '',
+                // Cancelling orders whose deposit was paid: the money must be given back (same warning as one order)
+                bulk.status === 'cancelled' && depositPaid(bulk) ? tr('orders.bulkDepositWarn', { count: depositPaid(bulk) }) : '',
                 tr('orders.bulkFailNote'),
               ]
                 .filter(Boolean)

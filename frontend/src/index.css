@@ -280,10 +280,6 @@ html[lang="ar"] {
     background: var(--bg-muted);
   }
 
-  .text-reveal {
-    animation: text-reveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
   /*
  * Admin on phones: 14px root instead of 16px, so text, padding and card heights (all rem-based)
  * shrink evenly by 12.5%. Form fields stay at 16px so iOS Safari does not zoom in on focus.
@@ -309,12 +305,6 @@ html[lang="ar"] {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .text-reveal {
-      animation: none;
-    }
-  }
-
   .shadow-glow {
     box-shadow: var(--shadow-glow);
   }
@@ -336,21 +326,6 @@ html[lang="ar"] {
     width: 1.25rem;
     height: 1px;
     background: var(--brand);
-  }
-
-  .page-hero {
-    position: relative;
-    overflow: hidden;
-    border-bottom: 1px solid var(--border);
-    background: var(--bg);
-  }
-
-  .home-hero-photo {
-    max-width: none;
-  }
-
-  html:not(.dark) .home-hero-photo {
-    filter: saturate(1.04) contrast(1.05);
   }
 
   .ring-brand:focus-visible {
@@ -418,16 +393,6 @@ html[lang="ar"] {
   }
 }
 
-@keyframes text-reveal {
-  from {
-    opacity: 0;
-    transform: translateY(0.4rem);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
 
 .toast-enter {
   animation: toast-enter 220ms ease-out;
@@ -566,7 +531,4 @@ html:not(.dark) .ink .ink-shade-x {
 }
 html:not(.dark)[dir="rtl"] .ink .ink-shade-x {
   background-image: linear-gradient(270deg, #ffffff 0%, rgb(255 255 255 / 0.94) 34%, rgb(255 255 255 / 0) 64%);
-}
-html:not(.dark) .ink .ink-shade-y {
-  background-image: linear-gradient(180deg, rgb(255 255 255 / 0) 40%, rgb(255 255 255 / 0.9) 68%, #ffffff 88%);
 }

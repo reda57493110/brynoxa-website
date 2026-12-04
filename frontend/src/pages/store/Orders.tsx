@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Modal } from '@/components/ui/Modal'
+import { Pagination } from '@/components/ui/Pagination'
 import { Spinner } from '@/components/ui/Spinner'
 import { QueryErrorState } from '@/components/ui/QueryErrorState'
 import { SafeImage } from '@/components/ui/SafeImage'
@@ -35,12 +36,17 @@ export function Orders() {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [cancelTarget, setCancelTarget] = useState<Order | null>(null)
 
+  // 20 a page: every order can be reached, the newest first
+  const [page, setPage] = useState(1)
   const orders = useQuery({
-    queryKey: ['orders'],
+    queryKey: ['orders', page],
     // Always fresh when opened (new orders, deposit updates)
     staleTime: 0,
     refetchOnMount: 'always',
-    queryFn: async () => (await ordersApi.list({ limit: 50 })).data.data,
+    queryFn: async () => {
+      const res = await ordersApi.list({ page, limit: 20 })
+      return { items: res.data.data, pages: res.data.meta?.pages ?? 1 }
+    },
   })
 
   const cancel = useMutation({
@@ -71,7 +77,7 @@ export function Orders() {
             description={t('orders.loadErrorBody')}
             onRetry={() => orders.refetch()}
           />
-        ) : !orders.data?.length ? (
+        ) : !orders.data?.items.length ? (
           <EmptyState
             icon="package"
             title={t('orders.emptyTitle')}
@@ -83,7 +89,7 @@ export function Orders() {
           <div className="space-y-3">
             <DepositDueBanner className="mb-5" />
             <HelpLink guide="track" label={t('help.ctxTrack')} />
-            {orders.data.map((order) => {
+            {orders.data.items.map((order) => {
               const open = Boolean(expanded[order._id])
               const pending = order.orderStatus === 'pending'
               const dep = depositState(order)
@@ -142,6 +148,7 @@ export function Orders() {
                           size="sm"
                           variant="outline"
                           onClick={() => toggle(order._id)}
+                          aria-expanded={open}
                         >
                           <SiteIcon name={open ? 'chevron' : 'chevron-down'} size={14} />
                           {open ? t('orders.hideProducts') : t('orders.viewProducts')}
@@ -198,6 +205,16 @@ export function Orders() {
                 </div>
               )
             })}
+            {orders.data.pages > 1 ? (
+              <Pagination
+                page={page}
+                pages={orders.data.pages}
+                onChange={(p) => {
+                  setPage(p)
+                  window.scrollTo({ top: 0, behavior: 'smooth' })
+                }}
+              />
+            ) : null}
           </div>
         )}
       </Container>

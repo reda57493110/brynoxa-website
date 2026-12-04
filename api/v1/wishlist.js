@@ -75,52 +75,11 @@ module.exports = async (req, res) => {
       return;
     }
 
-    const wishlistService = require('../../backend/dist/services/wishlist.service');
-
-    // GET /wishlist
-    if (!route && req.method === 'GET') {
-      const wishlist = await wishlistService.getWishlist(userId);
-      sendJson(res, 200, { success: true, message: 'Success', data: wishlist });
-      return;
-    }
-
-    // POST /wishlist — { productId }
-    if (!route && req.method === 'POST') {
-      const body = await readJsonBody(req);
-      const productId = String(body.productId || '');
-      if (!productId) {
-        sendJson(res, 400, { success: false, message: 'productId is required' });
-        return;
-      }
-      const wishlist = await wishlistService.addToWishlist(userId, productId);
-      sendJson(res, 200, { success: true, message: 'Added to wishlist', data: wishlist });
-      return;
-    }
-
-    // POST /wishlist/sync — { productIds: string[] }
-    if (route === 'sync' && req.method === 'POST') {
-      const body = await readJsonBody(req);
-      const parsed = require('../../backend/dist/validators/schemas').wishlistSyncSchema.safeParse(body);
-      if (!parsed.success) {
-        sendJson(res, 400, { success: false, message: 'Too many products in the wishlist' });
-        return;
-      }
-      const productIds = parsed.data.productIds;
-      const wishlist = await wishlistService.syncWishlist(userId, productIds);
-      sendJson(res, 200, { success: true, message: 'Wishlist synced', data: wishlist });
-      return;
-    }
-
-    // DELETE /wishlist/:productId
-    if (route && !route.includes('/') && req.method === 'DELETE') {
-      const wishlist = await wishlistService.removeFromWishlist(userId, route);
-      sendJson(res, 200, { success: true, message: 'Removed from wishlist', data: wishlist });
-      return;
-    }
-
-    sendJson(res, 405, { success: false, message: 'Method not allowed' });
+    // The wishlist was removed from the shop: only notifications are served here
+    sendJson(res, 404, { success: false, message: 'Not found' });
+    return;
   } catch (err) {
-    console.error('Fast wishlist failed:', err);
+    console.error('Fast notifications failed:', err);
     sendError(res, err);
   }
 };

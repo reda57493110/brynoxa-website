@@ -1,3 +1,4 @@
+import { setDateLanguage } from '../lib/format'
 import * as common from './adminText/common'
 import * as dashboard from './adminText/dashboard'
 import * as orders from './adminText/orders'
@@ -207,9 +208,8 @@ export function adminText(lang: AdminLang, key: AdminKey, vars?: Record<string, 
 let currentLang: AdminLang = 'en'
 export function setCurrentAdminLang(lang: AdminLang) {
   currentLang = lang
-}
-export function currentAdminLang() {
-  return currentLang
+  // Dates on admin pages follow the admin language
+  setDateLanguage(lang)
 }
 /** An admin text in the current admin language, for plain functions (status labels…). In components use useAdminT(). */
 export function at(key: AdminKey, vars?: Record<string, string | number>) {

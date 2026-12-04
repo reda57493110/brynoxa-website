@@ -92,6 +92,7 @@ export const en = {
   'del.lost': 'Did not come back',
   'del.noStock': 'Nothing was taken from stock for this order: there is nothing to put back.',
   'del.returned': '{count} already returned',
+  'common.leaveUnsaved': 'You have unsaved changes. Leave this page without saving?',
 } as const
 
 type Texts = Partial<Record<keyof typeof en, string>>
@@ -177,6 +178,7 @@ export const fr: Texts = {
   'del.lost': 'Pas revenu',
   'del.noStock': 'Rien n’a été pris du stock pour cette commande : rien à remettre.',
   'del.returned': '{count} déjà retourné(s)',
+  'common.leaveUnsaved': 'Vous avez des modifications non enregistrées. Quitter la page sans enregistrer ?',
 }
 
 export const ar: Texts = {
@@ -260,4 +262,5 @@ export const ar: Texts = {
   'del.lost': 'ما رجعش',
   'del.noStock': 'ما تاخد والو من المخزون لهاد الطلب: ما كاين ما يرجع.',
   'del.returned': '{count} ديجا رجعو',
+  'common.leaveUnsaved': 'عندك تبديلات ما تسجلاتش. واش تخرج بلا ما تسجل؟',
 }

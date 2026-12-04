@@ -1,6 +1,7 @@
 import type { BadgeVariant } from '@/components/ui/Badge'
 import type { Order, OrderStatus } from '@/types'
 import { at, type AdminKey } from '../i18n/admin'
+import { dateLocale } from './format'
 
 /**
  * Order status workflow — mirror of backend/src/utils/orderStatus.ts (keep both in sync).
@@ -233,7 +234,8 @@ export function attentionReasons(o: Order, now = Date.now()): string[] {
 
 export function formatDeliveryDay(value?: string) {
   if (!value) return ''
-  return new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Casablanca', weekday: 'short', day: 'numeric', month: 'short' }).format(
+  // In the reader's language (shop language, or the admin language in the admin)
+  return new Intl.DateTimeFormat(dateLocale(), { timeZone: 'Africa/Casablanca', weekday: 'short', day: 'numeric', month: 'short' }).format(
     new Date(value)
   )
 }

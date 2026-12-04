@@ -39,7 +39,7 @@ export function AccountSettings() {
     phone: '',
     country: 'MA',
     postalCode: '00000',
-    isDefault: true,
+    isDefault: false,
   }
 
   const me = useQuery({
@@ -54,6 +54,9 @@ export function AccountSettings() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [address, setAddress] = useState(emptyAddress)
   const [removeAddressId, setRemoveAddressId] = useState<string | null>(null)
+  // A new address replaces the main one only when asked (the first address is always the main one)
+  const [makeDefault, setMakeDefault] = useState(false)
+  const hasAddresses = Boolean(me.data?.addresses?.length)
 
   useEffect(() => {
     if (me.data) {
@@ -73,11 +76,12 @@ export function AccountSettings() {
   })
 
   const addAddress = useMutation({
-    mutationFn: () => authApi.addAddress(address),
+    mutationFn: () => authApi.addAddress({ ...address, isDefault: makeDefault || !hasAddresses }),
     onSuccess: (res) => {
       if (accessToken) setAuth(res.data.data, accessToken)
       qc.invalidateQueries({ queryKey: ['me'] })
       setAddress(emptyAddress)
+      setMakeDefault(false)
       toast(t('account.addressAdded'), 'success')
     },
     onError: (e) => toast(getErrorMessage(e), 'error'),
@@ -145,7 +149,7 @@ export function AccountSettings() {
         <h2 className="font-display text-lg font-semibold">{t('account.profile')}</h2>
         <Input label={t('ui.name')} value={name} onChange={(e) => setName(e.target.value)} required />
         <Input label={t('ui.email')} value={me.data?.email || ''} disabled />
-        <Input label={t('ui.phone')} value={phone} onChange={(e) => setPhone(e.target.value)} />
+        <Input label={t('ui.phone')} value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" inputMode="tel" autoComplete="tel" dir="ltr" />
         <Button type="submit" className="rounded-full" loading={saveProfile.isPending}>
           {t('account.saveProfile')}
         </Button>
@@ -226,7 +230,7 @@ export function AccountSettings() {
                   size="sm"
                   className="rounded-full"
                   onClick={() => setRemoveAddressId(a._id!)}
-                  loading={removeAddress.isPending}
+                  loading={removeAddress.isPending && removeAddress.variables === a._id}
                 >
                   {t('ui.remove')}
                 </Button>
@@ -250,8 +254,15 @@ export function AccountSettings() {
               value={address[key] || ''}
               onChange={(e) => setAddress((prev) => ({ ...prev, [key]: e.target.value }))}
               required
+              {...(key === 'phone' ? { type: 'tel', inputMode: 'tel' as const, autoComplete: 'tel', dir: 'ltr' } : {})}
             />
           ))}
+          {hasAddresses ? (
+            <label className="flex cursor-pointer items-center gap-2 text-sm sm:col-span-2">
+              <input type="checkbox" checked={makeDefault} onChange={(e) => setMakeDefault(e.target.checked)} className="size-4 accent-[var(--brand)]" />
+              {t('account.makeDefault')}
+            </label>
+          ) : null}
           <div className="sm:col-span-2">
             <Button type="submit" className="rounded-full" loading={addAddress.isPending}>
               {t('account.addAddress')}
