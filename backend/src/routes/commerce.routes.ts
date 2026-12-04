@@ -261,6 +261,8 @@ router.post('/admin/newsletter/:id/continue', requireAuth, requirePermission('me
 router.get('/settings', misc.getStoreSettings);
 router.get('/admin/settings', requireAuth, requirePermission('settings'), misc.getAdminSettings);
 router.get('/admin/storage', requireAuth, requirePermission('settings'), misc.getStorage);
+// Admin → Catalog → Photos: every photo, where it is kept and its real size
+router.get('/admin/photos', requireAuth, requirePermission('products:read'), misc.photoLibrary);
 router.patch('/admin/storage', requireAuth, requirePermission('settings'), validate(storageLimitSchema), misc.setStorageLimit);
 router.patch(
   '/settings',

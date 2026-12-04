@@ -35,6 +35,7 @@ const items: {
   { to: '/admin/business', label: 'nav.business', icon: 'warehouse', group: 'group.daily' },
   { to: '/admin/products', label: 'nav.products', icon: 'package', group: 'group.catalog' },
   { to: '/admin/inventory', label: 'nav.inventory', icon: 'warehouse', badge: 'stock', group: 'group.catalog' },
+  { to: '/admin/photos', label: 'nav.photos', icon: 'camera', group: 'group.catalog' },
   { to: '/admin/profit', label: 'nav.profit', icon: 'banknote', group: 'group.money' },
   { to: '/admin/analytics', label: 'nav.analytics', icon: 'sliders', group: 'group.money' },
   { to: '/admin/social', label: 'nav.social', icon: 'chat', group: 'group.marketing' },

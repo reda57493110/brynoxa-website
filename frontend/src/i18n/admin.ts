@@ -6,6 +6,7 @@ import * as products from './adminText/products'
 import * as customers from './adminText/customers'
 import * as history from './adminText/history'
 import * as business from './adminText/business'
+import * as photos from './adminText/photos'
 
 /**
  * Admin texts in English, French and Arabic (Moroccan Darija for the staff). The menu and top bar
@@ -33,6 +34,7 @@ const core = {
   'nav.inbox': 'Inbox',
   'nav.customers': 'Customers',
   'nav.business': 'Business',
+  'nav.photos': 'Photos',
   'nav.products': 'Products',
   'nav.inventory': 'Inventory',
   'nav.profit': 'Profit',
@@ -72,7 +74,7 @@ const core = {
   'top.language': 'Language',
 } as const
 
-const en = { ...core, ...common.en, ...dashboard.en, ...orders.en, ...orderDetail.en, ...products.en, ...customers.en, ...history.en, ...business.en }
+const en = { ...core, ...common.en, ...dashboard.en, ...orders.en, ...orderDetail.en, ...products.en, ...customers.en, ...history.en, ...business.en, ...photos.en }
 
 export type AdminKey = keyof typeof en
 
@@ -85,6 +87,7 @@ const fr: Partial<Record<AdminKey, string>> = {
   ...customers.fr,
   ...history.fr,
   ...business.fr,
+  ...photos.fr,
   'group.daily': 'Au quotidien',
   'group.catalog': 'Catalogue',
   'group.money': 'Argent',
@@ -95,6 +98,7 @@ const fr: Partial<Record<AdminKey, string>> = {
   'nav.inbox': 'Messages',
   'nav.customers': 'Clients',
   'nav.business': 'Entreprises',
+  'nav.photos': 'Photos',
   'nav.products': 'Produits',
   'nav.inventory': 'Stock',
   'nav.profit': 'Bénéfice',
@@ -141,6 +145,7 @@ const ar: Partial<Record<AdminKey, string>> = {
   ...customers.ar,
   ...history.ar,
   ...business.ar,
+  ...photos.ar,
   'group.daily': 'الخدمة اليومية',
   'group.catalog': 'الكتالوج',
   'group.money': 'الفلوس',
@@ -151,6 +156,7 @@ const ar: Partial<Record<AdminKey, string>> = {
   'nav.inbox': 'الرسائل',
   'nav.customers': 'الزبناء',
   'nav.business': 'الشركات',
+  'nav.photos': 'التصاور',
   'nav.products': 'المنتجات',
   'nav.inventory': 'المخزون',
   'nav.profit': 'الربح',

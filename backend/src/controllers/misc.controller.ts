@@ -447,3 +447,9 @@ export const staffActivity = asyncHandler(async (req: Request, res: Response) =>
   const activity = await import('../services/staffActivity.service');
   sendSuccess(res, await activity.staffActivity(String(req.params.id), activity.periodDays(req.query.days)));
 });
+
+/** Admin → Catalog → Photos */
+export const photoLibrary = asyncHandler(async (_req: Request, res: Response) => {
+  const photos = await import('../services/photoLibrary.service');
+  sendSuccess(res, await photos.photoLibrary());
+});

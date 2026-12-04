@@ -81,6 +81,8 @@ export const ADMIN_NAV_PERMISSION: Record<string, Permission> = {
   '/admin/inventory/settings': 'settings',
   '/admin/setup': 'products:read',
   '/admin/customers': 'customers:read',
+  // Every photo, where it is kept and its size (Cloudinary, database, outside links)
+  '/admin/photos': 'products:read',
   // Business customers (customers:read); the Suppliers tab also needs inventory:write
   '/admin/business': 'customers:read',
   '/admin/roles': 'users:manage',

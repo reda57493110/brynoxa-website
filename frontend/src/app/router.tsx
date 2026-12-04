@@ -136,6 +136,7 @@ const AdminCustomerProfile = lazy(() =>
 )
 const AdminRoles = lazy(() => import('@/pages/admin/Roles').then((m) => ({ default: m.Roles })))
 const AdminStaffActivity = lazy(() => import('@/pages/admin/StaffActivity').then((m) => ({ default: m.StaffActivity })))
+const AdminPhotos = lazy(() => import('@/pages/admin/Photos').then((m) => ({ default: m.Photos })))
 const AdminPricing = lazy(() => import('@/pages/admin/Pricing').then((m) => ({ default: m.Pricing })))
 const AdminBusiness = lazy(() => import('@/pages/admin/Business').then((m) => ({ default: m.Business })))
 const AdminTeamHistory = lazy(() => import('@/pages/admin/TeamHistory').then((m) => ({ default: m.TeamHistory })))
@@ -328,6 +329,7 @@ export function AppRouter() {
         <Route path="history" element={<S><AdminTeamHistory /></S>} />
         <Route path="business" element={<S><AdminBusiness /></S>} />
         <Route path="pricing" element={<S><AdminPricing /></S>} />
+        <Route path="photos" element={<S><AdminPhotos /></S>} />
         <Route path="messages" element={<S><AdminMessages /></S>} />
         <Route path="emails" element={<S><AdminEmails /></S>} />
         <Route path="reviews" element={<Navigate to="/admin" replace />} />
