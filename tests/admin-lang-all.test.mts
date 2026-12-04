@@ -31,11 +31,11 @@ test('each admin text file: same keys in English, French and Darija', async () =
 })
 
 test('names from data files follow the admin language', () => {
-  for (const f of ['components/admin/SpecsEditor.tsx', 'components/admin/VariantRows.tsx', 'components/admin/VariantsPanel.tsx', 'pages/admin/ProductForm.tsx']) {
+  for (const f of ['components/admin/SpecsEditor.tsx', 'components/admin/VariantRows.tsx', 'components/admin/VariantsPanel.tsx', 'pages/admin/ProductForm.tsx', 'components/admin/productForm/ProductBasicsSection.tsx', 'components/admin/productForm/ProductVisibilitySection.tsx']) {
     assert.doesNotMatch(src(f), /\.label\.en\b/, `${f}: spec names in the admin language`)
   }
-  assert.ok(src('pages/admin/ProductForm.tsx').includes('shopTexts.setups[s].name'), 'setup names')
-  for (const f of ['pages/admin/CompleteSetupAdmin.tsx', 'components/admin/SetupPreview.tsx']) assert.ok(src(f).includes('adminShopTexts().setupKind[key]'), `${f}: accessory kinds`)
+  assert.ok(src('components/admin/productForm/ProductVisibilitySection.tsx').includes('shopTexts.setups[s].name'), 'setup names')
+  for (const f of ['components/admin/completeSetup/setupProduct.ts', 'components/admin/SetupPreview.tsx']) assert.ok(src(f).includes('adminShopTexts().setupKind[key]'), `${f}: accessory kinds`)
   assert.ok(src('store/adminLangStore.ts').includes('void loadLocale(lang).then('), 'the shop dictionary of the admin language is loaded')
   assert.ok(src('api/teamActivityApi.ts').includes("at('common.ago.min', { n: min })"), '"5 min ago" translated')
 })

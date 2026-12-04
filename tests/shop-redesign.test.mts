@@ -187,10 +187,12 @@ test('Admin → Products follows the new site: names and order of the home page,
   const list = src('pages/admin/Products.tsx');
   assert.ok(list.includes("deals: at('products.short.deals')") && !list.includes("shopHeader: 'Shop header'"));
   assert.ok(list.includes('withSubCategories(mainCategories('), 'category filter: main categories then their sub-categories');
-  const form = src('pages/admin/ProductForm.tsx');
-  assert.ok(form.includes('options={withSubCategories(mainCategories(categoryList), categoryList).map('));
-  assert.ok(form.includes("{tr('pe.subTip')}"), 'one click to move a product into a sub-category');
-  assert.ok(form.includes("{tr('pe.topFirst')}") && form.includes("{tr('pe.topThen')}"));
+  // The product form's sections live in components/admin/productForm/
+  const basics = src('components/admin/productForm/ProductBasicsSection.tsx');
+  assert.ok(basics.includes('options={withSubCategories(mainCategories(categoryList), categoryList).map('));
+  assert.ok(basics.includes("{tr('pe.subTip')}"), 'one click to move a product into a sub-category');
+  const visibility = src('components/admin/productForm/ProductVisibilitySection.tsx');
+  assert.ok(visibility.includes("{tr('pe.topFirst')}") && visibility.includes("{tr('pe.topThen')}"));
   const dialog = src('components/admin/ProductPlacementDialog.tsx');
   assert.ok(dialog.includes("<Row title={tr('products.short.deals')}") && dialog.includes("<Row title={tr('products.dlg.topFirst')}"));
 });

@@ -64,6 +64,12 @@ export function OrderDetail() {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
   const [search, setSearch] = useState('')
+  // Ask the server once typing pauses, not at every letter
+  const [searchQ, setSearchQ] = useState('')
+  useEffect(() => {
+    const id = window.setTimeout(() => setSearchQ(search.trim()), 300)
+    return () => window.clearTimeout(id)
+  }, [search])
   const [draft, setDraft] = useState<DraftItem[]>([])
   const [editing, setEditing] = useState(false)
   usePageTitle(orderNumber ? t('orders.titleOne', { number: orderNumber }) : t('orders.titleGeneric'))
@@ -94,9 +100,9 @@ export function OrderDetail() {
   }, [order.data, draft, canEdit])
 
   const catalog = useQuery({
-    queryKey: ['order-add-products', search],
+    queryKey: ['order-add-products', searchQ],
     queryFn: async () =>
-      (await productsApi.list({ q: search || undefined, limit: 12, sort: 'newest' })).data.data,
+      (await productsApi.list({ q: searchQ || undefined, limit: 12, sort: 'newest' })).data.data,
     enabled: addOpen,
   })
 

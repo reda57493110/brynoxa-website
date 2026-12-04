@@ -105,8 +105,8 @@ export function PageBand({
               <span className="relative block aspect-[16/7] overflow-hidden rounded-[0.85rem] sm:aspect-[16/6] sm:rounded-[1.4rem] lg:order-2 lg:aspect-[4/3]">
                 <img
                   src={image}
-                  srcSet={/[?&]w=\d+/.test(image) ? [800, 1400, 2560].map((w) => `${image.replace(/([?&])w=\d+/, `$1w=${w}`)} ${w}w`).join(', ') : undefined}
-                  sizes="(min-width: 1280px) 1200px, 100vw"
+                  srcSet={/[?&]w=\d+/.test(image) ? [480, 800, 1400, 2560].map((w) => `${image.replace(/([?&])w=\d+/, `$1w=${w}`)} ${w}w`).join(', ') : undefined}
+                  sizes="(min-width: 1280px) 600px, (min-width: 1024px) 50vw, calc(100vw - 2rem)"
                   alt=""
                   width={1600}
                   height={900}

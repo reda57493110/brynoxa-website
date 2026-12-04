@@ -1,3 +1,5 @@
+import { registerAdminAt } from '../lib/adminAt'
+import { setAdminDialogText } from '../lib/dialogText'
 import { setDateLanguage } from '../lib/format'
 import * as common from './adminText/common'
 import * as dashboard from './adminText/dashboard'
@@ -233,6 +235,8 @@ export function currentAdminLang(): AdminLang {
 }
 export function setCurrentAdminLang(lang: AdminLang) {
   currentLang = lang
+  // The shared confirm window says Cancel / Confirm in the admin language
+  setAdminDialogText({ cancel: adminText(lang, 'del.cancel'), confirm: adminText(lang, 'move.confirmed') })
   // Dates on admin pages follow the admin language
   setDateLanguage(lang)
 }
@@ -240,3 +244,5 @@ export function setCurrentAdminLang(lang: AdminLang) {
 export function at(key: AdminKey, vars?: Record<string, string | number>) {
   return adminText(currentLang, key, vars)
 }
+// Shared files the shop also loads (lib/orderStatus) translate through this
+registerAdminAt(at)

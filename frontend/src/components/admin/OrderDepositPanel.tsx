@@ -5,6 +5,7 @@ import { useDepositMethods } from '@/hooks/useDepositMethods'
 import { getErrorMessage } from '@/api/client'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Input } from '@/components/ui/Input'
 import { Spinner } from '@/components/ui/Spinner'
 import { SiteIcon, type SiteIconName } from '@/components/ui/SiteIcon'
@@ -202,6 +203,7 @@ export function OrderDepositPanel({ order }: { order: Order }) {
   const [amount, setAmount] = useState('')
   const [viewing, setViewing] = useState<{ url: string; title: string } | null>(null)
   const [dragging, setDragging] = useState(false)
+  const [photoToDelete, setPhotoToDelete] = useState<string | null>(null)
   const [recording, setRecording] = useState(false)
   const [feeInput, setFeeInput] = useState('')
   useEffect(() => {
@@ -262,6 +264,7 @@ export function OrderDepositPanel({ order }: { order: Order }) {
     mutationFn: (proofId: string) => adminApi.orders.removeDepositProof(order._id, proofId),
     onSuccess: () => {
       refresh()
+      setPhotoToDelete(null)
       toast.success(tr('order.photoDeleted'))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
@@ -566,9 +569,7 @@ export function OrderDepositPanel({ order }: { order: Order }) {
                     label={p.addedByName || tr('order.staff')}
                     sublabel={formatDate(p.addedAt)}
                     onOpen={(url) => setViewing({ url, title: tr('order.depositProof') })}
-                    onDelete={() => {
-                      if (window.confirm(tr('order.deletePhotoConfirm'))) remove.mutate(p.id)
-                    }}
+                    onDelete={() => setPhotoToDelete(p.id)}
                     deleting={remove.isPending && remove.variables === p.id}
                   />
                 ))}
@@ -639,6 +640,15 @@ export function OrderDepositPanel({ order }: { order: Order }) {
       ) : null}
 
       <PhotoLightbox url={viewing?.url ?? null} title={viewing?.title ?? ''} onClose={() => setViewing(null)} />
+      <ConfirmDialog
+        open={photoToDelete != null}
+        title={tr('order.delete')}
+        description={tr('order.deletePhotoConfirm')}
+        confirmLabel={tr('order.delete')}
+        loading={remove.isPending}
+        onClose={() => setPhotoToDelete(null)}
+        onConfirm={() => photoToDelete && remove.mutate(photoToDelete)}
+      />
     </section>
   )
 }

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { GoogleSignIn } from '@/components/auth/GoogleSignIn'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { authApi } from '@/api/authApi'
 import { getErrorMessage } from '@/api/client'
 import { Button } from '@/components/ui/Button'
@@ -16,6 +16,10 @@ export function Register() {
   const t = useT()
   usePageTitle(t('auth.titleRegister'))
   const navigate = useNavigate()
+  // Back to the page that sent the visitor here (an order confirmation, a page needing an account…)
+  const location = useLocation()
+  const fromState = (location.state as { from?: string } | null)?.from
+  const after = fromState && fromState.startsWith('/') && !fromState.startsWith('//') && !/^\/(login|register|admin)/.test(fromState) ? fromState : '/'
   const setAuth = useAuthStore((s) => s.setAuth)
 
   const [name, setName] = useState('')
@@ -77,7 +81,7 @@ export function Register() {
       }
       setAuth(payload.user, payload.accessToken)
       toast.success(t(asBusiness ? 'wholesale.registerPending' : 'auth.registerSuccess'))
-      navigate(asBusiness ? '/account' : '/', { replace: true })
+      navigate(asBusiness ? '/account' : after, { replace: true })
     } catch (err) {
       const message = getErrorMessage(err, t('auth.registerFailed'))
       setFormError(message)
@@ -95,8 +99,9 @@ export function Register() {
       <div className="mt-6">
         <GoogleSignIn
           onSignedIn={() => {
-            toast.success(t('auth.registerSuccess'))
-            navigate('/', { replace: true })
+            // Google may sign in an existing account too: a welcome that fits both
+            toast.success(t('auth.welcome'))
+            navigate(after, { replace: true })
           }}
         />
       </div>

@@ -5,7 +5,6 @@ import { productsApi } from '@/api/productsApi'
 import { Container } from '@/components/ui/Container'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { QueryErrorState } from '@/components/ui/QueryErrorState'
 import { SafeImage } from '@/components/ui/SafeImage'
 import { SiteIcon } from '@/components/ui/SiteIcon'
 import { ConditionBadge } from '@/components/product/ConditionBadge'
@@ -75,14 +74,6 @@ export function Compare() {
   })
 
   const list = remote.data?.length ? remote.data : items
-
-  if (remote.isError) {
-    return (
-      <Container className="py-8 sm:py-10">
-        <QueryErrorState title={t('shop.loadError')} description={t('shop.loadErrorBody')} onRetry={() => remote.refetch()} />
-      </Container>
-    )
-  }
 
   if (!list.length) {
     return (
@@ -209,6 +200,17 @@ export function Compare() {
       </PageHero>
 
       <Container className="space-y-4 py-5 sm:space-y-5 sm:py-8">
+        {/* The latest prices could not be loaded: the saved products stay, with a way to try again */}
+        {remote.isError ? (
+          <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_6%,var(--bg-elevated))] p-3.5 text-sm">
+            <span className="min-w-0 flex-1">
+              <span className="font-semibold">{t('shop.loadError')}</span> <span className="text-[var(--fg-muted)]">{t('shop.loadErrorBody')}</span>
+            </span>
+            <Button variant="outline" size="sm" onClick={() => remote.refetch()}>
+              {t('common.retry')}
+            </Button>
+          </div>
+        ) : null}
         {/* Verdict */}
         {pick != null ? (
           <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[color-mix(in_srgb,var(--brand)_35%,transparent)] bg-[color-mix(in_srgb,var(--brand)_8%,var(--bg-elevated))] p-3.5 sm:p-4">
@@ -297,7 +299,7 @@ export function Compare() {
                           type="button"
                           className="absolute end-0 top-0 z-10 grid size-7 place-items-center rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--fg-muted)] transition hover:border-[var(--danger)] hover:text-[var(--danger)]"
                           onClick={() => remove(p._id)}
-                          aria-label={t('ui.remove')}
+                          aria-label={t('ui.removeNamed', { label: p.name })}
                         >
                           <SiteIcon name="close" size={13} />
                         </button>

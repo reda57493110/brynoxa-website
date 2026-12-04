@@ -65,7 +65,7 @@ export function Shop({ categorySlug }: { categorySlug?: string } = {}) {
 
   const filters = useMemo(
     () => ({
-      page: Number(params.get('page') || 1),
+      page: Math.max(1, Math.floor(Number(params.get('page')) || 1)),
       limit: PAGE_SIZES.find((n) => String(n) === params.get('limit')) ?? 12,
       // Default: one product of each kind in turn, so the first rows show the whole shop
       sort: params.get('sort') || 'mixed',

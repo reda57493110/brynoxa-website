@@ -69,8 +69,9 @@ test('12: customer profile shows edit buttons only to staff who may change custo
   assert.match(editBlock, /^\{canEdit \? \(\n\s+<>\n/);
   assert.match(editBlock, /setPasswordLink\(true\)[\s\S]*<Button size="sm" variant="outline" onClick=\{\(\) => setConfirm\('toggle'\)\}>/);
   assert.match(page, /canEdit=\{canEdit\}/);
-  const cards = src('frontend/src/components/admin/customers/ProfileOverview.tsx');
-  assert.equal((cards.match(/canEdit=\{canEdit\}/g) || []).length, 5, 'every card gets it');
+  const overview = src('frontend/src/components/admin/customers/ProfileOverview.tsx');
+  assert.equal((overview.match(/canEdit=\{canEdit\}/g) || []).length, 5, 'every card gets it');
+  const cards = overview + src('frontend/src/components/admin/customers/OverviewBusinessCard.tsx');
   assert.equal((cards.match(/editing \|\| !canEdit \? null/g) || []).length, 2);
 });
 

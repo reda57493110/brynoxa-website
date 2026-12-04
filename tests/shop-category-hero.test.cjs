@@ -48,6 +48,7 @@ test('shop "All": one product per category in turn, not always the same laptop; 
   assert.ok(src('hooks/useHeroProduct.ts').includes("page !== 'shop' && !cat"), 'no automatic product on the shop');
   // Nothing in Admin offers the Shop header product any more
   assert.ok(!src('pages/admin/ProductForm.tsx').includes('categoryHeroes'));
+  for (const f of fs.readdirSync(path.join(ROOT, 'frontend/src/components/admin/productForm'))) assert.ok(!src(`components/admin/productForm/${f}`).includes('categoryHeroes'), f);
   assert.ok(!src('components/admin/ProductPlacementDialog.tsx').includes('title="Shop header"'));
   assert.ok(!src('hooks/useStorefrontPlacements.ts').includes("key: 'shopHeader'"));
   assert.ok(!src('pages/admin/Settings.tsx').includes('<PageHeaderProducts'), 'Settings points to Products → Shop page header');

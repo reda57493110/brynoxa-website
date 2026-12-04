@@ -34,7 +34,9 @@ test('every suggestion carries its reason', () => {
 });
 
 test('the editor: a Suggestions panel with reasons, tick, approve, add one, hide — with and without picks', () => {
-  const ui = fs.readFileSync(path.join(ROOT, 'frontend/src/pages/admin/CompleteSetupAdmin.tsx'), 'utf8');
+  const ui = ['frontend/src/pages/admin/CompleteSetupAdmin.tsx', 'frontend/src/components/admin/completeSetup/SuggestionsPanel.tsx']
+    .map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8'))
+    .join('\n');
   assert.ok(ui.includes('function SuggestionsPanel('));
   assert.equal((ui.match(/<SuggestionsPanel/g) || []).length, 2, 'shown when there are picks and when there are none');
   for (const k of ['together', 'compatible', 'gaming', 'bestseller', 'featured', 'fits']) assert.ok(ui.includes(`  ${k}: '`), k);

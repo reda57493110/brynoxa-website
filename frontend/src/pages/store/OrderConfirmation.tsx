@@ -94,7 +94,7 @@ export function OrderConfirmation() {
                 <Link to="/track-order" className={cn(pillPrimary, 'w-full sm:w-auto')}>
                   {t('orders.trackOrder')}
                 </Link>
-                <Link to="/register" className={cn(pillGhost, 'w-full bg-[var(--bg)] sm:w-auto')}>
+                <Link to="/register" state={{ from: '/account/orders' }} className={cn(pillGhost, 'w-full bg-[var(--bg)] sm:w-auto')}>
                   {t('orders.createAccountTrack')}
                 </Link>
               </>

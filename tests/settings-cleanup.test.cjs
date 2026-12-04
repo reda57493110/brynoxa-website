@@ -27,7 +27,7 @@ test('old Settings links open the page where things really are', () => {
   ]) assert.ok(s.includes(pair), pair);
   assert.ok(s.includes('if (moved) return <Navigate to={moved} replace />'));
   // nothing in the admin still points at a removed tab
-  const files = ['lib/adminSearch.ts', 'pages/admin/ProductForm.tsx'];
+  const files = ['lib/adminSearch.ts', 'pages/admin/ProductForm.tsx', 'components/admin/productForm/ProductMoreSection.tsx'];
   for (const f of [...files, 'components/admin/BusinessApplications.tsx']) assert.ok(!/settings\?tab=(orders|storefront|inventory|security|customers)/.test(read(f)), f);
 });
 

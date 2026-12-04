@@ -1,11 +1,13 @@
 import { Button } from './Button'
 import { Modal } from './Modal'
+import { useT } from '@/hooks/useT'
+import { adminDialogText } from '@/lib/dialogText'
 
 export function ConfirmDialog({
   open,
   title,
   description,
-  confirmLabel = 'Confirm',
+  confirmLabel,
   onClose,
   onConfirm,
   loading = false,
@@ -18,15 +20,18 @@ export function ConfirmDialog({
   onConfirm: () => void
   loading?: boolean
 }) {
+  // In the reader's language: the admin's when in the admin, otherwise the shop's
+  const t = useT()
+  const words = adminDialogText() ?? { cancel: t('ui.cancel'), confirm: t('ui.confirm') }
   return (
     <Modal open={open} onClose={onClose} title={title} size="sm">
       <p className="text-sm leading-relaxed text-[var(--fg-muted)]">{description}</p>
       <div className="mt-5 flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onClose}>
-          Cancel
+          {words.cancel}
         </Button>
         <Button type="button" variant="danger" loading={loading} onClick={onConfirm}>
-          {confirmLabel}
+          {confirmLabel ?? words.confirm}
         </Button>
       </div>
     </Modal>

@@ -68,7 +68,9 @@ test('admin board tabs are real buttons; Complete your setup lists every product
   const read = (p) => fs.readFileSync(path.join(ROOT, 'frontend/src', p), 'utf8');
   const board = read('components/admin/HomeLayoutBoard.tsx');
   assert.ok(board.includes("'border-[var(--brand)] bg-[var(--brand)] text-[var(--brand-fg)] shadow-glow'"), 'open tab filled');
-  const setup = read('pages/admin/CompleteSetupAdmin.tsx');
+  const setup = ['pages/admin/CompleteSetupAdmin.tsx', 'components/admin/completeSetup/MainProductPicker.tsx', 'components/admin/completeSetup/SetupOverviewRow.tsx']
+    .map(read)
+    .join('\n');
   assert.ok(setup.includes("tr('pe.cs.allProducts')"));
   assert.ok(setup.includes("queryKey: ['admin-setup-all', category]"), 'every product, by category');
   assert.ok(setup.includes("<SuggestionStrip label={tr('pe.cs.yourPicks')} tone=\"manual\" items={manual} />"), 'manual picks');

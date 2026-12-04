@@ -1,6 +1,7 @@
 import type { BadgeVariant } from '@/components/ui/Badge'
 import type { Order, OrderStatus } from '@/types'
-import { at, type AdminKey } from '../i18n/admin'
+import type { AdminKey } from '../i18n/admin'
+import { at } from './adminAt'
 import { dateLocale } from './format'
 
 /**

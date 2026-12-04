@@ -213,7 +213,7 @@ export function Login() {
       ) : null}
       {!mfaToken ? <p className="mt-6 text-center text-sm text-[var(--fg-muted)]">
         {t('auth.noAccount')}{' '}
-        <Link to="/register" className="font-medium text-[var(--brand-text)]">
+        <Link to="/register" state={from ? { from } : undefined} className="font-medium text-[var(--brand-text)]">
           {t('auth.createAccount')}
         </Link>
       </p> : null}
