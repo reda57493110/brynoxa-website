@@ -10,12 +10,14 @@ import { QueryErrorState } from '@/components/ui/QueryErrorState'
 import { Spinner } from '@/components/ui/Spinner'
 import { cn } from '@/lib/cn'
 import { formatDate } from '@/lib/format'
+import { useAdminT } from '@/store/adminLangStore'
+import type { AdminKey } from '@/i18n/admin'
 import type { CustomerReturn } from '@/types'
 
-const FILTERS: { value: CustomerReturn['status'] | ''; label: string }[] = [
-  { value: 'awaiting-assessment', label: 'Awaiting assessment' },
-  { value: 'assessed', label: 'Assessed' },
-  { value: '', label: 'All' },
+const FILTERS: { value: CustomerReturn['status'] | ''; label: AdminKey }[] = [
+  { value: 'awaiting-assessment', label: 'ops.ret.awaiting' },
+  { value: 'assessed', label: 'ops.ret.assessed' },
+  { value: '', label: 'ops.all' },
 ]
 
 const chip = (active: boolean) =>
@@ -25,6 +27,7 @@ const chip = (active: boolean) =>
   )
 
 export function InventoryReturns() {
+  const tr = useAdminT()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const page = Math.max(Number(params.get('page') || 1), 1)
@@ -54,11 +57,11 @@ export function InventoryReturns() {
     <div className="min-w-0 space-y-4 sm:space-y-6">
       <InventoryNav />
       <AdminHeader
-        title="Returns"
-        description="Returned units are never sellable until assessed. Refunds (money) are separate and don't change stock."
+        title={tr('ops.ret.title')}
+        description={tr('ops.ret.desc')}
       />
 
-      <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Return status">
+      <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label={tr('ops.ret.statusGroup')}>
         {FILTERS.map((f) => (
           <button
             key={f.value || 'all'}
@@ -67,7 +70,7 @@ export function InventoryReturns() {
             className={chip(status === f.value)}
             onClick={() => set({ status: f.value === 'awaiting-assessment' ? undefined : f.value, page: undefined })}
           >
-            {f.label}
+            {tr(f.label)}
           </button>
         ))}
       </div>
@@ -80,7 +83,7 @@ export function InventoryReturns() {
         <QueryErrorState onRetry={() => returns.refetch()} />
       ) : !items.length ? (
         <p className={`${invCard} px-4 py-10 text-center text-sm text-[var(--fg-muted)]`}>
-          No returns here. Register returns from the order page.
+          {tr('ops.ret.empty')}
         </p>
       ) : (
         <>
@@ -115,12 +118,12 @@ export function InventoryReturns() {
             <table className="w-full min-w-[860px] text-start text-sm">
               <thead className="bg-[var(--bg-muted)] text-xs text-[var(--fg-muted)]">
                 <tr>
-                  <th className="px-3 py-3 font-medium">Returned</th>
-                  <th className="px-3 py-3 font-medium">Order</th>
-                  <th className="px-3 py-3 font-medium">Customer</th>
-                  <th className="px-3 py-3 font-medium">Items</th>
-                  <th className="px-3 py-3 font-medium">Reasons</th>
-                  <th className="px-3 py-3 font-medium">Status</th>
+                  <th className="px-3 py-3 font-medium">{tr('ops.col.returned')}</th>
+                  <th className="px-3 py-3 font-medium">{tr('ops.col.order')}</th>
+                  <th className="px-3 py-3 font-medium">{tr('ops.col.customer')}</th>
+                  <th className="px-3 py-3 font-medium">{tr('ops.col.items')}</th>
+                  <th className="px-3 py-3 font-medium">{tr('ops.col.reasons')}</th>
+                  <th className="px-3 py-3 font-medium">{tr('ops.col.status')}</th>
                 </tr>
               </thead>
               <tbody>

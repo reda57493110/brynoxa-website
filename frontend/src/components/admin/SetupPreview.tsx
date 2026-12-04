@@ -8,13 +8,14 @@ import { Spinner } from '@/components/ui/Spinner'
 import { formatCurrency } from '@/lib/format'
 import { toPicked, type PickedProduct } from '@/lib/recommended'
 import { cn } from '@/lib/cn'
-import { en } from '@/i18n/en'
 import type { Product } from '@/types'
+import { adminShopTexts, useAdminShopTexts, useAdminT } from '@/store/adminLangStore'
 
 /** English label of a setup kind ("usb-hub" → "USB-C hub"); admin is English. */
 function kindLabel(kind: string) {
-  const key = kind.replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase()) as keyof typeof en.setupKind
-  return en.setupKind[key] ?? kind
+  const key = kind.replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase()) as keyof ReturnType<typeof adminShopTexts>['setupKind']
+  // The accessory kind in the admin language (the shop has these names in all three)
+  return adminShopTexts().setupKind[key] ?? kind
 }
 
 export interface SetupDraft {
@@ -48,6 +49,8 @@ export function SetupPreview({
   onHide: (p: PickedProduct) => void
   onUnhide: (id: string) => void
 }) {
+  useAdminShopTexts()
+  const tr = useAdminT()
   // Wait for typing to settle before asking the server
   const payload = useDeferredValue(
     JSON.stringify({ ...draft, picks: picks.map((p) => p._id), hidden: hidden.map((p) => p._id) })
@@ -65,7 +68,7 @@ export function SetupPreview({
   if (only) {
     return (
       <p className="rounded-xl bg-[var(--bg-muted)] px-3 py-2 text-xs text-[var(--fg-muted)] sm:col-span-2">
-        Only your picks are shown — automatic suggestions are off.
+        {tr('pe.spv.onlyPicks')}
       </p>
     )
   }
@@ -79,13 +82,13 @@ export function SetupPreview({
         <div>
           <p className="flex items-center gap-1.5 text-sm font-semibold">
             <SiteIcon name="layers" size={14} className="text-[var(--brand-text)]" />
-            Automatic suggestions
+            {tr('pe.spv.title')}
             {preview.isFetching ? <Spinner size="sm" className="ms-1" /> : null}
           </p>
           <p className="text-xs text-[var(--fg-muted)]">
             {data
-              ? <>Detected as <strong className="text-[var(--fg)]">{kindLabel(data.kind)}</strong> · updates as you fill the form</>
-              : 'Enter a name and a category to see what customers will be offered.'}
+              ? <>{tr('pe.spv.detectedAs')} <strong className="text-[var(--fg)]">{kindLabel(data.kind)}</strong> · {tr('pe.spv.updates')}</>
+              : tr('pe.spv.enterName')}
           </p>
         </div>
         {draft.productId ? (
@@ -93,14 +96,14 @@ export function SetupPreview({
             to={`/admin/products?board=setup&product=${draft.productId}`}
             className="inline-flex h-8 items-center gap-1 rounded-full border border-[var(--border)] px-3 text-xs font-medium text-[var(--brand-text)] hover:border-[var(--brand)]"
           >
-            <SiteIcon name="sliders" size={12} /> Order, on/off & more
+            <SiteIcon name="sliders" size={12} /> {tr('pe.spv.more')}
           </Link>
         ) : null}
       </div>
 
       {data?.wanted.length ? (
         <div>
-          <p className="mb-1.5 text-[11px] font-medium text-[var(--fg-muted)]">Looks for, in this order</p>
+          <p className="mb-1.5 text-[11px] font-medium text-[var(--fg-muted)]">{tr('pe.spv.looksFor')}</p>
           <div className="flex flex-wrap gap-1.5">
             {data.wanted.map((w) => (
               <span
@@ -111,7 +114,7 @@ export function SetupPreview({
                     ? 'border-transparent bg-[color-mix(in_srgb,var(--success)_14%,transparent)] text-[var(--success)]'
                     : 'border-dashed border-[var(--border)] text-[var(--fg-muted)]'
                 )}
-                title={w.available ? `${w.available} in stock in your shop` : 'None in stock in your shop yet'}
+                title={w.available ? tr('pe.spv.inShop', { count: w.available }) : tr('pe.spv.noneInShop')}
               >
                 <SiteIcon name={w.available ? 'check' : 'minus'} size={11} />
                 {kindLabel(w.kind)}
@@ -120,13 +123,12 @@ export function SetupPreview({
           </div>
           {missing.length ? (
             <p className="mt-1.5 text-[11px] text-[var(--fg-muted)]">
-              Grey = none in stock yet. Add such products (clear name or Product type, e.g. “Logitech gaming mouse”) and they
-              appear here automatically.
+              {tr('pe.spv.greyHint')}
             </p>
           ) : null}
         </div>
       ) : data ? (
-        <p className="text-xs text-[var(--fg-muted)]">This type of product has no automatic suggestions — use your picks below.</p>
+        <p className="text-xs text-[var(--fg-muted)]">{tr('pe.spv.noAuto')}</p>
       ) : null}
 
       {data ? (
@@ -147,7 +149,7 @@ export function SetupPreview({
                     ) : null}
                     <span className="block truncate text-sm font-medium">{p.name}</span>
                     <span className="block text-[11px] tabular-nums text-[var(--fg-muted)]">
-                      {formatCurrency(p.price)} · {p.stock} in stock
+                      {formatCurrency(p.price)} · {tr('pe.cs.inStock', { count: p.stock })}
                     </span>
                   </span>
                   <span className="flex shrink-0 flex-col gap-1">
@@ -156,17 +158,17 @@ export function SetupPreview({
                       onClick={() => onPin(toPicked(p))}
                       disabled={picks.length >= 12}
                       className="h-7 rounded-full border border-[var(--border)] px-2.5 text-[11px] font-medium text-[var(--brand-text)] hover:border-[var(--brand)] disabled:opacity-40"
-                      title="Always show it, before the automatic ones"
+                      title={tr('pe.spv.pinTitle')}
                     >
-                      Pin
+                      {tr('pe.spv.pin')}
                     </button>
                     <button
                       type="button"
                       onClick={() => onHide(toPicked(p))}
                       className="h-7 rounded-full px-2.5 text-[11px] font-medium text-[var(--fg-muted)] hover:text-[var(--danger)]"
-                      title="Never suggest it for this product"
+                      title={tr('pe.spv.hideTitle')}
                     >
-                      Hide
+                      {tr('pe.spv.hide')}
                     </button>
                   </span>
                 </li>
@@ -175,7 +177,7 @@ export function SetupPreview({
           </ul>
         ) : (
           <p className="rounded-xl border border-dashed border-[var(--border)] px-3 py-3 text-xs text-[var(--fg-muted)]">
-            No matching product in stock yet{picks.length ? ' — only your picks will show.' : ' — the section stays hidden for customers.'}
+            {picks.length ? tr('pe.spv.noMatchPicks') : tr('pe.spv.noMatchHidden')}
           </p>
         )
       ) : preview.isLoading && ready ? (
@@ -186,7 +188,7 @@ export function SetupPreview({
 
       {hidden.length ? (
         <div>
-          <p className="mb-1.5 text-[11px] font-medium text-[var(--fg-muted)]">Hidden for this product</p>
+          <p className="mb-1.5 text-[11px] font-medium text-[var(--fg-muted)]">{tr('pe.spv.hiddenFor')}</p>
           <div className="flex flex-wrap gap-1.5">
             {hidden.map((h) => (
               <button
@@ -194,7 +196,7 @@ export function SetupPreview({
                 type="button"
                 onClick={() => onUnhide(h._id)}
                 className="inline-flex h-7 max-w-full items-center gap-1 rounded-full border border-[var(--border)] px-2.5 text-[11px] text-[var(--fg-muted)] hover:border-[var(--brand)] hover:text-[var(--fg)]"
-                title="Show it again"
+                title={tr('pe.cs.showAgain')}
               >
                 <span className="truncate">{h.name}</span>
                 <SiteIcon name="close" size={11} />

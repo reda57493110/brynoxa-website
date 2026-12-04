@@ -14,27 +14,29 @@ import { Spinner } from '@/components/ui/Spinner'
 import { Textarea } from '@/components/ui/Textarea'
 import { formatCurrency, formatDateTime } from '@/lib/format'
 import { toast } from '@/store/toastStore'
+import { useAdminT } from '@/store/adminLangStore'
+import type { AdminKey } from '@/i18n/admin'
 import type { Order, User } from '@/types'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const card = 'rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-4 sm:p-5'
 
-/** Starting points for common messages — edit freely before sending. */
-const TEMPLATES = [
+/** Starting points for common messages — edit freely before sending. The texts go to the customer (kept as written); the button names follow the admin language. */
+const TEMPLATES: { label: AdminKey; subject: string; message: string }[] = [
   {
-    label: 'Order delayed',
+    label: 'mkt.em.tplDelayed',
     subject: 'An update on your order',
     message:
       'We wanted to let you know that your order is taking a little longer than expected. We are sorry for the wait — we will contact you as soon as it ships.',
   },
   {
-    label: 'Need more details',
+    label: 'mkt.em.tplDetails',
     subject: 'We need a detail to process your order',
     message:
       'To finish preparing your order, we need to confirm a detail with you. Could you reply to this email or message us on WhatsApp?',
   },
   {
-    label: 'Back in stock',
+    label: 'mkt.em.tplStock',
     subject: 'Good news — it is back in stock',
     message:
       'The product you were interested in is back in stock. Reply to this email or message us on WhatsApp if you would like us to reserve one for you.',
@@ -48,6 +50,7 @@ function orderEmail(order: Order) {
 }
 
 export function Emails() {
+  const tr = useAdminT()
   const qc = useQueryClient()
   const [params] = useSearchParams()
   const [to, setTo] = useState(params.get('to') || '')
@@ -100,7 +103,7 @@ export function Emails() {
     mutationFn: () =>
       adminApi.emails.send({ to: to.trim(), subject: subject.trim(), message: message.trim(), orderId: order?._id }),
     onSuccess: (res) => {
-      toast.success(`Email sent to ${res.data.data.sentTo}`)
+      toast.success(tr('mkt.em.sentTo', { to: res.data.data.sentTo }))
       setSubject('')
       setMessage('')
       qc.invalidateQueries({ queryKey: ['admin-emails'] })
@@ -116,8 +119,8 @@ export function Emails() {
   return (
     <div className="min-w-0 space-y-5">
       <AdminHeader
-        title="Emails"
-        description="Write to a customer. The email uses the Brynoxa design, and replies go to your support email (Settings)."
+        title={tr('mkt.em.title')}
+        description={tr('mkt.em.desc')}
       />
 
       <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
@@ -128,14 +131,14 @@ export function Emails() {
             if (valid && !send.isPending) send.mutate()
           }}
         >
-          <h2 className="font-display text-base font-semibold">Write an email</h2>
+          <h2 className="font-display text-base font-semibold">{tr('mkt.em.write')}</h2>
 
           <div>
             <Input
-              label="To"
+              label={tr('mkt.em.to')}
               type="text"
               inputMode="email"
-              placeholder="customer@email.com — or search a customer by name or phone"
+              placeholder={tr('mkt.em.toPh')}
               value={to}
               onChange={(e) => setTo(e.target.value)}
               autoComplete="off"
@@ -165,17 +168,17 @@ export function Emails() {
               <div className="flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-muted)]/40 px-3 py-2">
                 <SiteIcon name="package" size={16} className="shrink-0 text-[var(--brand-text)]" />
                 <span className="min-w-0 flex-1 text-sm">
-                  Order <span className="font-semibold">#{order.orderNumber}</span> ·{' '}
+                  {tr('mkt.em.order')} <span className="font-semibold">#{order.orderNumber}</span> ·{' '}
                   {formatCurrency(order.pricing.total)}
                   <span className="block text-xs text-[var(--fg-muted)]">
-                    Its summary and a “View your order” button are added to the email.
+                    {tr('mkt.em.orderAdded')}
                   </span>
                 </span>
                 <button
                   type="button"
                   onClick={() => setOrder(null)}
                   className="text-[var(--fg-muted)] hover:text-[var(--danger)]"
-                  aria-label="Remove attached order"
+                  aria-label={tr('mkt.em.removeOrder')}
                 >
                   <SiteIcon name="close" size={16} />
                 </button>
@@ -183,8 +186,8 @@ export function Emails() {
             ) : (
               <>
                 <Input
-                  label="Attach an order (optional)"
-                  placeholder="Order number, e.g. BRX-20261010"
+                  label={tr('mkt.em.attach')}
+                  placeholder={tr('mkt.em.attachPh')}
                   value={orderQuery}
                   onChange={(e) => setOrderQuery(e.target.value)}
                   autoComplete="off"
@@ -216,13 +219,13 @@ export function Emails() {
             )}
             {order?.email && to.trim() && order.email !== to.trim().toLowerCase() ? (
               <p className="mt-1.5 text-xs text-[var(--warning)]">
-                This order belongs to {order.email}, not the address above.
+                {tr('mkt.em.otherOwner', { email: order.email })}
               </p>
             ) : null}
           </div>
 
           <div>
-            <p className="mb-1.5 text-xs font-medium text-[var(--fg-muted)]">Start from a template</p>
+            <p className="mb-1.5 text-xs font-medium text-[var(--fg-muted)]">{tr('mkt.em.template')}</p>
             <div className="flex flex-wrap gap-2">
               {TEMPLATES.map((tpl) => (
                 <button
@@ -234,36 +237,36 @@ export function Emails() {
                   }}
                   className="rounded-full border border-[var(--border)] px-3 py-1 text-xs font-medium transition hover:border-[var(--brand)] hover:text-[var(--brand-text)]"
                 >
-                  {tpl.label}
+                  {tr(tpl.label)}
                 </button>
               ))}
             </div>
           </div>
 
-          <Input label="Subject" value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={150} />
+          <Input label={tr('mkt.em.subject')} value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={150} />
           <div>
             <Textarea
-              label="Message"
+              label={tr('mkt.em.message')}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               rows={8}
               maxLength={5000}
-              placeholder="Write your message. Leave an empty line between paragraphs."
+              placeholder={tr('mkt.em.messagePh')}
             />
             <p className="mt-1 text-end text-xs text-[var(--fg-muted)]">{message.length}/5000</p>
           </div>
           <p className="text-xs text-[var(--fg-muted)]">
-            The email starts with “Hi [first name],” and ends with your WhatsApp and email contact.
+            {tr('mkt.em.frame')}
           </p>
           <Button type="submit" disabled={!valid} loading={send.isPending}>
             <SiteIcon name="send" size={16} />
-            Send email
+            {tr('mkt.em.send')}
           </Button>
         </form>
 
         <section className={`${card} min-w-0`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-base font-semibold">Sent emails</h2>
+            <h2 className="font-display text-base font-semibold">{tr('mkt.em.sentList')}</h2>
             {filterTo ? (
               <button
                 type="button"
@@ -273,7 +276,7 @@ export function Emails() {
                 }}
                 className="text-xs font-medium text-[var(--brand-text)] hover:underline"
               >
-                Showing {filterTo} · show all
+                {tr('mkt.em.showing', { to: filterTo })}
               </button>
             ) : null}
           </div>
@@ -300,12 +303,12 @@ export function Emails() {
                       >
                         <span className="flex items-start justify-between gap-2">
                           <span className="min-w-0 truncate text-sm font-medium">{email.subject}</span>
-                          {email.status === 'failed' ? <Badge variant="danger">Failed</Badge> : <Badge variant="success">Sent</Badge>}
+                          {email.status === 'failed' ? <Badge variant="danger">{tr('mkt.em.failed')}</Badge> : <Badge variant="success">{tr('mkt.em.sent')}</Badge>}
                         </span>
                         <span className="mt-0.5 block truncate text-xs text-[var(--fg-muted)]">
                           {email.to}
                           {email.orderNumber ? ` · #${email.orderNumber}` : ''} · {formatDateTime(email.createdAt)}
-                          {by ? ` · by ${by}` : ''}
+                          {by ? tr('mkt.em.by', { name: by }) : ''}
                         </span>
                       </button>
                       {open ? (
@@ -320,7 +323,7 @@ export function Emails() {
                                 setSubject(`Re: ${email.subject}`.slice(0, 150))
                               }}
                             >
-                              Write again
+                              {tr('mkt.em.again')}
                             </button>
                             <button
                               type="button"
@@ -330,7 +333,7 @@ export function Emails() {
                                 setPage(1)
                               }}
                             >
-                              All emails to this customer
+                              {tr('mkt.em.allTo')}
                             </button>
                           </div>
                         </div>
@@ -342,7 +345,7 @@ export function Emails() {
               <Pagination page={page} pages={history.data.meta?.pages || 1} onChange={setPage} />
             </>
           ) : (
-            <p className="mt-3 text-sm text-[var(--fg-muted)]">No emails sent yet.</p>
+            <p className="mt-3 text-sm text-[var(--fg-muted)]">{tr('mkt.em.none')}</p>
           )}
         </section>
       </div>

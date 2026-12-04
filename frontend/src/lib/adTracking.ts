@@ -23,7 +23,6 @@ export const AD_PLATFORM_LABEL: Record<AdPlatform, string> = {
   other: 'Other',
 }
 
-export const AD_KIND_LABEL: Record<AdKind, string> = { paid: 'Paid ad', organic: 'Free post' }
 
 export const UTM_MEDIUM: Record<AdKind, string> = { paid: 'paid', organic: 'social' }
 

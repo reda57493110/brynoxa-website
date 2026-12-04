@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/cn'
+import { useAdminT } from '@/store/adminLangStore'
 
 export { Panel as SettingsCard } from '../Panel'
 
@@ -20,17 +21,18 @@ export function SaveBar({
   /** Why saving is blocked (shown instead of the status). */
   error?: string
 }) {
+  const tr = useAdminT()
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] bg-[var(--bg-muted)]/30 px-4 py-2.5 sm:px-5">
       <p className={cn('text-xs', error ? 'text-[var(--danger)]' : dirty ? 'text-[var(--warning)]' : 'text-[var(--fg-muted)]')} aria-live="polite">
-        {error ? error : dirty ? '● Unsaved changes' : 'All changes saved'}
+        {error ? error : dirty ? tr('set.ui.unsaved') : tr('set.ui.allSaved')}
       </p>
       <div className="flex gap-2">
         <Button type="button" size="sm" variant="ghost" disabled={!dirty || saving} onClick={onReset}>
-          Reset
+          {tr('set.ui.reset')}
         </Button>
         <Button type="button" size="sm" disabled={!dirty || invalid} loading={saving} onClick={onSave}>
-          Save changes
+          {tr('set.ui.save')}
         </Button>
       </div>
     </div>

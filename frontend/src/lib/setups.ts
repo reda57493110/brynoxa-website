@@ -120,10 +120,8 @@ export function setupsFor(p: SetupProduct, slug = categorySlugOf(p)): SetupId[] 
   return byWords.length ? byWords : possible.filter((id) => NEUTRAL_CATEGORIES[id].includes(slug))
 }
 
+/** Setup icons (names: the shop texts setups.<id>.name, shown in the admin too) */
 export const SETUP_ICON: Record<SetupId, SiteIconName> = { gaming: 'gamepad', study: 'laptop', work: 'monitor', creator: 'camera' }
-
-/** Admin labels (the admin is in English) */
-export const SETUP_ADMIN_LABEL: Record<SetupId, string> = { gaming: 'Gaming', study: 'Study', work: 'Work', creator: 'Streaming & creation' }
 
 /** The kinds of product on a setup page, by category address; anything else = accessories */
 export const SETUP_PIECE_IDS = ['pc', 'laptop', 'screen', 'mouse', 'keyboard', 'headset', 'webcam', 'camera', 'components', 'accessories'] as const

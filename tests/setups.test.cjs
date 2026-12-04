@@ -81,7 +81,7 @@ test('shop: "Grab your setup" opens /setups; page, routes, sitemap, admin ticks 
   assert.ok(fs.readFileSync(api('sitemap.js'), 'utf8').includes("{ path: '/setups', changefreq: 'weekly', priority: '0.8' }"));
   const form = src('pages/admin/ProductForm.tsx');
   assert.ok(form.includes('setups: SETUP_IDS.filter((s) => form.setups.includes(s)),'), 'admin sends the ticks');
-  assert.ok(form.includes('None ticked = by its category'));
+  assert.ok(form.includes("tr('pe.setupsHint')"));
   for (const l of ['en', 'fr', 'ar']) {
     const t = src(`i18n/${l}.ts`);
     const start = t.indexOf('\n  setups: {');

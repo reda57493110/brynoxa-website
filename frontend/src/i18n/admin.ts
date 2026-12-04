@@ -8,6 +8,13 @@ import * as customers from './adminText/customers'
 import * as history from './adminText/history'
 import * as business from './adminText/business'
 import * as photos from './adminText/photos'
+import * as inventory from './adminText/inventory'
+import * as inventoryOps from './adminText/inventoryOps'
+import * as productEdit from './adminText/productEdit'
+import * as money from './adminText/money'
+import * as marketing from './adminText/marketing'
+import * as people from './adminText/people'
+import * as settingsText from './adminText/settingsText'
 
 /**
  * Admin texts in English, French and Arabic (Moroccan Darija for the staff). The menu and top bar
@@ -75,7 +82,7 @@ const core = {
   'top.language': 'Language',
 } as const
 
-const en = { ...core, ...common.en, ...dashboard.en, ...orders.en, ...orderDetail.en, ...products.en, ...customers.en, ...history.en, ...business.en, ...photos.en }
+const en = { ...core, ...common.en, ...dashboard.en, ...orders.en, ...orderDetail.en, ...products.en, ...customers.en, ...history.en, ...business.en, ...photos.en, ...inventory.en, ...inventoryOps.en, ...productEdit.en, ...money.en, ...marketing.en, ...people.en, ...settingsText.en }
 
 export type AdminKey = keyof typeof en
 
@@ -89,6 +96,13 @@ const fr: Partial<Record<AdminKey, string>> = {
   ...history.fr,
   ...business.fr,
   ...photos.fr,
+  ...inventory.fr,
+  ...inventoryOps.fr,
+  ...productEdit.fr,
+  ...money.fr,
+  ...marketing.fr,
+  ...people.fr,
+  ...settingsText.fr,
   'group.daily': 'Au quotidien',
   'group.catalog': 'Catalogue',
   'group.money': 'Argent',
@@ -147,6 +161,13 @@ const ar: Partial<Record<AdminKey, string>> = {
   ...history.ar,
   ...business.ar,
   ...photos.ar,
+  ...inventory.ar,
+  ...inventoryOps.ar,
+  ...productEdit.ar,
+  ...money.ar,
+  ...marketing.ar,
+  ...people.ar,
+  ...settingsText.ar,
   'group.daily': 'الخدمة اليومية',
   'group.catalog': 'الكتالوج',
   'group.money': 'الفلوس',
@@ -206,6 +227,10 @@ export function adminText(lang: AdminLang, key: AdminKey, vars?: Record<string, 
 
 /** The admin language right now (kept by store/adminLangStore), for plain functions outside components */
 let currentLang: AdminLang = 'en'
+/** The admin language now: picks the fr / ar names stored in data files (lib/specs.ts labels…) */
+export function currentAdminLang(): AdminLang {
+  return currentLang
+}
 export function setCurrentAdminLang(lang: AdminLang) {
   currentLang = lang
   // Dates on admin pages follow the admin language

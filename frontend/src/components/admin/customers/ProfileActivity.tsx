@@ -11,6 +11,8 @@ import { orderStatusLabel, orderStatusVariant } from '@/lib/orderStatus'
 import { cn } from '@/lib/cn'
 import type { CustomerProfile, CustomerProfileOrder } from '@/types'
 import { Section } from './shared'
+import { useAdminT } from '@/store/adminLangStore'
+import { at } from '@/i18n/admin'
 
 type Step = NonNullable<CustomerProfileOrder['history']>[number]
 
@@ -47,9 +49,9 @@ function stepIcon(s: Step): SiteIconName {
 }
 
 function stepTitle(s: Step, first: boolean) {
-  if (s.kind === 'payment') return `Deposit received · ${formatCurrency(s.amount ?? 0)}`
-  if (s.kind === 'refund') return `Refund · ${formatCurrency(s.amount ?? 0)}`
-  if (first && s.status === 'pending') return 'Order placed'
+  if (s.kind === 'payment') return at('ppl.act.depositReceived', { amount: formatCurrency(s.amount ?? 0) })
+  if (s.kind === 'refund') return at('ppl.act.refund', { amount: formatCurrency(s.amount ?? 0) })
+  if (first && s.status === 'pending') return at('ppl.act.placed')
   return orderStatusLabel(s.status ?? '')
 }
 
@@ -61,6 +63,7 @@ const stepTone = (s: Step) =>
       : 'text-[var(--brand-text)]'
 
 function Steps({ history }: { history: Step[] }) {
+  const tr = useAdminT()
   return (
     <ol className="relative space-y-3 border-s border-[var(--border)] ps-5">
       {history.map((s, i) => (
@@ -75,13 +78,13 @@ function Steps({ history }: { history: Step[] }) {
           </span>
           <p className="text-sm font-medium">
             {stepTitle(s, i === 0)}
-            {s.internal ? <span className="ms-1.5 text-[10px] font-normal text-[var(--fg-muted)]">(staff only)</span> : null}
+            {s.internal ? <span className="ms-1.5 text-[10px] font-normal text-[var(--fg-muted)]">({tr('ppl.act.staffOnly')})</span> : null}
           </p>
           {s.note ? <p className="text-xs break-words text-[var(--fg-muted)]">{s.note}</p> : null}
-          {s.staffNote ? <p className="text-xs break-words text-[var(--fg-muted)]">Staff note: {s.staffNote}</p> : null}
+          {s.staffNote ? <p className="text-xs break-words text-[var(--fg-muted)]">{tr('ppl.act.staffNote', { note: s.staffNote })}</p> : null}
           <p className="text-[11px] text-[var(--fg-muted)]">
             <time dateTime={s.at}>{formatDateTime(s.at)}</time>
-            {s.by ? ` · by ${s.by}` : ''}
+            {s.by ? ` · ${tr('ppl.act.by', { name: s.by })}` : ''}
           </p>
         </li>
       ))}
@@ -90,6 +93,7 @@ function Steps({ history }: { history: Step[] }) {
 }
 
 function Bought({ order }: { order: CustomerProfileOrder }) {
+  const tr = useAdminT()
   const lines = order.lines ?? []
   return (
     <ul className="divide-y divide-[var(--border)]">
@@ -108,14 +112,14 @@ function Bought({ order }: { order: CustomerProfileOrder }) {
             </StaffLink>
             <p className="text-[11px] text-[var(--fg-muted)]">
               {l.qty} × {formatCurrency(l.price)}
-              {l.returnedQty ? <span className="text-[var(--danger)]"> · {l.returnedQty} returned</span> : null}
+              {l.returnedQty ? <span className="text-[var(--danger)]"> · {tr('ppl.act.returned', { count: l.returnedQty })}</span> : null}
             </p>
           </div>
           <span className="shrink-0 text-sm font-medium tabular-nums">{formatCurrency(l.qty * l.price)}</span>
         </li>
       ))}
       <li className="flex justify-between pt-2 text-sm">
-        <span className="text-[var(--fg-muted)]">Order total</span>
+        <span className="text-[var(--fg-muted)]">{tr('ppl.act.orderTotal')}</span>
         <span className="font-semibold tabular-nums">{formatCurrency(order.total)}</span>
       </li>
     </ul>
@@ -140,22 +144,23 @@ function OrderLine({ order, onOpen }: { order: CustomerProfileOrder; onOpen: () 
 }
 
 function OrderDetails({ order }: { order: CustomerProfileOrder }) {
+  const tr = useAdminT()
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <span className="text-[var(--fg-muted)]">Placed {formatDateTime(order.createdAt)}</span>
+        <span className="text-[var(--fg-muted)]">{tr('ppl.act.placedOn', { date: formatDateTime(order.createdAt) })}</span>
         <Badge variant={orderStatusVariant(order.orderStatus)}>{orderStatusLabel(order.orderStatus)}</Badge>
       </div>
       <div>
-        <h3 className="mb-1 text-xs font-semibold tracking-wide text-[var(--fg-muted)] uppercase">What they bought</h3>
+        <h3 className="mb-1 text-xs font-semibold tracking-wide text-[var(--fg-muted)] uppercase">{tr('ppl.act.bought')}</h3>
         <Bought order={order} />
       </div>
       <div>
-        <h3 className="mb-2 text-xs font-semibold tracking-wide text-[var(--fg-muted)] uppercase">What happened</h3>
+        <h3 className="mb-2 text-xs font-semibold tracking-wide text-[var(--fg-muted)] uppercase">{tr('ppl.act.happened')}</h3>
         <Steps history={order.history ?? []} />
       </div>
       <Link to={`/admin/orders/${order._id}`} className="inline-flex items-center gap-1 text-sm font-medium text-[var(--brand-text)] hover:underline">
-        Open the order <SiteIcon name="arrow-right" size={13} />
+        {tr('ppl.act.openOrder')} <SiteIcon name="arrow-right" size={13} />
       </Link>
     </div>
   )
@@ -163,6 +168,7 @@ function OrderDetails({ order }: { order: CustomerProfileOrder }) {
 
 /** Customer → Activity: one card per order (steps + products on click), then account events. */
 export function ProfileActivity({ profile }: { profile: CustomerProfile }) {
+  const tr = useAdminT()
   const orders = profile.orders
   const [openId, setOpenId] = useState<string | null>(null)
   const [showAccount, setShowAccount] = useState(false)
@@ -171,7 +177,7 @@ export function ProfileActivity({ profile }: { profile: CustomerProfile }) {
 
   return (
     <div className="space-y-4">
-      <Section title={`Orders (${orders.length})`}>
+      <Section title={tr('ppl.ord.orders', { count: orders.length })}>
         {orders.length ? (
           <ul className="-mx-1 divide-y divide-[var(--border)] sm:-mx-2">
             {orders.map((o) => (
@@ -179,19 +185,19 @@ export function ProfileActivity({ profile }: { profile: CustomerProfile }) {
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-[var(--fg-muted)]">No orders yet.</p>
+          <p className="text-sm text-[var(--fg-muted)]">{tr('ppl.noOrders')}</p>
         )}
       </Section>
 
-      <Modal open={Boolean(open)} onClose={() => setOpenId(null)} title={open ? `Order #${open.orderNumber}` : ''} size="lg">
+      <Modal open={Boolean(open)} onClose={() => setOpenId(null)} title={open ? tr('ppl.act.orderNo', { number: open.orderNumber }) : ''} size="lg">
         {open ? <OrderDetails order={open} /> : null}
       </Modal>
       <Section
-        title="Account"
+        title={tr('ppl.act.account')}
         actions={
           account.length > 4 ? (
             <button type="button" onClick={() => setShowAccount((v) => !v)} className="text-sm font-medium text-[var(--brand-text)] hover:underline">
-              {showAccount ? 'Show less' : `Show all ${account.length}`}
+              {showAccount ? tr('ppl.act.showLess') : tr('ppl.act.showAll', { count: account.length })}
             </button>
           ) : null
         }
@@ -214,7 +220,7 @@ export function ProfileActivity({ profile }: { profile: CustomerProfile }) {
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-[var(--fg-muted)]">Nothing yet.</p>
+          <p className="text-sm text-[var(--fg-muted)]">{tr('ppl.act.nothing')}</p>
         )}
       </Section>
     </div>

@@ -1,25 +1,28 @@
 import { NavLink } from 'react-router-dom'
 import { cn } from '@/lib/cn'
+import type { AdminKey } from '@/i18n/admin'
 import { canOpenAdminPath } from '@/lib/permissions'
 import { useAuthStore } from '@/store/authStore'
+import { useAdminT } from '@/store/adminLangStore'
 
-const TABS = [
-  { to: '/admin/inventory', label: 'Overview', end: true },
-  { to: '/admin/inventory/receive', label: 'Receive delivery' },
-  { to: '/admin/inventory/returns', label: 'Returns' },
-  { to: '/admin/inventory/repairs', label: 'Repairs' },
-  { to: '/admin/inventory/movements', label: 'Stock log' },
+const TABS: { to: string; label: AdminKey; end?: boolean }[] = [
+  { to: '/admin/inventory', label: 'inv.navOverview', end: true },
+  { to: '/admin/inventory/receive', label: 'inv.navReceive' },
+  { to: '/admin/inventory/returns', label: 'inv.navReturns' },
+  { to: '/admin/inventory/repairs', label: 'inv.navRepairs' },
+  { to: '/admin/inventory/movements', label: 'inv.navLog' },
   // Inspection, storage places, statuses (owner / staff allowed to change settings)
-  { to: '/admin/inventory/settings', label: 'Settings' },
+  { to: '/admin/inventory/settings', label: 'inv.navSettings' },
 ]
 
 /** Tabs shared by all inventory pages. */
 export function InventoryNav() {
+  const tr = useAdminT()
   const role = useAuthStore((st) => st.user?.role)
   const tabs = TABS.filter((tab) => canOpenAdminPath(role, tab.to))
   return (
     <nav
-      aria-label="Inventory sections"
+      aria-label={tr('inv.navAria')}
       className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden"
     >
       {tabs.map((tab) => (
@@ -36,7 +39,7 @@ export function InventoryNav() {
             )
           }
         >
-          {tab.label}
+          {tr(tab.label)}
         </NavLink>
       ))}
     </nav>

@@ -6,25 +6,72 @@ import { formatCurrency, formatDate, formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import type { InventoryStatusDef, ProductInventoryDetail, RepairStatus, ReturnOutcome, StockMovement } from '@/types'
 import { MOVEMENT_LABELS, bucketLabel } from './ProductLabels'
+import { useAdminT } from '@/store/adminLangStore'
+import { at } from '@/i18n/admin'
 
 type Tab = 'units' | 'deliveries' | 'returns' | 'repairs' | 'log'
 
 const REPAIR_STATUS: Record<RepairStatus, { label: string; variant: BadgeVariant }> = {
-  'awaiting-diagnosis': { label: 'Awaiting diagnosis', variant: 'warning' },
-  'awaiting-parts': { label: 'Awaiting parts', variant: 'warning' },
-  'in-repair': { label: 'In repair', variant: 'brand' },
-  'repair-completed': { label: 'Repaired', variant: 'brand' },
-  'qc-pending': { label: 'QC pending', variant: 'warning' },
-  'qc-passed': { label: 'QC passed', variant: 'success' },
-  'qc-failed': { label: 'QC failed', variant: 'danger' },
+  'awaiting-diagnosis': {
+    get label() {
+      return at('inv.rs.awaitingDiagnosis')
+    },
+    variant: 'warning',
+  },
+  'awaiting-parts': {
+    get label() {
+      return at('inv.rs.awaitingParts')
+    },
+    variant: 'warning',
+  },
+  'in-repair': {
+    get label() {
+      return at('inv.rs.inRepair')
+    },
+    variant: 'brand',
+  },
+  'repair-completed': {
+    get label() {
+      return at('inv.repaired')
+    },
+    variant: 'brand',
+  },
+  'qc-pending': {
+    get label() {
+      return at('inv.rs.qcPending')
+    },
+    variant: 'warning',
+  },
+  'qc-passed': {
+    get label() {
+      return at('inv.rs.qcPassed')
+    },
+    variant: 'success',
+  },
+  'qc-failed': {
+    get label() {
+      return at('inv.rs.qcFailed')
+    },
+    variant: 'danger',
+  },
 }
 
 const OUTCOME_LABELS: Record<ReturnOutcome, string> = {
-  'restock-new': 'Restocked new',
-  used: 'To used',
-  repair: 'To repair',
-  defective: 'Defective',
-  'write-off': 'Written off',
+  get 'restock-new'() {
+    return at('inv.oc.restockNew')
+  },
+  get used() {
+    return at('inv.oc.toUsed')
+  },
+  get repair() {
+    return at('inv.mvToRepair')
+  },
+  get defective() {
+    return at('inv.bk.defective')
+  },
+  get 'write-off'() {
+    return at('inv.bk.writtenOff')
+  },
 }
 
 /** A table on tablets and computers; on phones, `phone` (one card per row) instead, so nothing scrolls sideways. */
@@ -61,32 +108,33 @@ function Empty({ text }: { text: string }) {
 
 function byName(by: StockMovement['by']) {
   if (!by) return '—'
-  return typeof by === 'string' ? 'Staff' : by.name || 'Staff'
+  return typeof by === 'string' ? at('inv.staff') : by.name || at('inv.staff')
 }
 
 function MovementRef({ m }: { m: StockMovement }) {
+  const tr = useAdminT()
   if (m.order) {
     return (
       <Link to={`/admin/orders/${m.order}`} className="text-[var(--brand-text)] hover:underline">
-        Order #{m.orderNumber || m.order.slice(-6)}
+        {tr('inv.refOrder', { number: m.orderNumber || m.order.slice(-6) })}
       </Link>
     )
   }
   if (m.customerReturn) {
     return (
       <Link to={`/admin/inventory/returns/${m.customerReturn}`} className="text-[var(--brand-text)] hover:underline">
-        Return
+        {tr('inv.src.return')}
       </Link>
     )
   }
   if (m.repair) {
     return (
       <Link to={`/admin/inventory/repairs/${m.repair}`} className="text-[var(--brand-text)] hover:underline">
-        Repair
+        {tr('inv.refRepair')}
       </Link>
     )
   }
-  if (m.receipt) return <span>Delivery</span>
+  if (m.receipt) return <span>{tr('inv.mvDelivery')}</span>
   return <span className="text-[var(--fg-muted)]">—</span>
 }
 
@@ -97,13 +145,14 @@ export function ProductHistory({
   detail: ProductInventoryDetail
   statuses: InventoryStatusDef[]
 }) {
+  const tr = useAdminT()
   const serial = detail.product.serialTracking
   const tabs: { id: Tab; label: string; n: number }[] = [
-    ...(serial ? [{ id: 'units' as const, label: 'Units', n: detail.units.length }] : []),
-    { id: 'deliveries', label: 'Deliveries', n: detail.receipts.length },
-    { id: 'returns', label: 'Returns', n: detail.returns.length },
-    { id: 'repairs', label: 'Repairs', n: detail.repairs.length },
-    { id: 'log', label: 'Stock log', n: detail.movements.length },
+    ...(serial ? [{ id: 'units' as const, label: tr('inv.units'), n: detail.units.length }] : []),
+    { id: 'deliveries', label: tr('inv.deliveries'), n: detail.receipts.length },
+    { id: 'returns', label: tr('inv.navReturns'), n: detail.returns.length },
+    { id: 'repairs', label: tr('inv.navRepairs'), n: detail.repairs.length },
+    { id: 'log', label: tr('inv.navLog'), n: detail.movements.length },
   ]
   const [tab, setTab] = useState<Tab>(serial ? 'units' : 'log')
   const active = tabs.some((t) => t.id === tab) ? tab : 'log'
@@ -137,7 +186,7 @@ export function ProductHistory({
       {active === 'units' ? (
         detail.units.length ? (
           <Table
-            head={['Serial', 'Status', 'Cost', 'Location', 'Warranty', 'Added']}
+            head={[tr('inv.serial'), tr('inv.status'), tr('inv.cost'), tr('inv.location'), tr('inv.warranty'), tr('inv.addedOn')]}
             phone={detail.units.map((u) => (
               <li key={u._id} className={card}>
                 <div className="flex items-center justify-between gap-2">
@@ -175,14 +224,14 @@ export function ProductHistory({
             ))}
           </Table>
         ) : (
-          <Empty text="No serial numbers registered." />
+          <Empty text={tr('inv.noSerials')} />
         )
       ) : null}
 
       {active === 'deliveries' ? (
         detail.receipts.length ? (
           <Table
-            head={['Date', 'Supplier', 'Ref', 'Qty', 'Unit cost', 'Result']}
+            head={[tr('inv.date'), tr('inv.supplier'), tr('inv.ref'), tr('inv.qty'), tr('inv.unitCost'), tr('inv.result')]}
             phone={detail.receipts.map((r) => {
               const l = r.line
               return (
@@ -192,16 +241,16 @@ export function ProductHistory({
                     <span className={cn(meta, 'shrink-0')}>{formatDate(r.receivedAt)}</span>
                   </div>
                   <p className={meta}>
-                    {[r.reference, l ? `${l.qty} units` : null, l?.unitCost !== undefined && l?.unitCost !== null ? `${formatCurrency(l.unitCost)} each` : null]
+                    {[r.reference, l ? tr('inv.nUnits', { count: l.qty }) : null, l?.unitCost !== undefined && l?.unitCost !== null ? tr('inv.each', { price: formatCurrency(l.unitCost) }) : null]
                       .filter(Boolean)
                       .join(' · ')}
                   </p>
                   {l ? (
                     <div className="flex flex-wrap gap-1">
-                      {l.result.available ? <Badge variant="success">{l.result.available} sellable</Badge> : null}
-                      {l.result.awaitingInspection ? <Badge variant="warning">{l.result.awaitingInspection} to inspect</Badge> : null}
-                      {l.result.defective ? <Badge variant="danger">{l.result.defective} defective</Badge> : null}
-                      {l.result.underRepair ? <Badge variant="brand">{l.result.underRepair} in repair</Badge> : null}
+                      {l.result.available ? <Badge variant="success">{tr('inv.res.sellable', { count: l.result.available })}</Badge> : null}
+                      {l.result.awaitingInspection ? <Badge variant="warning">{tr('inv.held.toInspect', { count: l.result.awaitingInspection })}</Badge> : null}
+                      {l.result.defective ? <Badge variant="danger">{tr('inv.held.defective', { count: l.result.defective })}</Badge> : null}
+                      {l.result.underRepair ? <Badge variant="brand">{tr('inv.held.inRepair', { count: l.result.underRepair })}</Badge> : null}
                     </div>
                   ) : null}
                   {l?.faultNotes ? <p className={meta}>{l.faultNotes}</p> : null}
@@ -223,12 +272,12 @@ export function ProductHistory({
                   <td className={td}>
                     {l ? (
                       <div className="flex flex-wrap gap-1">
-                        {l.result.available ? <Badge variant="success">{l.result.available} sellable</Badge> : null}
+                        {l.result.available ? <Badge variant="success">{tr('inv.res.sellable', { count: l.result.available })}</Badge> : null}
                         {l.result.awaitingInspection ? (
-                          <Badge variant="warning">{l.result.awaitingInspection} to inspect</Badge>
+                          <Badge variant="warning">{tr('inv.held.toInspect', { count: l.result.awaitingInspection })}</Badge>
                         ) : null}
-                        {l.result.defective ? <Badge variant="danger">{l.result.defective} defective</Badge> : null}
-                        {l.result.underRepair ? <Badge variant="brand">{l.result.underRepair} in repair</Badge> : null}
+                        {l.result.defective ? <Badge variant="danger">{tr('inv.held.defective', { count: l.result.defective })}</Badge> : null}
+                        {l.result.underRepair ? <Badge variant="brand">{tr('inv.held.inRepair', { count: l.result.underRepair })}</Badge> : null}
                       </div>
                     ) : (
                       '—'
@@ -240,14 +289,14 @@ export function ProductHistory({
             })}
           </Table>
         ) : (
-          <Empty text="No deliveries recorded." />
+          <Empty text={tr('inv.noDeliveriesRec')} />
         )
       ) : null}
 
       {active === 'returns' ? (
         detail.returns.length ? (
           <Table
-            head={['Date', 'Order', 'Customer', 'Status', 'Qty', 'Reason', 'Outcome', '']}
+            head={[tr('inv.date'), tr('inv.order'), tr('inv.customer'), tr('inv.status'), tr('inv.qty'), tr('inv.reason'), tr('inv.outcome'), '']}
             phone={detail.returns.map((r) => {
               const l = r.line
               const customer = typeof r.customer === 'string' ? '' : r.customer.name || r.customer.email || ''
@@ -257,9 +306,9 @@ export function ProductHistory({
                     <Link to={`/admin/inventory/returns/${r._id}`} className="truncate font-medium text-[var(--brand-text)] hover:underline">
                       #{r.orderNumber}
                     </Link>
-                    <Badge variant={r.status === 'assessed' ? 'success' : 'warning'}>{r.status === 'assessed' ? 'Assessed' : 'To assess'}</Badge>
+                    <Badge variant={r.status === 'assessed' ? 'success' : 'warning'}>{r.status === 'assessed' ? tr('inv.assessed') : tr('inv.toAssess')}</Badge>
                   </div>
-                  <p className={meta}>{[formatDate(r.returnedAt), customer, l ? `${l.qty} returned` : null].filter(Boolean).join(' · ')}</p>
+                  <p className={meta}>{[formatDate(r.returnedAt), customer, l ? tr('inv.nReturned', { count: l.qty }) : null].filter(Boolean).join(' · ')}</p>
                   {l?.reason ? <p className="text-xs">{l.reason}</p> : null}
                   {l?.assessed.length ? (
                     <div className="flex flex-wrap gap-1">
@@ -288,7 +337,7 @@ export function ProductHistory({
                   <td className={cn(td, 'max-w-[10rem] truncate')}>{customer}</td>
                   <td className={td}>
                     <Badge variant={r.status === 'assessed' ? 'success' : 'warning'}>
-                      {r.status === 'assessed' ? 'Assessed' : 'To assess'}
+                      {r.status === 'assessed' ? tr('inv.assessed') : tr('inv.toAssess')}
                     </Badge>
                   </td>
                   <td className={td}>{l?.qty ?? '—'}</td>
@@ -308,7 +357,7 @@ export function ProductHistory({
                   </td>
                   <td className={td}>
                     <Link to={`/admin/inventory/returns/${r._id}`} className="text-[var(--brand-text)] hover:underline">
-                      Open
+                      {tr('inv.open')}
                     </Link>
                   </td>
                 </tr>
@@ -316,14 +365,14 @@ export function ProductHistory({
             })}
           </Table>
         ) : (
-          <Empty text="No customer returns." />
+          <Empty text={tr('inv.noReturns')} />
         )
       ) : null}
 
       {active === 'repairs' ? (
         detail.repairs.length ? (
           <Table
-            head={['Opened', 'Status', 'Qty', 'Serial', 'Fault', 'Cost', '']}
+            head={[tr('inv.opened'), tr('inv.status'), tr('inv.qty'), tr('inv.serial'), tr('inv.fault'), tr('inv.cost'), '']}
             phone={detail.repairs.map((r) => {
               const st = REPAIR_STATUS[r.status] ?? { label: r.status, variant: 'default' as BadgeVariant }
               return (
@@ -334,7 +383,7 @@ export function ProductHistory({
                       <Badge variant={st.variant}>{st.label}</Badge>
                     </span>
                     <span className={cn(meta, 'block')}>
-                      {[formatDate(r.createdAt), r.serial, `${r.qty} unit${r.qty === 1 ? '' : 's'}`, formatCurrency(r.cost || 0)].filter(Boolean).join(' · ')}
+                      {[formatDate(r.createdAt), r.serial, tr(r.qty === 1 ? 'inv.unit.one' : 'inv.nUnits', { count: r.qty }), formatCurrency(r.cost || 0)].filter(Boolean).join(' · ')}
                     </span>
                   </Link>
                 </li>
@@ -355,7 +404,7 @@ export function ProductHistory({
                   <td className={cn(td, 'whitespace-nowrap')}>{formatCurrency(r.cost || 0)}</td>
                   <td className={td}>
                     <Link to={`/admin/inventory/repairs/${r._id}`} className="text-[var(--brand-text)] hover:underline">
-                      Open
+                      {tr('inv.open')}
                     </Link>
                   </td>
                 </tr>
@@ -363,14 +412,14 @@ export function ProductHistory({
             })}
           </Table>
         ) : (
-          <Empty text="No repairs." />
+          <Empty text={tr('inv.noRepairs')} />
         )
       ) : null}
 
       {active === 'log' ? (
         detail.movements.length ? (
           <Table
-            head={['Date', 'Type', 'Qty', 'From → To', 'Reason', 'Reference', 'By']}
+            head={[tr('inv.date'), tr('inv.type'), tr('inv.qty'), tr('inv.fromToShort'), tr('inv.reason'), tr('inv.reference'), tr('inv.by')]}
             minW="min-w-[900px]"
             phone={detail.movements.map((m) => (
               <li key={m._id} className={card}>
@@ -431,7 +480,7 @@ export function ProductHistory({
             ))}
           </Table>
         ) : (
-          <Empty text="No stock movements yet." />
+          <Empty text={tr('inv.noMovements')} />
         )
       ) : null}
     </section>

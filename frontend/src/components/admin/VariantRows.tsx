@@ -6,6 +6,8 @@ import { variantLabel } from '@/lib/variants'
 import { cn } from '@/lib/cn'
 import type { ProductVariant } from '@/types'
 import { FieldInput } from './SpecsEditor'
+import { useAdminT } from '@/store/adminLangStore'
+import { at, currentAdminLang } from '@/i18n/admin'
 
 /** One extra version of a product: its option values, price, opening stock and (optional) SKU. */
 export interface VersionRow {
@@ -38,11 +40,11 @@ export function validateVersionRows(rows: VersionRow[], attributes: string[], ma
       const n = Number(v)
       return !Number.isFinite(n) || (f.min !== undefined && n < f.min) || (f.max !== undefined && n > f.max)
     })
-    if (missing.length) errors[r.id] = `Fill ${missing.map((k) => SPEC_FIELDS[k].label.en).join(', ')}`
-    else if (bad) errors[r.id] = `${SPEC_FIELDS[bad].label.en}: invalid number`
-    else if (r.price.trim() === '' || !Number.isFinite(price) || price < 0) errors[r.id] = 'Enter a valid price'
-    else if (!Number.isInteger(stock) || stock < 0) errors[r.id] = 'Stock must be a whole number (0 or more)'
-    else if (seen.has(combo(r.values))) errors[r.id] = 'Same options as another version'
+    if (missing.length) errors[r.id] = at('pe.vr.fill', { fields: missing.map((k) => SPEC_FIELDS[k].label[currentAdminLang()]).join(', ') })
+    else if (bad) errors[r.id] = at('pe.vr.badNumber', { field: SPEC_FIELDS[bad].label[currentAdminLang()] })
+    else if (r.price.trim() === '' || !Number.isFinite(price) || price < 0) errors[r.id] = at('pe.vr.badPrice')
+    else if (!Number.isInteger(stock) || stock < 0) errors[r.id] = at('pe.err.stock')
+    else if (seen.has(combo(r.values))) errors[r.id] = at('pe.vr.duplicate')
     seen.add(combo(r.values))
   }
   return errors
@@ -113,6 +115,7 @@ export function VariantRows({
   pricePlaceholder?: string
   firstNumber?: number
 }) {
+  const tr = useAdminT()
   const update = (id: string, patch: Partial<VersionRow>) => onChange(rows.map((r) => (r.id === id ? { ...r, ...patch } : r)))
   return (
     <div className="space-y-2">
@@ -125,12 +128,12 @@ export function VariantRows({
           )}
         >
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold">Version {i + firstNumber}</p>
+            <p className="text-xs font-semibold">{tr('pe.vr.version', { n: i + firstNumber })}</p>
             <button
               type="button"
               onClick={() => onChange(rows.filter((x) => x.id !== r.id))}
               className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--fg-muted)] hover:text-[var(--danger)]"
-              aria-label={`Remove version ${i + firstNumber}`}
+              aria-label={tr('pe.vr.removeVersion', { n: i + firstNumber })}
             >
               <SiteIcon name="trash" size={14} />
             </button>
@@ -139,7 +142,7 @@ export function VariantRows({
             {attributes.map((k) => (
               <div key={k} className="min-w-0 space-y-1">
                 <label htmlFor={`${r.id}-${k}`} className="text-xs font-medium">
-                  {SPEC_FIELDS[k].label.en}
+                  {SPEC_FIELDS[k].label[currentAdminLang()]}
                 </label>
                 <FieldInput
                   field={SPEC_FIELDS[k]}
@@ -150,7 +153,7 @@ export function VariantRows({
               </div>
             ))}
             <label className="min-w-0 space-y-1 text-xs font-medium">
-              <span>Price (DH)</span>
+              <span>{tr('pe.vr.price')}</span>
               <input
                 type="number"
                 min={0}
@@ -163,7 +166,7 @@ export function VariantRows({
               />
             </label>
             <label className="min-w-0 space-y-1 text-xs font-medium">
-              <span>Opening stock</span>
+              <span>{tr('pe.openingStock')}</span>
               <input
                 type="number"
                 min={0}
@@ -175,7 +178,7 @@ export function VariantRows({
               />
             </label>
             <label className="min-w-0 space-y-1 text-xs font-medium">
-              <span>SKU (optional)</span>
+              <span>{tr('pe.vr.skuOptional')}</span>
               <input
                 value={r.sku}
                 maxLength={60}

@@ -93,6 +93,12 @@ export const en = {
   'del.noStock': 'Nothing was taken from stock for this order: there is nothing to put back.',
   'del.returned': '{count} already returned',
   'common.leaveUnsaved': 'You have unsaved changes. Leave this page without saving?',
+  'common.ago.never': 'Never',
+  'common.ago.now': 'Just now',
+  'common.ago.min': '{n} min ago',
+  'common.ago.hours': '{n} h ago',
+  'common.ago.day': '1 day ago',
+  'common.ago.days': '{n} days ago',
 } as const
 
 type Texts = Partial<Record<keyof typeof en, string>>
@@ -179,6 +185,12 @@ export const fr: Texts = {
   'del.noStock': 'Rien n’a été pris du stock pour cette commande : rien à remettre.',
   'del.returned': '{count} déjà retourné(s)',
   'common.leaveUnsaved': 'Vous avez des modifications non enregistrées. Quitter la page sans enregistrer ?',
+  'common.ago.never': 'Jamais',
+  'common.ago.now': 'À l’instant',
+  'common.ago.min': 'il y a {n} min',
+  'common.ago.hours': 'il y a {n} h',
+  'common.ago.day': 'il y a 1 jour',
+  'common.ago.days': 'il y a {n} jours',
 }
 
 export const ar: Texts = {
@@ -263,4 +275,10 @@ export const ar: Texts = {
   'del.noStock': 'ما تاخد والو من المخزون لهاد الطلب: ما كاين ما يرجع.',
   'del.returned': '{count} ديجا رجعو',
   'common.leaveUnsaved': 'عندك تبديلات ما تسجلاتش. واش تخرج بلا ما تسجل؟',
+  'common.ago.never': 'عمرو',
+  'common.ago.now': 'دابا',
+  'common.ago.min': 'هادي {n} دقيقة',
+  'common.ago.hours': 'هادي {n} ساعة',
+  'common.ago.day': 'هادي نهار',
+  'common.ago.days': 'هادي {n} أيام',
 }

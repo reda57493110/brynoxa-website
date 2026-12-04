@@ -9,6 +9,8 @@ import { SiteIcon } from '@/components/ui/SiteIcon'
 import { cn } from '@/lib/cn'
 import { toast } from '@/store/toastStore'
 import type { ApiResponse } from '@/types'
+import { useAdminT } from '@/store/adminLangStore'
+import { at, type AdminKey } from '@/i18n/admin'
 
 type Group = 'catalog' | 'inventory' | 'orders' | 'customers' | 'money' | 'marketing' | 'messages' | 'history'
 type Preview = { word: string; groups: Record<Group, Record<string, number>> }
@@ -17,68 +19,20 @@ type Preview = { word: string; groups: Record<Group, Record<string, number>> }
 export const BACKUP_URL = 'https://github.com/reda57493110/brynoxa-website/actions/workflows/backup.yml'
 
 const GROUPS: { id: Group; title: string; what: string; needs?: Group }[] = [
-  { id: 'catalog', title: 'Products', what: 'All products, their photos, wishlists, old reviews; home page and shop picks go back to suggestions' },
-  { id: 'inventory', title: 'Stock', what: 'Stock movements, units, supplier receipts, returns, repairs', needs: 'catalog' },
-  { id: 'orders', title: 'Orders', what: 'All orders, deposits, customer notifications, sent emails; coupons stay (their use goes back to 0)' },
-  { id: 'customers', title: 'Customers', what: 'Customer and guest accounts (never staff), blocked numbers, push subscriptions', needs: undefined },
-  { id: 'money', title: 'Expenses & ads', what: 'Expenses (Profit) and ad campaigns with their spending' },
-  { id: 'marketing', title: 'Marketing', what: 'Push campaigns, social media figures, newsletter subscribers and the newsletters sent' },
-  { id: 'messages', title: 'Messages', what: 'Contact form messages (Inbox)' },
-  { id: 'history', title: 'Team history', what: 'Everything staff did so far (a line saying you emptied the data is kept)' },
+  { id: 'catalog', get title() { return at('ppl.rd.g.catalog') }, get what() { return at('ppl.rd.w.catalog') } },
+  { id: 'inventory', get title() { return at('ppl.rd.g.inventory') }, get what() { return at('ppl.rd.w.inventory') }, needs: 'catalog' },
+  { id: 'orders', get title() { return at('ppl.rd.g.orders') }, get what() { return at('ppl.rd.w.orders') } },
+  { id: 'customers', get title() { return at('ppl.rd.g.customers') }, get what() { return at('ppl.rd.w.customers') }, needs: undefined },
+  { id: 'money', get title() { return at('ppl.rd.g.money') }, get what() { return at('ppl.rd.w.money') } },
+  { id: 'marketing', get title() { return at('ppl.rd.g.marketing') }, get what() { return at('ppl.rd.w.marketing') } },
+  { id: 'messages', get title() { return at('ppl.rd.g.messages') }, get what() { return at('ppl.rd.w.messages') } },
+  { id: 'history', get title() { return at('ppl.rd.g.history') }, get what() { return at('ppl.rd.w.history') } },
 ]
 
-/** One of each ("1 return", not "1 returns") */
-const ONE: Record<string, string> = {
-  products: 'product',
-  wishlists: 'wishlist',
-  reviews: 'review',
-  movements: 'stock movement',
-  units: 'unit',
-  receipts: 'receipt',
-  returns: 'return',
-  repairs: 'repair',
-  orders: 'order',
-  deposits: 'deposit',
-  notifications: 'notification',
-  emails: 'email',
-  customers: 'account',
-  blocked: 'blocked number',
-  pushSubscriptions: 'push subscription',
-  expenses: 'expense',
-  campaigns: 'ad campaign',
-  pushCampaigns: 'push campaign',
-  social: 'social figure',
-  newsletter: 'subscriber',
-  newsletters: 'newsletter sent',
-  messages: 'message',
-  history: 'history line',
-}
-
-const LABEL: Record<string, string> = {
-  products: 'products',
-  wishlists: 'wishlists',
-  reviews: 'reviews',
-  movements: 'stock movements',
-  units: 'units',
-  receipts: 'receipts',
-  returns: 'returns',
-  repairs: 'repairs',
-  orders: 'orders',
-  deposits: 'deposits',
-  notifications: 'notifications',
-  emails: 'emails',
-  customers: 'accounts',
-  blocked: 'blocked numbers',
-  pushSubscriptions: 'push subscriptions',
-  expenses: 'expenses',
-  campaigns: 'ad campaigns',
-  pushCampaigns: 'push campaigns',
-  social: 'social figures',
-  newsletter: 'subscribers',
-  newsletters: 'newsletters sent',
-  messages: 'messages',
-  history: 'history lines',
-}
+/** Names of the counted things the server sends ("1 return", not "1 returns"): ppl.rd.one.* / ppl.rd.many.* */
+const COUNTED = new Set(['products', 'wishlists', 'reviews', 'movements', 'units', 'receipts', 'returns', 'repairs', 'orders', 'deposits', 'notifications', 'emails', 'customers', 'blocked', 'pushSubscriptions', 'expenses', 'campaigns', 'pushCampaigns', 'social', 'newsletter', 'newsletters', 'messages', 'history'])
+const countText = (k: string, n: number) =>
+  COUNTED.has(k) ? at(`ppl.rd.${n === 1 ? 'one' : 'many'}.${k}` as AdminKey, { count: n }) : `${n} ${k}`
 
 /** Groups that go with another one: stock with products, orders with customers */
 const forced = (chosen: Set<Group>) => {
@@ -95,6 +49,7 @@ const forced = (chosen: Set<Group>) => {
  * word EMPTY. Server: services/resetData.service.ts.
  */
 export function ResetDataPanel() {
+  const tr = useAdminT()
   const qc = useQueryClient()
   const [chosen, setChosen] = useState<Set<Group>>(new Set(['catalog', 'orders', 'customers', 'money', 'marketing', 'messages']))
   const [backedUp, setBackedUp] = useState(false)
@@ -113,7 +68,7 @@ export function ResetDataPanel() {
       (await api.post<ApiResponse<{ groups: Group[]; removed: Record<string, number> }>>('/admin/reset-data', { groups: [...groups], password, confirm: word.trim() })).data.data,
     onSuccess: (r) => {
       const n = Object.values(r.removed).reduce((a, x) => a + x, 0)
-      toast.success(`Done: ${n} items removed`)
+      toast.success(tr('ppl.rd.done', { count: n }))
       setPassword('')
       setWord('')
       setBackedUp(false)
@@ -124,8 +79,8 @@ export function ResetDataPanel() {
 
   return (
     <Panel
-      title="Empty the test data"
-      description="Before the shop opens: remove the test products, orders and customers. Settings, design, staff accounts, categories, brands and coupons stay."
+      title={tr('ppl.rd.title')}
+      description={tr('ppl.rd.desc')}
     >
       {preview.isLoading ? (
         <div className="flex justify-center py-4">
@@ -164,16 +119,16 @@ export function ResetDataPanel() {
                     <span className="min-w-0">
                       <span className="flex flex-wrap items-baseline gap-x-2">
                         <span className="text-sm font-semibold">{g.title}</span>
-                        <span className="text-xs tabular-nums text-[var(--fg-muted)]">{total(g.id) === 1 ? '1 item' : `${total(g.id)} items`}</span>
+                        <span className="text-xs tabular-nums text-[var(--fg-muted)]">{total(g.id) === 1 ? tr('ppl.rd.item') : tr('ppl.rd.items', { count: total(g.id) })}</span>
                       </span>
                       <span className="mt-0.5 block text-xs text-[var(--fg-muted)]">{g.what}</span>
                       <span className="mt-1 block text-[11px] text-[var(--fg-muted)]">
                         {Object.entries(counts)
                           .filter(([, n]) => n > 0)
-                          .map(([k, n]) => `${n} ${n === 1 ? ONE[k] ?? k : LABEL[k] ?? k}`)
-                          .join(' · ') || 'Nothing in it'}
+                          .map(([k, n]) => countText(k, n))
+                          .join(' · ') || tr('ppl.rd.empty')}
                       </span>
-                      {locked ? <span className="mt-1 block text-[11px] font-medium text-[var(--danger)]">Goes with {g.id === 'inventory' ? 'Products' : 'Customers'}</span> : null}
+                      {locked ? <span className="mt-1 block text-[11px] font-medium text-[var(--danger)]">{tr('ppl.rd.goesWith', { group: g.id === 'inventory' ? tr('ppl.rd.g.catalog') : tr('ppl.rd.g.customers') })}</span> : null}
                     </span>
                   </label>
                 </li>
@@ -183,24 +138,24 @@ export function ResetDataPanel() {
 
           {/* 1 · Backup first */}
           <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-muted)]/40 p-3">
-            <p className="text-sm font-semibold">1 · Make a backup first</p>
+            <p className="text-sm font-semibold">{tr('ppl.rd.backupTitle')}</p>
             <p className="mt-0.5 text-xs text-[var(--fg-muted)]">
-              GitHub → Actions → Database backup → <strong>Run workflow</strong>, and wait for the green ✅. If something goes wrong, that backup puts everything back.
+              GitHub → Actions → Database backup → <strong>Run workflow</strong>{tr('ppl.rd.backupHelp')}
             </p>
             <a href={BACKUP_URL} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-[var(--brand-text)] hover:underline">
-              Open the backup page <SiteIcon name="external" size={11} />
+              {tr('ppl.rd.openBackup')} <SiteIcon name="external" size={11} />
             </a>
             <label className="mt-2 flex cursor-pointer items-center gap-2 text-sm">
               <input type="checkbox" checked={backedUp} onChange={(e) => setBackedUp(e.target.checked)} className="size-4 accent-[var(--brand)]" />
-              I made a backup and it is green
+              {tr('ppl.rd.backedUp')}
             </label>
           </div>
 
           {/* 2 · Password and the word */}
           <div className="grid gap-3 sm:grid-cols-2">
-            <Input label="2 · Your password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <Input label={tr('ppl.rd.password')} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
             <Input
-              label={`3 · Type ${preview.data?.word ?? 'EMPTY'} to confirm`}
+              label={tr('ppl.rd.typeWord', { word: preview.data?.word ?? 'EMPTY' })}
               value={word}
               onChange={(e) => setWord(e.target.value)}
               autoComplete="off"
@@ -211,9 +166,9 @@ export function ResetDataPanel() {
           <div className="flex flex-wrap items-center gap-3">
             <Button variant="danger" disabled={!ready} loading={run.isPending} onClick={() => run.mutate()}>
               <SiteIcon name="trash" size={15} />
-              Empty {groups.size} group{groups.size === 1 ? '' : 's'}
+              {groups.size === 1 ? tr('ppl.rd.emptyOne') : tr('ppl.rd.emptyMany', { count: groups.size })}
             </Button>
-            <span className="text-xs text-[var(--fg-muted)]">This cannot be undone here — only by restoring the backup.</span>
+            <span className="text-xs text-[var(--fg-muted)]">{tr('ppl.rd.noUndo')}</span>
           </div>
         </div>
       )}

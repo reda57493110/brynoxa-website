@@ -7,22 +7,25 @@ import { Pagination } from '@/components/ui/Pagination'
 import { QueryErrorState } from '@/components/ui/QueryErrorState'
 import { Spinner } from '@/components/ui/Spinner'
 import { formatCurrency, formatDate } from '@/lib/format'
+import { useAdminT } from '@/store/adminLangStore'
 import type { ReceiptLine } from '@/types'
 import { byName, invCard } from './MovementLabels'
 
 export function ReceiveResultText({ line }: { line: ReceiptLine }) {
+  const tr = useAdminT()
   const r = line.result
   const parts = [
-    r.available ? `${r.available} sellable` : '',
-    r.defective ? `${r.defective} defective` : '',
-    r.underRepair ? `${r.underRepair} to repair` : '',
-    r.awaitingInspection ? `${r.awaitingInspection} to inspect` : '',
+    r.available ? tr('ops.res.sellable', { count: r.available }) : '',
+    r.defective ? tr('ops.res.defective', { count: r.defective }) : '',
+    r.underRepair ? tr('ops.res.repair', { count: r.underRepair }) : '',
+    r.awaitingInspection ? tr('ops.res.inspect', { count: r.awaitingInspection }) : '',
   ].filter(Boolean)
   return <span className="text-xs text-[var(--fg-muted)]">{parts.join(' · ') || '—'}</span>
 }
 
 /** Recent supplier deliveries with a supplier filter. */
 export function ReceiveHistory() {
+  const tr = useAdminT()
   const [page, setPage] = useState(1)
   const [text, setText] = useState('')
   const [supplier, setSupplier] = useState('')
@@ -49,9 +52,9 @@ export function ReceiveHistory() {
   return (
     <section className={`${invCard} space-y-3 p-3 sm:p-5`}>
       <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <h2 className="font-semibold">Recent deliveries</h2>
+        <h2 className="font-semibold">{tr('ops.hist.title')}</h2>
         <div className="sm:w-64">
-          <Input type="search" aria-label="Filter by supplier" placeholder="Filter by supplier" value={text} onChange={(e) => setText(e.target.value)} />
+          <Input type="search" aria-label={tr('ops.hist.filter')} placeholder={tr('ops.hist.filter')} value={text} onChange={(e) => setText(e.target.value)} />
         </div>
       </div>
 
@@ -62,7 +65,7 @@ export function ReceiveHistory() {
       ) : receipts.isError ? (
         <QueryErrorState onRetry={() => receipts.refetch()} />
       ) : !items.length ? (
-        <p className="py-6 text-center text-sm text-[var(--fg-muted)]">No deliveries yet.</p>
+        <p className="py-6 text-center text-sm text-[var(--fg-muted)]">{tr('ops.hist.empty')}</p>
       ) : (
         <ul className="space-y-2">
           {items.map((r) => {
@@ -89,7 +92,7 @@ export function ReceiveHistory() {
                     </li>
                   ))}
                 </ul>
-                {r.location ? <p className="mt-1 text-xs text-[var(--fg-muted)]">Location: {r.location}</p> : null}
+                {r.location ? <p className="mt-1 text-xs text-[var(--fg-muted)]">{tr('ops.hist.location', { location: r.location })}</p> : null}
               </li>
             )
           })}

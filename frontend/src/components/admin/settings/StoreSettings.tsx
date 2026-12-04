@@ -18,6 +18,8 @@ import { DEFAULT_LOGO, DEFAULT_STORE_NAME } from '@/lib/brand'
 import { loadLocale, translate } from '@/i18n'
 import { SaveBar, SettingsCard } from './SettingsUi'
 import { useReportDirty } from './dirty'
+import { at } from '@/i18n/admin'
+import { useAdminT } from '@/store/adminLangStore'
 
 const EMAIL_RX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -35,10 +37,10 @@ function useSaveSettings(message: string) {
 }
 
 type Taglines = { en: string; fr: string; ar: string }
-const TAGLINE_LANGS: { id: keyof Taglines; label: string }[] = [
-  { id: 'en', label: 'Slogan — English' },
-  { id: 'fr', label: 'Slogan — Français' },
-  { id: 'ar', label: 'Slogan — العربية' },
+const TAGLINE_LANGS: { id: keyof Taglines; name: string }[] = [
+  { id: 'en', name: 'English' },
+  { id: 'fr', name: 'Français' },
+  { id: 'ar', name: 'العربية' },
 ]
 
 /**
@@ -47,6 +49,7 @@ const TAGLINE_LANGS: { id: keyof Taglines; label: string }[] = [
  * emails) as soon as they are saved.
  */
 export function GeneralSettings({ settings }: { settings?: StoreSettings }) {
+  const tr = useAdminT()
   const saved = settings?.storeName || DEFAULT_STORE_NAME
   const savedEmail = settings?.supportEmail || ''
   const savedLogo = settings?.branding?.logo || ''
@@ -68,7 +71,7 @@ export function GeneralSettings({ settings }: { settings?: StoreSettings }) {
   useEffect(() => setLogo(savedLogo), [savedLogo])
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => setTagline(JSON.parse(savedTagKey) as Taglines), [savedTagKey])
-  const save = useSaveSettings('Store settings saved — the whole shop shows them now')
+  const save = useSaveSettings(tr('set.gen.saved'))
 
   const tagTrim: Taglines = { en: tagline.en.trim(), fr: tagline.fr.trim(), ar: tagline.ar.trim() }
   const dirty =
@@ -77,9 +80,9 @@ export function GeneralSettings({ settings }: { settings?: StoreSettings }) {
     logo !== savedLogo ||
     JSON.stringify(tagTrim) !== savedTagKey
   const error = !storeName.trim()
-    ? 'Store name is required'
+    ? tr('set.gen.nameRequired')
     : supportEmail.trim() && !EMAIL_RX.test(supportEmail.trim())
-      ? 'Support email is not a valid email address'
+      ? tr('set.gen.emailInvalid')
       : undefined
   useReportDirty('general', dirty)
 
@@ -100,8 +103,8 @@ export function GeneralSettings({ settings }: { settings?: StoreSettings }) {
 
   return (
     <SettingsCard
-      title="Store identity"
-      description="Your shop's name, logo and slogan, shown all over the shop: header, menu, footer, page titles, legal pages, delivery slips and emails. Also the inbox where customers' email replies arrive."
+      title={tr('set.gen.title')}
+      description={tr('set.gen.desc')}
       footer={
         <SaveBar
           dirty={dirty}
@@ -126,7 +129,7 @@ export function GeneralSettings({ settings }: { settings?: StoreSettings }) {
     >
       {/* What customers see at the top of every page */}
       <div className="mb-5 overflow-hidden rounded-xl border border-[var(--border)] bg-[#080B0E]">
-        <p className="border-b border-white/10 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-white/50">Preview</p>
+        <p className="border-b border-white/10 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-white/50">{tr('set.gen.preview')}</p>
         <div className="flex items-center gap-3 px-4 py-3">
           <span className="inline-flex h-10 w-10 shrink-0 overflow-hidden rounded-[0.7rem] bg-[#080B0E] ring-1 ring-[rgb(0_194_255_/_0.28)]">
             <img src={shownLogo} alt="" className="h-full w-full object-cover" />
@@ -143,17 +146,17 @@ export function GeneralSettings({ settings }: { settings?: StoreSettings }) {
 
       <div className="grid gap-5 lg:grid-cols-[10rem_minmax(0,1fr)]">
         <div>
-          <p className="mb-1.5 text-sm font-medium">Logo</p>
+          <p className="mb-1.5 text-sm font-medium">{tr('set.gen.logo')}</p>
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
             disabled={uploading}
             className="group relative flex h-32 w-32 items-center justify-center overflow-hidden rounded-2xl border border-[var(--border)] bg-[#080B0E]"
-            aria-label="Change the logo"
+            aria-label={tr('set.gen.changeLogo')}
           >
             <img src={shownLogo} alt="" className="h-full w-full object-cover" />
             <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-xs font-medium text-white opacity-0 transition group-hover:opacity-100">
-              {uploading ? <Spinner /> : 'Change'}
+              {uploading ? <Spinner /> : tr('set.gen.change')}
             </span>
           </button>
           <input
@@ -167,21 +170,21 @@ export function GeneralSettings({ settings }: { settings?: StoreSettings }) {
               if (file) void pickLogo(file)
             }}
           />
-          <p className="mt-1.5 text-[11px] text-[var(--fg-muted)]">Square picture, at least 256 × 256 px.</p>
+          <p className="mt-1.5 text-[11px] text-[var(--fg-muted)]">{tr('set.gen.logoHint')}</p>
           {logo ? (
             <button type="button" onClick={() => setLogo('')} className="mt-1 text-[11px] text-[var(--fg-muted)] underline-offset-2 hover:text-[var(--danger)] hover:underline">
-              Use the built-in logo
+              {tr('set.gen.builtInLogo')}
             </button>
           ) : null}
         </div>
 
         <div className="min-w-0 space-y-4">
-          <Input label="Store name" value={storeName} maxLength={60} onChange={(e) => setStoreName(e.target.value)} />
+          <Input label={tr('set.gen.storeName')} value={storeName} maxLength={60} onChange={(e) => setStoreName(e.target.value)} />
           <div className="grid gap-3">
             {TAGLINE_LANGS.map((l) => (
               <Input
                 key={l.id}
-                label={l.label}
+                label={tr('set.gen.slogan', { lang: l.name })}
                 dir={l.id === 'ar' ? 'rtl' : 'ltr'}
                 value={tagline[l.id]}
                 maxLength={120}
@@ -189,10 +192,10 @@ export function GeneralSettings({ settings }: { settings?: StoreSettings }) {
                 onChange={(e) => setTagline((t) => ({ ...t, [l.id]: e.target.value }))}
               />
             ))}
-            <p className="-mt-1 text-[11px] text-[var(--fg-muted)]">Shown under the logo in the footer. Empty = the built-in slogan (shown in grey).</p>
+            <p className="-mt-1 text-[11px] text-[var(--fg-muted)]">{tr('set.gen.sloganHint')}</p>
           </div>
           <Input
-            label="Support email"
+            label={tr('set.gen.supportEmail')}
             type="email"
             dir="ltr"
             value={supportEmail}
@@ -200,9 +203,9 @@ export function GeneralSettings({ settings }: { settings?: StoreSettings }) {
             placeholder="brynoxa.shop@gmail.com"
             onChange={(e) => setSupportEmail(e.target.value)}
           />
-          <p className="-mt-2 text-[11px] text-[var(--fg-muted)]">Shown to customers, and when a customer replies to an email you sent from Admin → Emails, the reply comes here.</p>
+          <p className="-mt-2 text-[11px] text-[var(--fg-muted)]">{tr('set.gen.supportHint')}</p>
           <p className="rounded-lg bg-[var(--bg-muted)] px-3 py-2 text-[11px] text-[var(--fg-muted)]">
-            The picture shown when your link is shared on WhatsApp / Facebook is part of the website itself: it changes with the next deployment, not from here.
+            {tr('set.gen.shareHint')}
           </p>
         </div>
       </div>
@@ -210,20 +213,21 @@ export function GeneralSettings({ settings }: { settings?: StoreSettings }) {
   )
 }
 
-const METHOD_TYPES: { value: DepositMethodType; label: string; placeholder: string }[] = [
-  { value: 'bank', label: 'Bank transfer', placeholder: 'RIB (24 digits)' },
-  { value: 'cashplus', label: 'Cash Plus', placeholder: 'Phone number or name to send to' },
-  { value: 'wafacash', label: 'Wafacash', placeholder: 'Phone number or name to send to' },
-  { value: 'barid', label: 'Barid Cash', placeholder: 'Phone number or name to send to' },
-  { value: 'atm', label: 'ATM — cardless withdrawal', placeholder: 'Phone number the money is sent to' },
-  { value: 'other', label: 'Other', placeholder: 'Account, phone or number' },
+/** `label` / `placeholder` follow the admin language; `defaultName` (saved as the option's name, shown to customers) stays as before */
+const METHOD_TYPES: { value: DepositMethodType; readonly label: string; readonly placeholder: string; defaultName: string }[] = [
+  { value: 'bank', get label() { return at('set.pay.typeBank') }, get placeholder() { return at('set.pay.phRib') }, defaultName: 'Bank transfer' },
+  { value: 'cashplus', label: 'Cash Plus', get placeholder() { return at('set.pay.phSend') }, defaultName: 'Cash Plus' },
+  { value: 'wafacash', label: 'Wafacash', get placeholder() { return at('set.pay.phSend') }, defaultName: 'Wafacash' },
+  { value: 'barid', label: 'Barid Cash', get placeholder() { return at('set.pay.phSend') }, defaultName: 'Barid Cash' },
+  { value: 'atm', get label() { return at('set.pay.typeAtm') }, get placeholder() { return at('set.pay.phAtm') }, defaultName: 'ATM — cardless withdrawal' },
+  { value: 'other', get label() { return at('set.pay.typeOther') }, get placeholder() { return at('set.pay.phOther') }, defaultName: 'Other' },
 ]
 const OTHER_TYPE = METHOD_TYPES[METHOD_TYPES.length - 1]
 const MAX_METHODS = 8
 const newMethod = (type: DepositMethodType = 'bank'): DepositMethod => ({
   id: Math.random().toString(36).slice(2, 10),
   type,
-  name: type === 'bank' ? '' : METHOD_TYPES.find((m) => m.value === type)!.label,
+  name: type === 'bank' ? '' : METHOD_TYPES.find((m) => m.value === type)!.defaultName,
   holder: '',
   account: '',
   note: '',
@@ -233,13 +237,14 @@ const newMethod = (type: DepositMethodType = 'bank'): DepositMethod => ({
 
 /** ATM cardless withdrawal: the codes the customer must send (your labels, up to 4). */
 function AtmCodesEditor({ method, onChange }: { method: DepositMethod; onChange: (labels: string[]) => void }) {
+  const tr = useAdminT()
   const labels = method.codeLabels?.length ? method.codeLabels : DEFAULT_ATM_CODES
   const set = (i: number, value: string) => onChange(labels.map((l, j) => (j === i ? value : l)))
   return (
     <div className="space-y-2 rounded-xl border border-[var(--border)] p-3 sm:col-span-2">
-      <p className="text-sm font-medium">Codes the customer sends</p>
+      <p className="text-sm font-medium">{tr('set.pay.codesTitle')}</p>
       <p className="text-[11px] text-[var(--fg-muted)]">
-        Name them as your bank / ATM shows them (e.g. red code, green code, 4-digit PIN). The customer must fill each one.
+        {tr('set.pay.codesHint')}
       </p>
       <div className="space-y-1.5">
         {labels.map((label, i) => (
@@ -249,14 +254,14 @@ function AtmCodesEditor({ method, onChange }: { method: DepositMethod; onChange:
               value={label}
               maxLength={40}
               onChange={(e) => set(i, e.target.value)}
-              aria-label={`Code ${i + 1} name`}
+              aria-label={tr('set.pay.codeName', { n: i + 1 })}
               className="h-9 min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-3 text-sm outline-none ring-brand"
             />
             <Button
               size="sm"
               variant="ghost"
               className="h-8 w-8 !px-0 text-[var(--danger)]"
-              aria-label="Remove code"
+              aria-label={tr('set.pay.removeCode')}
               disabled={labels.length <= 1}
               onClick={() => onChange(labels.filter((_, j) => j !== i))}
             >
@@ -267,7 +272,7 @@ function AtmCodesEditor({ method, onChange }: { method: DepositMethod; onChange:
       </div>
       {labels.length < 4 ? (
         <Button size="sm" variant="outline" onClick={() => onChange([...labels, 'Code'])}>
-          <SiteIcon name="plus" size={13} /> Add a code
+          <SiteIcon name="plus" size={13} /> {tr('set.pay.addCode')}
         </Button>
       ) : null}
     </div>
@@ -276,6 +281,7 @@ function AtmCodesEditor({ method, onChange }: { method: DepositMethod; onChange:
 
 /** The customer's step-by-step for one payment option: default or written by staff, with a live example. */
 function StepsEditor({ method, onChange }: { method: DepositMethod; onChange: (steps: string) => void }) {
+  const tr = useAdminT()
   const custom = Boolean(method.steps?.trim())
   const [open, setOpen] = useState(custom)
   // The worked example is long: shown on demand
@@ -286,11 +292,11 @@ function StepsEditor({ method, onChange }: { method: DepositMethod; onChange: (s
   return (
     <div className="space-y-2 sm:col-span-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-medium">Steps for the customer</p>
+        <p className="text-sm font-medium">{tr('set.pay.steps')}</p>
         <div className="flex gap-3 text-xs">
           {custom ? (
             <button type="button" className="font-medium text-[var(--fg-muted)] hover:underline" onClick={() => onChange('')}>
-              Use default steps
+              {tr('set.pay.defaultSteps')}
             </button>
           ) : null}
           <button
@@ -301,14 +307,14 @@ function StepsEditor({ method, onChange }: { method: DepositMethod; onChange: (s
               setOpen((v) => !v)
             }}
           >
-            {open ? 'Hide editor' : 'Edit steps'}
+            {open ? tr('set.pay.hideEditor') : tr('set.pay.editSteps')}
           </button>
         </div>
       </div>
       {open ? (
         <>
           <Textarea
-            aria-label="Steps for the customer"
+            aria-label={tr('set.pay.steps')}
             rows={4}
             maxLength={1500}
             value={method.steps || ''}
@@ -316,7 +322,7 @@ function StepsEditor({ method, onChange }: { method: DepositMethod; onChange: (s
             onChange={(e) => onChange(e.target.value)}
           />
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] text-[var(--fg-muted)]">One step per line. Insert:</span>
+            <span className="text-[11px] text-[var(--fg-muted)]">{tr('set.pay.oneStep')}</span>
             {STEP_PLACEHOLDERS.map((p) => (
               <button
                 key={p}
@@ -336,13 +342,13 @@ function StepsEditor({ method, onChange }: { method: DepositMethod; onChange: (s
         aria-expanded={showExample}
         className="inline-flex items-center gap-1 text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]"
       >
-        {showExample ? 'Hide example' : 'See example'}
+        {showExample ? tr('set.pay.hideExample') : tr('set.pay.seeExample')}
         <SiteIcon name="chevron-down" size={12} className={showExample ? 'rotate-180 transition' : 'transition'} />
       </button>
       {showExample ? (
         <div className="rounded-xl bg-[var(--bg-muted)] px-3 py-2">
           <p className="mb-1 text-[11px] font-medium text-[var(--fg-muted)]">
-            Example — customer Ahmed, deposit 500 DH{custom ? '' : ' (default steps)'}
+            {tr(custom ? 'set.pay.example' : 'set.pay.exampleDefault')}
           </p>
           <ol className="list-decimal space-y-0.5 ps-4 text-xs">
             {example.map((s, i) => (
@@ -357,6 +363,7 @@ function StepsEditor({ method, onChange }: { method: DepositMethod; onChange: (s
 
 /** Deposit payment options (bank, Cash Plus, Wafacash…) and extra instructions, shown on the customer's order. */
 export function OrdersSettings() {
+  const tr = useAdminT()
   const qc = useQueryClient()
   const current = useDepositMethods()
   const savedText = current.data?.depositInstructions ?? ''
@@ -369,7 +376,7 @@ export function OrdersSettings() {
     mutationFn: (payload: { depositMethods: DepositMethod[]; depositInstructions: string }) => adminApi.depositMethods.save(payload),
     onSuccess: (res) => {
       qc.setQueryData(['admin-deposit-methods'], res.data.data)
-      toast.success('Payment options saved')
+      toast.success(tr('set.pay.saved'))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
@@ -389,14 +396,14 @@ export function OrdersSettings() {
 
   return (
     <SettingsCard
-      title="Your payment details"
+      title={tr('set.pay.title')}
       description={
         <>
-          Private: only customers you ask for a deposit see them, on their order page. Switch an option off to keep it without showing it.
+          {tr('set.pay.desc')}
           {current.data?.changedAt ? (
             <span className="mt-1 block font-medium text-[var(--fg)]">
-              Last changed {formatDateTime(current.data.changedAt)}
-              {current.data.changedBy ? ` by ${current.data.changedBy}` : ''}
+              {tr('set.pay.lastChanged', { date: formatDateTime(current.data.changedAt) })}
+              {current.data.changedBy ? ` ${tr('set.bp.by', { name: current.data.changedBy })}` : ''}
             </span>
           ) : null}
         </>
@@ -428,14 +435,14 @@ export function OrdersSettings() {
                 <select
                   value={m.type}
                   onChange={(e) => patch(m.id, { type: e.target.value as DepositMethodType })}
-                  aria-label="Payment type"
+                  aria-label={tr('set.pay.type')}
                   className="h-9 rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-2 text-sm"
                 >
                   {METHOD_TYPES.map((t) => (
                     <option key={t.value} value={t.value}>{t.label}</option>
                   ))}
                 </select>
-                <label className="flex cursor-pointer items-center gap-2 text-xs" title="Shown to customers asked for a deposit">
+                <label className="flex cursor-pointer items-center gap-2 text-xs" title={tr('set.pay.visibleHint')}>
                   <input
                     type="checkbox"
                     className="peer sr-only"
@@ -443,33 +450,33 @@ export function OrdersSettings() {
                     onChange={(e) => patch(m.id, { visible: e.target.checked })}
                   />
                   <span className="relative h-5 w-9 rounded-full bg-[var(--border)] transition peer-checked:bg-[var(--success)] after:absolute after:start-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-4 rtl:peer-checked:after:-translate-x-4" />
-                  <span className="text-[var(--fg-muted)]">{m.visible !== false ? 'Visible' : 'Hidden'}</span>
+                  <span className="text-[var(--fg-muted)]">{m.visible !== false ? tr('set.pay.visible') : tr('set.pay.hidden')}</span>
                 </label>
                 <div className="ms-auto flex items-center gap-1">
-                  <Button size="sm" variant="ghost" className="h-8 w-8 !px-0" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}>↑</Button>
-                  <Button size="sm" variant="ghost" className="h-8 w-8 !px-0" aria-label="Move down" disabled={i === methods.length - 1} onClick={() => move(i, 1)}>↓</Button>
-                  <Button size="sm" variant="ghost" className="h-8 w-8 !px-0 text-[var(--danger)]" aria-label="Remove" onClick={() => setMethods((list) => list.filter((x) => x.id !== m.id))}>
+                  <Button size="sm" variant="ghost" className="h-8 w-8 !px-0" aria-label={tr('set.pay.moveUp')} disabled={i === 0} onClick={() => move(i, -1)}>↑</Button>
+                  <Button size="sm" variant="ghost" className="h-8 w-8 !px-0" aria-label={tr('set.pay.moveDown')} disabled={i === methods.length - 1} onClick={() => move(i, 1)}>↓</Button>
+                  <Button size="sm" variant="ghost" className="h-8 w-8 !px-0 text-[var(--danger)]" aria-label={tr('set.pay.remove')} onClick={() => setMethods((list) => list.filter((x) => x.id !== m.id))}>
                     <SiteIcon name="trash" size={14} />
                   </Button>
                 </div>
               </div>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                <Input label={m.type === 'bank' ? 'Bank name' : 'Name shown'} value={m.name} maxLength={60} placeholder={m.type === 'bank' ? 'e.g. CIH Bank' : type.label} onChange={(e) => patch(m.id, { name: e.target.value })} />
-                <Input label="Receiver name" value={m.holder} maxLength={80} placeholder="Full name on the account" onChange={(e) => patch(m.id, { holder: e.target.value })} />
+                <Input label={m.type === 'bank' ? tr('set.pay.bankName') : tr('set.pay.nameShown')} value={m.name} maxLength={60} placeholder={m.type === 'bank' ? tr('set.pay.bankPh') : type.label} onChange={(e) => patch(m.id, { name: e.target.value })} />
+                <Input label={tr('set.pay.receiver')} value={m.holder} maxLength={80} placeholder={tr('set.pay.receiverPh')} onChange={(e) => patch(m.id, { holder: e.target.value })} />
                 <div className="sm:col-span-2">
-                  <Input label={m.type === 'bank' ? 'RIB' : 'Number'} value={m.account} maxLength={80} dir="ltr" placeholder={type.placeholder} onChange={(e) => patch(m.id, { account: e.target.value })} />
+                  <Input label={m.type === 'bank' ? 'RIB' : tr('set.pay.number')} value={m.account} maxLength={80} dir="ltr" placeholder={type.placeholder} onChange={(e) => patch(m.id, { account: e.target.value })} />
                 </div>
                 <div className="sm:col-span-2">
                   <Input
-                    label="Transfer fees (shown to the customer)"
+                    label={tr('set.pay.fees')}
                     value={m.fees ?? ''}
                     maxLength={160}
-                    placeholder={m.type === 'bank' ? 'e.g. No fees between accounts' : 'e.g. Fees ≈35–45 DH, paid by the sender'}
+                    placeholder={m.type === 'bank' ? tr('set.pay.feesBankPh') : tr('set.pay.feesPh')}
                     onChange={(e) => patch(m.id, { fees: e.target.value })}
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <Input label="Note (optional)" value={m.note} maxLength={300} placeholder="e.g. Open 9:00–19:00" onChange={(e) => patch(m.id, { note: e.target.value })} />
+                  <Input label={tr('set.pay.note')} value={m.note} maxLength={300} placeholder={tr('set.pay.notePh')} onChange={(e) => patch(m.id, { note: e.target.value })} />
                 </div>
                 {m.type === 'atm' ? <AtmCodesEditor method={m} onChange={(codeLabels) => patch(m.id, { codeLabels })} /> : null}
                 <StepsEditor method={m} onChange={(steps) => patch(m.id, { steps })} />
@@ -487,18 +494,18 @@ export function OrdersSettings() {
           </div>
         ) : null}
         {!methods.length ? (
-          <p className="text-xs text-[var(--fg-muted)]">No payment options yet: customers only see the text below.</p>
+          <p className="text-xs text-[var(--fg-muted)]">{tr('set.pay.none')}</p>
         ) : null}
       </div>
 
       <div className="mt-5">
         <Textarea
-          label="Extra instructions (optional)"
+          label={tr('set.pay.extra')}
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={3}
           maxLength={2000}
-          placeholder="e.g. Write your order number as the transfer reason."
+          placeholder={tr('set.pay.extraPh')}
         />
         <p className="text-end text-[11px] tabular-nums text-[var(--fg-muted)]">{text.length}/2000</p>
       </div>

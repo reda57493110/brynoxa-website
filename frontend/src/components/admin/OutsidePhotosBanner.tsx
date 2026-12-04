@@ -5,6 +5,7 @@ import { getErrorMessage } from '@/api/client'
 import { Button } from '@/components/ui/Button'
 import { SiteIcon } from '@/components/ui/SiteIcon'
 import { toast } from '@/store/toastStore'
+import { useAdminT } from '@/store/adminLangStore'
 
 /**
  * Admin → Products: photos pasted from other websites load slowly and vanish when that site
@@ -13,6 +14,7 @@ import { toast } from '@/store/toastStore'
  */
 export function OutsidePhotosBanner() {
   const qc = useQueryClient()
+  const tr = useAdminT()
   const [progress, setProgress] = useState<{ copied: number; failed: number } | null>(null)
   const count = useQuery({
     queryKey: ['admin-outside-photos'],
@@ -39,8 +41,8 @@ export function OutsidePhotosBanner() {
       qc.invalidateQueries({ queryKey: ['admin-outside-photos'] })
       qc.invalidateQueries({ queryKey: ['admin-products'] })
       qc.invalidateQueries({ queryKey: ['products'] })
-      if (failed) toast.info(`${copied} photo${copied === 1 ? '' : 's'} copied · ${failed} could not be downloaded (kept as links)`)
-      else toast.success(`${copied} photo${copied === 1 ? '' : 's'} copied into your storage`)
+      if (failed) toast.info(tr('pe.op.copiedSome', { count: copied, failed }))
+      else toast.success(tr(copied === 1 ? 'pe.op.copied.one' : 'pe.op.copied.many', { count: copied }))
     } catch (e) {
       toast.error(getErrorMessage(e))
     } finally {
@@ -56,12 +58,12 @@ export function OutsidePhotosBanner() {
       <SiteIcon name="alert" size={16} className="shrink-0 text-[var(--warning)]" />
       <p className="min-w-0 flex-1">
         <span className="font-medium">
-          {n} photo{n === 1 ? '' : 's'} on {count.data?.remaining ?? 0} product{count.data?.remaining === 1 ? '' : 's'} load from other websites.
+          {tr('pe.op.count', { photos: n, products: count.data?.remaining ?? 0 })}
         </span>{' '}
-        <span className="text-[var(--fg-muted)]">They are slower and disappear if that website changes. Copy them into your own storage.</span>
+        <span className="text-[var(--fg-muted)]">{tr('pe.op.why')}</span>
       </p>
       <Button size="sm" loading={Boolean(progress)} onClick={run}>
-        {progress ? `Copying… ${progress.copied}` : 'Copy into my storage'}
+        {progress ? tr('pe.op.copying', { count: progress.copied }) : tr('pe.op.copy')}
       </Button>
     </div>
   )

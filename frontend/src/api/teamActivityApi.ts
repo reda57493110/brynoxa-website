@@ -1,3 +1,5 @@
+import { at } from '@/i18n/admin'
+import { formatDate } from '@/lib/format'
 import api from './client'
 import type { ApiResponse } from '@/types'
 
@@ -85,14 +87,14 @@ export const teamActivityApi = {
 
 /** "5 min ago", "3 h ago", "2 days ago", or the date. */
 export function timeAgo(value: string | null | undefined) {
-  if (!value) return 'Never'
+  if (!value) return at('common.ago.never')
   const ms = Date.now() - new Date(value).getTime()
   const min = Math.round(ms / 60_000)
-  if (min < 1) return 'Just now'
-  if (min < 60) return `${min} min ago`
+  if (min < 1) return at('common.ago.now')
+  if (min < 60) return at('common.ago.min', { n: min })
   const h = Math.round(min / 60)
-  if (h < 24) return `${h} h ago`
+  if (h < 24) return at('common.ago.hours', { n: h })
   const d = Math.round(h / 24)
-  if (d < 30) return `${d} day${d === 1 ? '' : 's'} ago`
-  return new Date(value).toLocaleDateString('fr-MA')
+  if (d < 30) return at(d === 1 ? 'common.ago.day' : 'common.ago.days', { n: d })
+  return formatDate(value)
 }

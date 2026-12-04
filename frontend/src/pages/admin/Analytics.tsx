@@ -17,13 +17,15 @@ import { formatCurrency, formatCurrencyRounded } from '@/lib/format'
 import { optimizedImageUrl } from '@/lib/image'
 import { cn } from '@/lib/cn'
 import type { AnalyticsReport, SalesRange } from '@/types'
+import { at } from '@/i18n/admin'
+import { useAdminT } from '@/store/adminLangStore'
 
 const RANGES: { value: SalesRange; label: string }[] = [
-  { value: 7, label: '7d' },
-  { value: 30, label: '30d' },
-  { value: 90, label: '90d' },
-  { value: 180, label: '6m' },
-  { value: 365, label: '1y' },
+  { value: 7, get label() { return at('money.r7') } },
+  { value: 30, get label() { return at('money.r30') } },
+  { value: 90, get label() { return at('money.r90') } },
+  { value: 180, get label() { return at('money.r180') } },
+  { value: 365, get label() { return at('money.r365') } },
 ]
 
 const STATUS_COLOR: Record<string, string> = {
@@ -43,7 +45,11 @@ const STATUS_COLOR: Record<string, string> = {
 /** Always listed; the other statuses only when they have orders. */
 const CORE_STATUSES = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled']
 
-const CONDITION_LABEL: Record<string, string> = { new: 'New', refurbished: 'Refurbished', used: 'Used' }
+const CONDITION_LABEL: Record<string, string> = {
+  get new() { return at('money.an.cond.new') },
+  get refurbished() { return at('money.an.cond.refurbished') },
+  get used() { return at('money.an.cond.used') },
+}
 
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0)
 const titleCase = (s: string) => s.replace(/\b\p{L}/gu, (c) => c.toUpperCase())
@@ -51,7 +57,7 @@ const titleCase = (s: string) => s.replace(/\b\p{L}/gu, (c) => c.toUpperCase())
 /** Daily figures as a CSV file (opens in Excel / Google Sheets). */
 function downloadCsv(report: AnalyticsReport) {
   const rows = [
-    ['Date', 'Revenue (DH)', 'Delivered sales', 'Orders placed', 'Orders value (DH)'],
+    [at('money.an.csvDate'), at('money.an.csvRevenue'), at('money.an.delivered'), at('money.an.placed'), at('money.an.csvValue')],
     ...report.series.map((d) => [d.date, d.revenue, d.sales, d.orders, d.orderValue]),
   ]
   const csv = rows.map((r) => r.join(',')).join('\n')
@@ -81,6 +87,7 @@ function Loading() {
 }
 
 export function Analytics() {
+  const tr = useAdminT()
   const [range, setRange] = useState<SalesRange>(30)
   const [metric, setMetric] = useState<SalesMetric>('revenue')
 
@@ -105,11 +112,11 @@ export function Analytics() {
   return (
     <div className="min-w-0 space-y-4 sm:space-y-6">
       <AdminHeader
-        title="Analytics"
-        description={r ? `${dayLabel(r.from)} – ${dayLabel(r.to)} · Morocco time · vs the ${range} days before` : 'Sales, orders and customers'}
+        title={tr('money.an.title')}
+        description={r ? tr('money.an.descRange', { from: dayLabel(r.from), to: dayLabel(r.to), days: range }) : tr('money.an.desc')}
         actions={
           <>
-            <div role="radiogroup" aria-label="Period" className="inline-flex rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] p-0.5">
+            <div role="radiogroup" aria-label={tr('money.period')} className="inline-flex rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] p-0.5">
               {RANGES.map((o) => (
                 <button
                   key={o.value}
@@ -127,7 +134,7 @@ export function Analytics() {
               ))}
             </div>
             <Button type="button" size="sm" variant="outline" disabled={!r} onClick={() => r && downloadCsv(r)}>
-              Export CSV
+              {tr('money.an.export')}
             </Button>
           </>
         }
@@ -141,64 +148,64 @@ export function Analytics() {
         <div className={cn('space-y-3 sm:space-y-6', report.isFetching && 'opacity-60 transition-opacity')}>
           {/* Money */}
           <div className={kpiGridClass}>
-            <Kpi label="Revenue" value={formatCurrencyRounded(t.revenue)} hint={<Change now={t.revenue} before={p.revenue} days={range} money />} icon="banknote" />
+            <Kpi label={tr('money.an.revenue')} value={formatCurrencyRounded(t.revenue)} hint={<Change now={t.revenue} before={p.revenue} days={range} money />} icon="banknote" />
             <Kpi
-              label="Delivered sales"
+              label={tr('money.an.delivered')}
               value={t.completedOrders}
               hint={<Change now={t.completedOrders} before={p.completedOrders} days={range} />}
               icon="package-check"
             />
             <Kpi
-              label="Average sale"
+              label={tr('money.an.avgSale')}
               value={t.avgOrderValue !== null ? formatCurrencyRounded(t.avgOrderValue) : '—'}
               hint={
                 t.avgOrderValue !== null ? (
                   <Change now={t.avgOrderValue} before={p.avgOrderValue} days={range} money />
                 ) : (
-                  <span className="text-[var(--fg-muted)]">No delivered orders</span>
+                  <span className="text-[var(--fg-muted)]">{tr('money.an.noDelivered')}</span>
                 )
               }
               icon="tag"
             />
             {r.profitVisible ? (
               <Kpi
-                label="Gross profit"
+                label={tr('money.an.gross')}
                 value={t.profit !== null ? formatCurrencyRounded(t.profit) : '—'}
                 hint={
                   t.profit !== null ? (
-                    <span className="text-[var(--fg-muted)]">{t.revenue > 0 ? `${pct(t.profit, t.revenue)}% margin` : 'No revenue yet'}</span>
+                    <span className="text-[var(--fg-muted)]">{t.revenue > 0 ? tr('money.marginPct', { pct: pct(t.profit, t.revenue) }) : tr('money.an.noRevenue')}</span>
                   ) : (
                     <span className="text-[var(--warning)]">
-                      {t.salesMissingCost} sale{t.salesMissingCost === 1 ? '' : 's'} without a cost price
+                      {tr(t.salesMissingCost === 1 ? 'money.an.missing.one' : 'money.an.missing.many', { count: t.salesMissingCost })}
                     </span>
                   )
                 }
                 icon="layers"
               />
             ) : (
-              <Kpi label="Orders value" value={formatCurrencyRounded(t.orderValue)} hint={<span className="text-[var(--fg-muted)]">All orders placed</span>} icon="cart" />
+              <Kpi label={tr('money.an.ordersValue')} value={formatCurrencyRounded(t.orderValue)} hint={<span className="text-[var(--fg-muted)]">{tr('money.an.allPlaced')}</span>} icon="cart" />
             )}
           </div>
 
           {/* Orders and customers */}
           <div className={kpiGridClass}>
-            <Kpi label="Orders placed" value={t.orders} hint={<Change now={t.orders} before={p.orders} days={range} />} icon="cart" to="/admin/orders" />
+            <Kpi label={tr('money.an.placed')} value={t.orders} hint={<Change now={t.orders} before={p.orders} days={range} />} icon="cart" to="/admin/orders" />
             <Kpi
-              label="Cancellation rate"
+              label={tr('money.an.cancelRate')}
               value={r.cancellationRate !== null ? `${r.cancellationRate}%` : '—'}
-              hint={<span className="text-[var(--fg-muted)]">{r.status.find((s) => s.status === 'cancelled')?.orders ?? 0} cancelled</span>}
+              hint={<span className="text-[var(--fg-muted)]">{tr('money.an.cancelled', { count: r.status.find((s) => s.status === 'cancelled')?.orders ?? 0 })}</span>}
               icon="close"
               tone={r.cancellationRate && r.cancellationRate >= 20 ? 'warning' : undefined}
             />
             <Kpi
-              label="Refunds"
+              label={tr('money.an.refunds')}
               value={formatCurrencyRounded(r.refunds.amount)}
-              hint={<span className="text-[var(--fg-muted)]">{r.refunds.orders} order{r.refunds.orders === 1 ? '' : 's'}</span>}
+              hint={<span className="text-[var(--fg-muted)]">{tr(r.refunds.orders === 1 ? 'money.rep.orders.one' : 'money.rep.orders.many', { count: r.refunds.orders })}</span>}
               icon="refresh"
               tone={r.refunds.amount > 0 ? 'warning' : undefined}
             />
             <Kpi
-              label="New accounts"
+              label={tr('money.an.newAccounts')}
               value={r.customers.newAccounts}
               hint={<Change now={r.customers.newAccounts} before={r.customers.newAccountsPrev} days={range} />}
               icon="users"
@@ -208,10 +215,10 @@ export function Analytics() {
 
           {/* Trend */}
           <Panel compact
-            title="Sales trend"
-            description={metric === 'revenue' ? `${formatCurrency(t.revenue)} from ${t.completedOrders} delivered orders` : `${t.orders} orders placed`}
+            title={tr('money.an.trend')}
+            description={metric === 'revenue' ? tr('money.an.trendRevenue', { amount: formatCurrency(t.revenue), count: t.completedOrders }) : tr('money.an.trendOrders', { count: t.orders })}
             actions={
-              <div role="radiogroup" aria-label="Chart" className="inline-flex rounded-full border border-[var(--border)] p-0.5 text-xs">
+              <div role="radiogroup" aria-label={tr('money.an.chart')} className="inline-flex rounded-full border border-[var(--border)] p-0.5 text-xs">
                 {(['revenue', 'orders'] as const).map((m) => (
                   <button
                     key={m}
@@ -224,7 +231,7 @@ export function Analytics() {
                       metric === m ? 'bg-[var(--fg)] text-[var(--bg)]' : 'text-[var(--fg-muted)] hover:text-[var(--fg)]'
                     )}
                   >
-                    {m}
+                    {m === 'revenue' ? tr('money.an.mRevenue') : tr('money.an.mOrders')}
                   </button>
                 ))}
               </div>
@@ -236,20 +243,20 @@ export function Analytics() {
 
           {/* Products */}
           <div className="grid min-w-0 gap-3 sm:gap-4 lg:grid-cols-2">
-            <Panel compact title="Sales by category" description="Delivered items, before coupons and refunds.">
+            <Panel compact title={tr('money.an.byCat')} description={tr('money.an.byCatDesc')}>
               <BarList
                 rows={r.categories.map((c) => ({
                   key: c.categoryId ?? c.name,
                   label: c.name,
                   value: c.revenue,
                   display: formatCurrency(c.revenue),
-                  sub: `${c.units} units · ${pct(c.revenue, itemSales)}%`,
+                  sub: tr('money.an.units', { units: c.units, pct: pct(c.revenue, itemSales) }),
                 }))}
-                empty="No delivered sales in this period."
+                empty={tr('money.noDelivered')}
               />
             </Panel>
 
-            <Panel compact title="Best sellers" description="Top 10 by units delivered.">
+            <Panel compact title={tr('money.an.best')} description={tr('money.an.bestDesc')}>
               {r.topProducts.length ? (
                 <ol className="-my-1 divide-y divide-[var(--border)]">
                   {r.topProducts.map((tp, i) => {
@@ -261,9 +268,9 @@ export function Analytics() {
                         </div>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm">{tp.name}</span>
-                          <span className="block text-[11px] text-[var(--fg-muted)] sm:hidden">{tp.units} sold</span>
+                          <span className="block text-[11px] text-[var(--fg-muted)] sm:hidden">{tr('money.an.sold', { count: tp.units })}</span>
                         </span>
-                        <span className="hidden w-14 shrink-0 text-end text-xs tabular-nums text-[var(--fg-muted)] sm:block">{tp.units} sold</span>
+                        <span className="hidden w-14 shrink-0 text-end text-xs tabular-nums text-[var(--fg-muted)] sm:block">{tr('money.an.sold', { count: tp.units })}</span>
                         <span className="shrink-0 text-end text-sm font-medium tabular-nums sm:w-24">{formatCurrency(tp.revenue)}</span>
                         <span className="hidden w-10 shrink-0 text-end text-[11px] tabular-nums text-[var(--fg-muted)] sm:block">
                           {pct(tp.revenue, bestTotal)}%
@@ -284,14 +291,14 @@ export function Analytics() {
                   })}
                 </ol>
               ) : (
-                <p className="text-sm text-[var(--fg-muted)]">No delivered sales in this period.</p>
+                <p className="text-sm text-[var(--fg-muted)]">{tr('money.noDelivered')}</p>
               )}
             </Panel>
           </div>
 
           {/* Orders mix */}
           <div className="grid min-w-0 gap-3 sm:gap-4 lg:grid-cols-3">
-            <Panel compact title="Order status" description={`${placed} order${placed === 1 ? '' : 's'} placed in the period`}>
+            <Panel compact title={tr('money.an.status')} description={tr(placed === 1 ? 'money.an.statusDesc.one' : 'money.an.statusDesc.many', { count: placed })}>
               {placed ? (
                 <>
                   <div className="flex h-2.5 overflow-hidden rounded-full bg-[var(--bg-muted)]" aria-hidden>
@@ -313,11 +320,11 @@ export function Analytics() {
                   </ul>
                 </>
               ) : (
-                <p className="text-sm text-[var(--fg-muted)]">No orders in this period.</p>
+                <p className="text-sm text-[var(--fg-muted)]">{tr('money.noOrders')}</p>
               )}
             </Panel>
 
-            <Panel compact title="By condition" description="Delivered items.">
+            <Panel compact title={tr('money.an.cond')} description={tr('money.an.condDesc')}>
               <BarList
                 rows={r.conditions
                   .slice()
@@ -327,22 +334,22 @@ export function Analytics() {
                     label: CONDITION_LABEL[c.condition] ?? c.condition,
                     value: c.revenue,
                     display: formatCurrency(c.revenue),
-                    sub: `${c.units} units · ${pct(c.revenue, conditionTotal)}%`,
+                    sub: tr('money.an.units', { units: c.units, pct: pct(c.revenue, conditionTotal) }),
                   }))}
               />
             </Panel>
 
-            <Panel compact title="Retail vs wholesale" description="Delivered sales, net of coupons and refunds.">
+            <Panel compact title={tr('money.an.channel')} description={tr('money.an.channelDesc')}>
               <BarList
                 rows={r.channels
                   .slice()
                   .sort((a, b) => b.revenue - a.revenue)
                   .map((c) => ({
                     key: c.channel,
-                    label: c.channel === 'wholesale' ? 'Wholesale' : 'Retail',
+                    label: c.channel === 'wholesale' ? tr('money.an.wholesale') : tr('money.an.retail'),
                     value: c.revenue,
                     display: formatCurrency(c.revenue),
-                    sub: `${c.sales} sales · ${pct(c.revenue, channelTotal)}%`,
+                    sub: tr('money.an.salesPct', { count: c.sales, pct: pct(c.revenue, channelTotal) }),
                   }))}
               />
             </Panel>
@@ -350,25 +357,25 @@ export function Analytics() {
 
           {/* Where and when */}
           <div className="grid min-w-0 gap-3 sm:gap-4 lg:grid-cols-2">
-            <Panel compact title="Top cities" description="Orders placed (not cancelled) by delivery city.">
+            <Panel compact title={tr('money.an.cities')} description={tr('money.an.citiesDesc')}>
               <BarList
                 rows={r.cities.map((c) => ({
                   key: c.city,
                   label: titleCase(c.city),
                   value: c.orders,
-                  display: `${c.orders} order${c.orders === 1 ? '' : 's'}`,
+                  display: tr(c.orders === 1 ? 'money.rep.orders.one' : 'money.rep.orders.many', { count: c.orders }),
                   sub: formatCurrency(c.value),
                 }))}
               />
             </Panel>
 
             <Panel compact
-              title="Orders by weekday"
-              description={busiest && busiest.orders > 0 ? `Busiest day: ${busiest.day}` : 'Orders placed (not cancelled), Morocco time.'}
+              title={tr('money.an.weekday')}
+              description={busiest && busiest.orders > 0 ? tr('money.an.busiest', { day: busiest.day }) : tr('money.an.weekdayDesc')}
             >
               <div className="flex h-32 items-end gap-1.5 sm:h-36 sm:gap-2">
                 {r.weekdays.map((w) => (
-                  <div key={w.day} className="flex h-full flex-1 flex-col items-center justify-end gap-1" title={`${w.day}: ${w.orders} orders · ${formatCurrency(w.value)}`}>
+                  <div key={w.day} className="flex h-full flex-1 flex-col items-center justify-end gap-1" title={tr('money.an.weekdayTitle', { day: w.day, count: w.orders, amount: formatCurrency(w.value) })}>
                     <span className="text-[10px] tabular-nums text-[var(--fg-muted)]">{w.orders || ''}</span>
                     <span
                       className={cn('w-full max-w-10 rounded-t-md', w.orders ? 'bg-[var(--brand)]' : 'bg-[var(--border)]')}
@@ -382,13 +389,13 @@ export function Analytics() {
           </div>
 
           {/* Customers */}
-          <Panel compact title="Customers" description="People who placed an order in the period.">
+          <Panel compact title={tr('money.an.customers')} description={tr('money.an.customersDesc')}>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
               {[
-                { label: 'Buyers', value: r.customers.buyers },
-                { label: 'First-time', value: r.customers.firstTime, sub: `${pct(r.customers.firstTime, r.customers.buyers)}%` },
-                { label: 'Returning', value: r.customers.returning, sub: `${pct(r.customers.returning, r.customers.buyers)}%` },
-                { label: 'Guest checkouts', value: r.customers.guests, sub: `${pct(r.customers.guests, r.customers.buyers)}%` },
+                { label: tr('money.an.buyers'), value: r.customers.buyers },
+                { label: tr('money.an.firstTime'), value: r.customers.firstTime, sub: `${pct(r.customers.firstTime, r.customers.buyers)}%` },
+                { label: tr('money.an.returning'), value: r.customers.returning, sub: `${pct(r.customers.returning, r.customers.buyers)}%` },
+                { label: tr('money.an.guests'), value: r.customers.guests, sub: `${pct(r.customers.guests, r.customers.buyers)}%` },
               ].map((c) => (
                 <div key={c.label}>
                   <p className="text-xs text-[var(--fg-muted)]">{c.label}</p>
@@ -406,13 +413,12 @@ export function Analytics() {
               </div>
             ) : null}
             <Link to="/admin/customers" className="inline-flex items-center gap-1 text-sm font-medium text-[var(--brand-text)] hover:underline">
-              Customer details <SiteIcon name="arrow-right" size={14} className="rtl:rotate-180" />
+              {tr('money.an.details')} <SiteIcon name="arrow-right" size={14} className="rtl:rotate-180" />
             </Link>
           </Panel>
 
           <p className="text-[11px] text-[var(--fg-muted)]">
-            Revenue = delivered orders (paid on delivery) minus coupons and refunds, without shipping. Orders are counted on the
-            day they were placed.
+            {tr('money.an.note')}
           </p>
         </div>
       )}

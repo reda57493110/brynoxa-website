@@ -16,18 +16,20 @@ import { cn } from '@/lib/cn'
 import type { Brand } from '@/types'
 import { SettingsCard } from './SettingsUi'
 import { useReportDirty } from './dirty'
+import { useAdminT } from '@/store/adminLangStore'
 
 /** "hp", "H.P." and "Hp " are the same brand */
 const sameName = (a: string, b: string) => a.toLowerCase().replace(/[^a-z0-9]/g, '') === b.toLowerCase().replace(/[^a-z0-9]/g, '')
 
 /** One brand: logo, name (rename in place), shown / hidden, products using it, delete when unused */
 function BrandRow({ brand, others, onDelete }: { brand: Brand; others: Brand[]; onDelete: () => void }) {
+  const tr = useAdminT()
   const qc = useQueryClient()
   const [name, setName] = useState(brand.name.trim())
   const [uploading, setUploading] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const clash = others.find((o) => o._id !== brand._id && sameName(o.name, name))
-  const nameError = name.trim().length < 2 ? '2 characters or more' : clash ? `Same as “${clash.name}”` : undefined
+  const nameError = name.trim().length < 2 ? tr('set.br.min2') : clash ? tr('set.br.sameAs', { name: clash.name }) : undefined
   const renamed = name.trim() !== brand.name.trim()
   useReportDirty(`brand-${brand._id}`, renamed)
 
@@ -36,7 +38,7 @@ function BrandRow({ brand, others, onDelete }: { brand: Brand; others: Brand[]; 
     onSuccess: (_r, patch) => {
       qc.invalidateQueries({ queryKey: ['admin-brands'] })
       qc.invalidateQueries({ queryKey: ['brands'] })
-      toast.success(patch.name ? 'Brand renamed' : patch.logo !== undefined ? 'Logo saved' : patch.isActive ? 'Brand shown in the shop' : 'Brand hidden from the shop filter')
+      toast.success(patch.name ? tr('set.br.renamed') : patch.logo !== undefined ? tr('set.br.logoSaved') : patch.isActive ? tr('set.br.shown') : tr('set.br.hidden'))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
@@ -61,8 +63,8 @@ function BrandRow({ brand, others, onDelete }: { brand: Brand; others: Brand[]; 
         type="button"
         onClick={() => fileRef.current?.click()}
         disabled={uploading}
-        aria-label={brand.logo ? `Change the ${brand.name} logo` : `Add a ${brand.name} logo`}
-        title={brand.logo ? 'Change logo' : 'Add logo'}
+        aria-label={brand.logo ? tr('set.br.changeLogoOf', { name: brand.name }) : tr('set.br.addLogoOf', { name: brand.name })}
+        title={brand.logo ? tr('set.br.changeLogo') : tr('set.br.addLogo')}
         className="relative mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--border)] bg-white"
       >
         {uploading ? <Spinner size="sm" /> : brand.logo ? <img src={brand.logo} alt="" className="h-full w-full object-contain p-1" /> : <SiteIcon name="plus" size={14} className="text-neutral-500" />}
@@ -86,20 +88,20 @@ function BrandRow({ brand, others, onDelete }: { brand: Brand; others: Brand[]; 
         }}
       >
         <div className="min-w-0 flex-1">
-          <Input aria-label={`Name of ${brand.name}`} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} error={renamed ? nameError : undefined} />
+          <Input aria-label={tr('set.br.nameOf', { name: brand.name })} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} error={renamed ? nameError : undefined} />
           <p className="mt-1 text-[11px] text-[var(--fg-muted)]">
-            {count ? `${count} product${count === 1 ? '' : 's'}` : 'No product yet'}
+            {count ? tr(count === 1 ? 'set.br.products.one' : 'set.br.products.many', { count }) : tr('set.br.noProduct')}
             {/* Two spellings of one brand: the one with fewer products is the one to remove */}
             {!renamed && clash && ((clash.productCount ?? 0) > count || ((clash.productCount ?? 0) === count && clash._id < brand._id)) ? (
               <span className="text-[var(--warning)]">
-                {' · '}same as “{clash.name.trim()}”{count ? ': set its products to that brand, then delete this one' : ': you can delete this one'}
+                {' · '}{tr(count ? 'set.br.dupMove' : 'set.br.dupDelete', { name: clash.name.trim() })}
               </span>
             ) : null}
             {brand.logo ? (
               <>
                 {' · '}
                 <button type="button" className="underline-offset-2 hover:text-[var(--danger)] hover:underline" onClick={() => update.mutate({ logo: '' })}>
-                  remove logo
+                  {tr('set.br.removeLogo')}
                 </button>
               </>
             ) : null}
@@ -107,20 +109,20 @@ function BrandRow({ brand, others, onDelete }: { brand: Brand; others: Brand[]; 
         </div>
         {renamed ? (
           <Button type="submit" size="sm" className="mt-1" loading={update.isPending} disabled={Boolean(nameError)}>
-            Save
+            {tr('set.st.save')}
           </Button>
         ) : null}
       </form>
       <div className="ms-auto flex shrink-0 items-center gap-1 sm:mt-1">
         <Button size="sm" variant="ghost" disabled={update.isPending} onClick={() => update.mutate({ isActive: !brand.isActive })}>
-          {brand.isActive ? 'Hide' : 'Show'}
+          {brand.isActive ? tr('set.br.hide') : tr('set.br.show')}
         </Button>
         <button
           type="button"
           onClick={onDelete}
           disabled={count > 0}
-          title={count > 0 ? 'Used by products: change their brand first' : 'Delete'}
-          aria-label={`Delete ${brand.name}`}
+          title={count > 0 ? tr('set.br.inUse') : tr('set.br.delete')}
+          aria-label={tr('set.br.deleteOf', { name: brand.name })}
           className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--fg-muted)] hover:text-[var(--danger)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-[var(--fg-muted)]"
         >
           <SiteIcon name="trash" size={14} />
@@ -135,6 +137,7 @@ function BrandRow({ brand, others, onDelete }: { brand: Brand; others: Brand[]; 
  * hide from the shop's Brand filter, delete when no product uses it. Saved right away.
  */
 export function BrandsSettings() {
+  const tr = useAdminT()
   const qc = useQueryClient()
   const [name, setName] = useState('')
   const [deleting, setDeleting] = useState<Brand | null>(null)
@@ -153,7 +156,7 @@ export function BrandsSettings() {
       qc.invalidateQueries({ queryKey: ['admin-brands'] })
       qc.invalidateQueries({ queryKey: ['brands'] })
       setName('')
-      toast.success('Brand added')
+      toast.success(tr('set.br.added'))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
@@ -163,7 +166,7 @@ export function BrandsSettings() {
       qc.invalidateQueries({ queryKey: ['admin-brands'] })
       qc.invalidateQueries({ queryKey: ['brands'] })
       setDeleting(null)
-      toast.success('Brand deleted')
+      toast.success(tr('set.br.deleted'))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
@@ -172,8 +175,8 @@ export function BrandsSettings() {
 
   return (
     <SettingsCard
-      title="Brands"
-      description="The brands of your products, used by the shop's Brand filter. Changes apply immediately."
+      title={tr('set.br.title')}
+      description={tr('set.br.desc')}
     >
       <form
         className="flex items-start gap-2"
@@ -184,16 +187,16 @@ export function BrandsSettings() {
       >
         <div className="min-w-0 flex-1">
           <Input
-            label="New brand"
-            placeholder="e.g. Lenovo"
+            label={tr('set.br.new')}
+            placeholder={tr('set.br.newPh')}
             value={name}
             maxLength={60}
             onChange={(e) => setName(e.target.value)}
-            error={name.trim() && clash ? `Already there: “${clash.name}”` : undefined}
+            error={name.trim() && clash ? tr('set.br.already', { name: clash.name }) : undefined}
           />
         </div>
         <Button type="submit" className="mt-7" loading={create.isPending} disabled={name.trim().length < 2 || Boolean(clash)}>
-          <SiteIcon name="plus" size={14} /> Add
+          <SiteIcon name="plus" size={14} /> {tr('set.br.add')}
         </Button>
       </form>
 
@@ -205,8 +208,8 @@ export function BrandsSettings() {
         ) : list.length ? (
           <>
             <p className="mb-2 text-[11px] text-[var(--fg-muted)]">
-              {list.length} brand{list.length === 1 ? '' : 's'}
-              {unused ? ` · ${unused} not used by any product (can be deleted)` : ''} · Hidden brands stay on their products but leave the shop filter.
+              {tr(list.length === 1 ? 'set.br.count.one' : 'set.br.count.many', { count: list.length })}
+              {unused ? ` · ${tr('set.br.unused', { count: unused })}` : ''} · {tr('set.br.hiddenHint')}
             </p>
             <ul className="divide-y divide-[var(--border)]">
               {list.map((b) => (
@@ -215,15 +218,15 @@ export function BrandsSettings() {
             </ul>
           </>
         ) : (
-          <p className="text-xs text-[var(--fg-muted)]">No brand yet. Brands are also added from the product form.</p>
+          <p className="text-xs text-[var(--fg-muted)]">{tr('set.br.none')}</p>
         )}
       </div>
 
       <ConfirmDialog
         open={Boolean(deleting)}
-        title={`Delete “${deleting?.name ?? ''}”?`}
-        description="No product uses it. This cannot be undone."
-        confirmLabel="Delete"
+        title={tr('set.br.delTitle', { name: deleting?.name ?? '' })}
+        description={tr('set.br.delDesc')}
+        confirmLabel={tr('set.br.delete')}
         loading={remove.isPending}
         onClose={() => setDeleting(null)}
         onConfirm={() => deleting && remove.mutate(deleting._id)}

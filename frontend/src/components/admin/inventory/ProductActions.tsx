@@ -12,6 +12,7 @@ import { toast } from '@/store/toastStore'
 import { cn } from '@/lib/cn'
 import type { InventoryBucket, InventoryStatusDef, ProductInventoryDetail } from '@/types'
 import { bucketLabel } from './ProductLabels'
+import { useAdminT } from '@/store/adminLangStore'
 
 type Tab = 'move' | 'adjust' | 'serials'
 
@@ -46,11 +47,12 @@ export function ProductActions({
   canApprove: boolean
   onDone: () => void
 }) {
+  const tr = useAdminT()
   const serialMode = detail.product.serialTracking
   const tabs: { id: Tab; label: string }[] = [
-    { id: 'move', label: 'Change status' },
-    ...(canApprove ? [{ id: 'adjust' as const, label: 'Adjust count' }] : []),
-    ...(serialMode && detail.untrackedUnits > 0 ? [{ id: 'serials' as const, label: 'Register serials' }] : []),
+    { id: 'move', label: tr('inv.changeStatus') },
+    ...(canApprove ? [{ id: 'adjust' as const, label: tr('inv.adjustCount') }] : []),
+    ...(serialMode && detail.untrackedUnits > 0 ? [{ id: 'serials' as const, label: tr('inv.registerSerials') }] : []),
   ]
   const [tab, setTab] = useState<Tab>('move')
   const [open, setOpen] = useState(false)
@@ -65,8 +67,8 @@ export function ProductActions({
         className="flex w-full items-center justify-between gap-2 text-start"
       >
         <span>
-          <span className="block font-display text-sm font-semibold sm:text-base">Move or adjust units</span>
-          <span className="block text-xs text-[var(--fg-muted)]">Defective, repair, inspection{canApprove ? ', count fixes' : ''}</span>
+          <span className="block font-display text-sm font-semibold sm:text-base">{tr('inv.moveOrAdjust')}</span>
+          <span className="block text-xs text-[var(--fg-muted)]">{canApprove ? tr('inv.moveHintAdmin') : tr('inv.moveHint')}</span>
         </span>
         <SiteIcon name="chevron-down" size={16} className={cn('shrink-0 transition', open && 'rotate-180')} />
       </button>
@@ -99,7 +101,7 @@ export function ProductActions({
             <SerialsForm detail={detail} onDone={onDone} />
           )}
           {!canApprove ? (
-            <p className="mt-3 text-[11px] text-[var(--fg-muted)]">Write-offs and count fixes need an admin.</p>
+            <p className="mt-3 text-[11px] text-[var(--fg-muted)]">{tr('inv.needAdmin')}</p>
           ) : null}
         </div>
       ) : null}
@@ -118,6 +120,7 @@ function MoveForm({
   canApprove: boolean
   onDone: () => void
 }) {
+  const tr = useAdminT()
   const customBuckets = statuses.map((s) => `custom:${s.id}`)
   const fromOptions = ['available', 'awaitingInspection', 'defective', ...customBuckets].filter(
     (b) => count(detail, b) > 0
@@ -156,7 +159,7 @@ function MoveForm({
         fault: toValid === 'underRepair' && fault.trim() ? fault.trim() : undefined,
       }),
     onSuccess: () => {
-      toast.success(toValid === 'underRepair' ? 'Moved — repair record created' : 'Status changed')
+      toast.success(toValid === 'underRepair' ? tr('inv.movedRepair') : tr('inv.statusChanged'))
       setQty('1')
       setSerials([])
       setReason('')
@@ -167,20 +170,20 @@ function MoveForm({
   })
 
   if (!fromOptions.length) {
-    return <p className="text-sm text-[var(--fg-muted)]">No units can change status right now.</p>
+    return <p className="text-sm text-[var(--fg-muted)]">{tr('inv.noUnitsToMove')}</p>
   }
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (!reason.trim()) return toast.error('Give a reason')
-    if (finalQty < 1 || finalQty > max) return toast.error(`Quantity must be between 1 and ${max}`)
+    if (!reason.trim()) return toast.error(tr('inv.giveReason'))
+    if (finalQty < 1 || finalQty > max) return toast.error(tr('inv.qtyBetween', { max }))
     move.mutate()
   }
 
   return (
     <form onSubmit={submit} className="grid min-w-0 gap-3 sm:grid-cols-2">
       <Select
-        label="From"
+        label={tr('inv.from')}
         value={fromValid}
         onChange={(e) => {
           setFrom(e.target.value)
@@ -189,7 +192,7 @@ function MoveForm({
         options={fromOptions.map((b) => ({ value: b, label: `${bucketLabel(b, statuses)} (${count(detail, b)})` }))}
       />
       <Select
-        label="To"
+        label={tr('inv.to')}
         value={toValid}
         onChange={(e) => setTo(e.target.value)}
         options={toOptions.map((b) => ({ value: b, label: bucketLabel(b, statuses) }))}
@@ -197,7 +200,7 @@ function MoveForm({
       {serialUnits.length ? (
         <fieldset className="min-w-0 sm:col-span-2">
           <legend className="mb-1.5 text-sm font-medium">
-            Serials <span className="font-normal text-[var(--fg-muted)]">({picked.length} selected)</span>
+            {tr('inv.serials')} <span className="font-normal text-[var(--fg-muted)]">{tr('inv.nSelected', { count: picked.length })}</span>
           </legend>
           <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
             {serialUnits.map((u) => {
@@ -221,7 +224,7 @@ function MoveForm({
         </fieldset>
       ) : null}
       <Input
-        label={`Quantity (max ${max})`}
+        label={tr('inv.qtyMax', { max })}
         type="number"
         min={1}
         max={max}
@@ -230,17 +233,17 @@ function MoveForm({
         onChange={(e) => setQty(e.target.value)}
       />
       {toValid === 'underRepair' ? (
-        <Input label="Fault" placeholder="What is wrong?" value={fault} onChange={(e) => setFault(e.target.value)} />
+        <Input label={tr('inv.fault')} placeholder={tr('inv.whatIsWrong')} value={fault} onChange={(e) => setFault(e.target.value)} />
       ) : null}
       <Input
-        label="Reason"
+        label={tr('inv.reason')}
         required
         value={reason}
         onChange={(e) => setReason(e.target.value)}
       />
       <div className="flex items-end sm:col-span-2">
         <Button type="submit" loading={move.isPending} variant={toValid === 'writtenOff' ? 'danger' : 'primary'}>
-          {toValid === 'writtenOff' ? 'Write off' : 'Move units'}
+          {toValid === 'writtenOff' ? tr('inv.writeOff') : tr('inv.moveUnits')}
         </Button>
       </div>
     </form>
@@ -256,6 +259,7 @@ function AdjustForm({
   statuses: InventoryStatusDef[]
   onDone: () => void
 }) {
+  const tr = useAdminT()
   const buckets = [
     'available',
     'awaitingInspection',
@@ -280,7 +284,7 @@ function AdjustForm({
         unitCost: d > 0 && unitCost !== '' ? Number(unitCost) : undefined,
       }),
     onSuccess: () => {
-      toast.success('Count adjusted')
+      toast.success(tr('inv.countAdjusted'))
       setDelta('')
       setReason('')
       setUnitCost('')
@@ -291,31 +295,31 @@ function AdjustForm({
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (!d) return toast.error('Enter + or − units')
-    if (d < 0 && -d > count(detail, bucket)) return toast.error(`Only ${count(detail, bucket)} units in this status`)
-    if (!reason.trim()) return toast.error('Give a reason')
+    if (!d) return toast.error(tr('inv.enterPlusMinus'))
+    if (d < 0 && -d > count(detail, bucket)) return toast.error(tr('inv.onlyNInStatus', { count: count(detail, bucket) }))
+    if (!reason.trim()) return toast.error(tr('inv.giveReason'))
     adjust.mutate()
   }
 
   return (
     <form onSubmit={submit} className="grid min-w-0 gap-3 sm:grid-cols-2">
       <Select
-        label="Status"
+        label={tr('inv.status')}
         value={bucket}
         onChange={(e) => setBucket(e.target.value)}
         options={buckets.map((b) => ({ value: b, label: `${bucketLabel(b, statuses)} (${count(detail, b)})` }))}
       />
       <Input
-        label="Change (+/−)"
+        label={tr('inv.change')}
         type="number"
         step={1}
-        placeholder="e.g. -2 or 3"
+        placeholder={tr('inv.changePh')}
         value={delta}
         onChange={(e) => setDelta(e.target.value)}
       />
       {d > 0 ? (
         <Input
-          label="Unit cost (optional)"
+          label={tr('inv.unitCostOptShort')}
           type="number"
           min={0}
           step="0.01"
@@ -323,10 +327,10 @@ function AdjustForm({
           onChange={(e) => setUnitCost(e.target.value)}
         />
       ) : null}
-      <Input label="Reason" required value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Stock-take result" />
+      <Input label={tr('inv.reason')} required value={reason} onChange={(e) => setReason(e.target.value)} placeholder={tr('inv.stockTake')} />
       <div className="flex items-end sm:col-span-2">
         <Button type="submit" loading={adjust.isPending}>
-          Save adjustment
+          {tr('inv.saveAdjustment')}
         </Button>
       </div>
     </form>
@@ -337,6 +341,7 @@ function SerialsForm({ detail, onDone }: { detail: ProductInventoryDetail; onDon
   const buckets = (['available', 'reserved', 'awaitingInspection', 'returned', 'defective', 'underRepair'] as const).filter(
     (b) => detail.buckets[b] > 0
   )
+  const tr = useAdminT()
   const [bucket, setBucket] = useState<string>(buckets[0] ?? 'available')
   const [text, setText] = useState('')
   const serials = [...new Set(text.split(/\r?\n/).map((s) => s.trim()).filter(Boolean))]
@@ -345,7 +350,7 @@ function SerialsForm({ detail, onDone }: { detail: ProductInventoryDetail; onDon
     mutationFn: () =>
       inventoryApi.registerSerials({ productId: detail.product._id, bucket: bucket as InventoryBucket, serials }),
     onSuccess: (res) => {
-      toast.success(`${res.data.data.registered} serial${res.data.data.registered === 1 ? '' : 's'} registered`)
+      toast.success(tr(res.data.data.registered === 1 ? 'inv.serialsReg.one' : 'inv.serialsReg.many', { count: res.data.data.registered }))
       setText('')
       onDone()
     },
@@ -356,28 +361,28 @@ function SerialsForm({ detail, onDone }: { detail: ProductInventoryDetail; onDon
     <form
       onSubmit={(e) => {
         e.preventDefault()
-        if (!serials.length) return toast.error('Enter at least one serial')
+        if (!serials.length) return toast.error(tr('inv.enterOneSerial'))
         register.mutate()
       }}
       className="grid min-w-0 gap-3"
     >
-      <p className="text-xs text-[var(--fg-muted)]">{detail.untrackedUnits} units have no serial yet.</p>
+      <p className="text-xs text-[var(--fg-muted)]">{tr('inv.unitsNoSerial', { count: detail.untrackedUnits })}</p>
       <Select
-        label="Status"
+        label={tr('inv.status')}
         value={bucket}
         onChange={(e) => setBucket(e.target.value)}
         options={buckets.map((b) => ({ value: b, label: `${bucketLabel(b)} (${detail.buckets[b]})` }))}
       />
       <Textarea
-        label={`Serial numbers (${serials.length})`}
-        placeholder="One per line"
+        label={`${tr('inv.serialNumbers')} (${serials.length})`}
+        placeholder={tr('inv.onePerLine')}
         value={text}
         onChange={(e) => setText(e.target.value)}
         className="font-mono text-sm"
       />
       <div>
         <Button type="submit" loading={register.isPending}>
-          Register
+          {tr('inv.register')}
         </Button>
       </div>
     </form>

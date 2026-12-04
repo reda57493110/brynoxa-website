@@ -3,6 +3,7 @@ import type { BadgeVariant } from '@/components/ui/Badge'
 import type { MovementType, RepairRecord, RepairStatus, ReturnOutcome, StockMovement } from '@/types'
 import { hasPermission } from '@/lib/permissions'
 import { useAuthStore } from '@/store/authStore'
+import { at } from '@/i18n/admin'
 
 /** Shared labels / helpers for the inventory receive, returns, repairs and stock-log pages. */
 
@@ -12,29 +13,69 @@ export const nativeSelect =
   'h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-input)] px-3 text-sm text-[var(--fg)] outline-none ring-brand'
 
 export const MOVEMENT_TYPE_LABELS: Record<MovementType, string> = {
-  'supplier-receipt': 'Delivery',
-  'customer-return': 'Customer return',
-  'order-reservation': 'Reserved for order',
-  'order-dispatch': 'Shipped',
-  'reservation-release': 'Reservation released',
-  'condition-change': 'Status change',
-  'repair-transfer': 'To repair',
-  'repair-completion': 'Repair finished',
-  'listing-transfer': 'Moved to listing',
-  'stock-adjustment': 'Adjustment',
-  'write-off': 'Write-off',
+  get 'supplier-receipt'() {
+    return at('inv.mvDelivery')
+  },
+  get 'customer-return'() {
+    return at('inv.mvCustomerReturn')
+  },
+  get 'order-reservation'() {
+    return at('inv.mvReserved')
+  },
+  get 'order-dispatch'() {
+    return at('inv.mvShipped')
+  },
+  get 'reservation-release'() {
+    return at('inv.mvReleased')
+  },
+  get 'condition-change'() {
+    return at('inv.mvStatusChange')
+  },
+  get 'repair-transfer'() {
+    return at('inv.mvToRepair')
+  },
+  get 'repair-completion'() {
+    return at('inv.mvRepairDone')
+  },
+  get 'listing-transfer'() {
+    return at('inv.mvToListing')
+  },
+  get 'stock-adjustment'() {
+    return at('inv.mvAdjustment')
+  },
+  get 'write-off'() {
+    return at('inv.mvWriteOff')
+  },
 }
 
 const BUCKET_LABELS: Record<string, string> = {
-  available: 'Available',
-  reserved: 'Reserved',
-  awaitingInspection: 'Awaiting inspection',
-  returned: 'Returned',
-  defective: 'Defective',
-  underRepair: 'Under repair',
-  writtenOff: 'Written off',
-  sold: 'Sold',
-  external: 'outside the store',
+  get available() {
+    return at('inv.bk.available')
+  },
+  get reserved() {
+    return at('inv.bk.reserved')
+  },
+  get awaitingInspection() {
+    return at('inv.bk.awaitingInspection')
+  },
+  get returned() {
+    return at('inv.bk.returned')
+  },
+  get defective() {
+    return at('inv.bk.defective')
+  },
+  get underRepair() {
+    return at('inv.bk.underRepair')
+  },
+  get writtenOff() {
+    return at('inv.bk.writtenOff')
+  },
+  get sold() {
+    return at('inv.bk.sold')
+  },
+  get external() {
+    return at('inv.bk.external')
+  },
 }
 
 /** Friendly name for a bucket, 'external' or 'custom:<id>'. */
@@ -45,13 +86,27 @@ export function bucketLabel(bucket: string | undefined | null): string {
 }
 
 export const REPAIR_STATUS_LABELS: Record<RepairStatus, string> = {
-  'awaiting-diagnosis': 'Awaiting diagnosis',
-  'awaiting-parts': 'Awaiting parts',
-  'in-repair': 'In repair',
-  'repair-completed': 'Repair completed',
-  'qc-pending': 'QC pending',
-  'qc-passed': 'QC passed',
-  'qc-failed': 'QC failed',
+  get 'awaiting-diagnosis'() {
+    return at('inv.rs.awaitingDiagnosis')
+  },
+  get 'awaiting-parts'() {
+    return at('inv.rs.awaitingParts')
+  },
+  get 'in-repair'() {
+    return at('inv.rs.inRepair')
+  },
+  get 'repair-completed'() {
+    return at('inv.rs.repairCompleted')
+  },
+  get 'qc-pending'() {
+    return at('inv.rs.qcPending')
+  },
+  get 'qc-passed'() {
+    return at('inv.rs.qcPassed')
+  },
+  get 'qc-failed'() {
+    return at('inv.rs.qcFailed')
+  },
 }
 
 export function repairStatusVariant(status: RepairStatus): BadgeVariant {
@@ -71,33 +126,59 @@ export function repairStatusVariant(status: RepairStatus): BadgeVariant {
 }
 
 export const REPAIR_SOURCE_LABELS: Record<RepairRecord['source'], string> = {
-  receipt: 'Delivery',
-  return: 'Return',
-  stock: 'Stock',
+  get receipt() {
+    return at('inv.src.receipt')
+  },
+  get return() {
+    return at('inv.src.return')
+  },
+  get stock() {
+    return at('inv.src.stock')
+  },
 }
 
 export const RETURN_OUTCOME_LABELS: Record<ReturnOutcome, string> = {
-  'restock-new': 'Restocked as new',
-  used: 'Sell as used',
-  repair: 'Sent to repair',
-  defective: 'Defective',
-  'write-off': 'Written off',
+  get 'restock-new'() {
+    return at('inv.ro.restockNew')
+  },
+  get used() {
+    return at('inv.ro.used')
+  },
+  get repair() {
+    return at('inv.ro.repair')
+  },
+  get defective() {
+    return at('inv.bk.defective')
+  },
+  get 'write-off'() {
+    return at('inv.bk.writtenOff')
+  },
 }
 
 export const FINAL_STATUS_LABELS: Record<NonNullable<RepairRecord['finalStatus']>, string> = {
-  new: 'Sold as new',
-  refurbished: 'Refurbished',
-  used: 'Used',
-  defective: 'Defective',
-  'write-off': 'Written off',
+  get new() {
+    return at('inv.fs.new')
+  },
+  get refurbished() {
+    return at('inv.condRefurbished')
+  },
+  get used() {
+    return at('inv.condUsed')
+  },
+  get defective() {
+    return at('inv.bk.defective')
+  },
+  get 'write-off'() {
+    return at('inv.bk.writtenOff')
+  },
 }
 
 type ByRef = { _id: string; name?: string } | string | undefined | null
 
 export function byName(by: ByRef): string {
   if (!by) return '—'
-  if (typeof by === 'string') return 'Staff'
-  return by.name || 'Staff'
+  if (typeof by === 'string') return at('inv.staff')
+  return by.name || at('inv.staff')
 }
 
 /** One value per line or comma; trimmed, de-duplicated. */
@@ -133,8 +214,8 @@ export function useCanApprove(): boolean {
 
 export function returnCustomerName(c: { name?: string; email?: string } | string | undefined | null): string {
   if (!c) return '—'
-  if (typeof c === 'string') return 'Customer'
-  return c.name || c.email || 'Customer'
+  if (typeof c === 'string') return at('inv.customer')
+  return c.name || c.email || at('inv.customer')
 }
 
 export function movementProduct(m: StockMovement) {

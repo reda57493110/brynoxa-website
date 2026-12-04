@@ -14,17 +14,19 @@ import { telHref, waNumber } from '@/lib/customerContact'
 import { Panel } from '@/components/admin/Panel'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { toast } from '@/store/toastStore'
+import { useAdminT } from '@/store/adminLangStore'
+import type { AdminKey } from '@/i18n/admin'
 import { cn } from '@/lib/cn'
 import type { ContactInboxMessage } from '@/types'
 
 type Status = ContactInboxMessage['status']
 type Tab = 'messages' | 'newsletter'
 
-const FILTERS: { id: '' | Status; label: string }[] = [
-  { id: '', label: 'All' },
-  { id: 'new', label: 'Unread' },
-  { id: 'read', label: 'Read' },
-  { id: 'archived', label: 'Archived' },
+const FILTERS: { id: '' | Status; label: AdminKey }[] = [
+  { id: '', label: 'mkt.msg.fAll' },
+  { id: 'new', label: 'mkt.msg.fUnread' },
+  { id: 'read', label: 'mkt.msg.fRead' },
+  { id: 'archived', label: 'mkt.msg.fArchived' },
 ]
 
 const pill = (on: boolean) =>
@@ -36,6 +38,7 @@ const pill = (on: boolean) =>
   )
 
 function MessagesTab() {
+  const tr = useAdminT()
   const qc = useQueryClient()
   const [status, setStatus] = useState<'' | Status>('')
   const [page, setPage] = useState(1)
@@ -54,7 +57,7 @@ function MessagesTab() {
     onSuccess: (_res, v) => {
       qc.invalidateQueries({ queryKey: ['admin-messages'] })
       qc.invalidateQueries({ queryKey: ['admin-dashboard'] })
-      if (!v.silent) toast.success(v.next === 'archived' ? 'Archived' : v.next === 'new' ? 'Marked unread' : 'Marked read')
+      if (!v.silent) toast.success(v.next === 'archived' ? tr('mkt.msg.archived') : v.next === 'new' ? tr('mkt.msg.markedUnread') : tr('mkt.msg.markedRead'))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
@@ -83,7 +86,7 @@ function MessagesTab() {
             }}
             className={pill(status === f.id)}
           >
-            {f.label}
+            {tr(f.label)}
           </button>
         ))}
       </div>
@@ -110,14 +113,14 @@ function MessagesTab() {
                   >
                     <span
                       className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', unread ? 'bg-[var(--brand)]' : 'bg-transparent')}
-                      aria-label={unread ? 'Unread' : undefined}
+                      aria-label={unread ? tr('mkt.msg.unread') : undefined}
                     />
                     <span className="min-w-0 flex-1">
                       <span className="flex min-w-0 items-baseline justify-between gap-3">
                         <span className="flex min-w-0 items-center gap-2">
                           {m.business ? (
                             <span className="shrink-0 rounded-full bg-[color-mix(in_srgb,var(--brand)_16%,transparent)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--brand-text)]">
-                              Business
+                              {tr('mkt.msg.business')}
                             </span>
                           ) : null}
                           <span className={cn('truncate text-sm', unread ? 'font-semibold' : 'font-medium')}>{m.subject}</span>
@@ -126,7 +129,7 @@ function MessagesTab() {
                       </span>
                       <span className="block truncate text-xs text-[var(--fg-muted)]">
                         {m.name} · {m.email}
-                        {m.status === 'archived' ? ' · archived' : ''}
+                        {m.status === 'archived' ? tr('mkt.msg.archivedTag') : ''}
                       </span>
                       {!open ? <span className="mt-0.5 block truncate text-xs text-[var(--fg-muted)]">{m.message}</span> : null}
                     </span>
@@ -137,11 +140,11 @@ function MessagesTab() {
                         <dl className="grid gap-x-4 gap-y-1.5 rounded-xl border border-[var(--border)] p-3 text-sm sm:grid-cols-2">
                           {(
                             [
-                              ['Company', m.business.company],
-                              ['ICE', m.business.ice],
-                              ['What and how many', m.business.quantity],
-                              ['City', m.business.city],
-                              ['Invoice', m.business.invoice ? 'Wants an invoice in the company’s name' : ''],
+                              [tr('mkt.msg.company'), m.business.company],
+                              [tr('mkt.msg.ice'), m.business.ice],
+                              [tr('mkt.msg.quantity'), m.business.quantity],
+                              [tr('mkt.msg.city'), m.business.city],
+                              [tr('mkt.msg.invoice'), m.business.invoice ? tr('mkt.msg.wantsInvoice') : ''],
                             ] as const
                           )
                             .filter(([, v]) => v)
@@ -161,7 +164,7 @@ function MessagesTab() {
                               to={`/admin/orders?q=${encodeURIComponent(m.orderNumber)}`}
                               className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] px-2.5 py-1 font-medium hover:border-[var(--brand)]"
                             >
-                              <SiteIcon name="package" size={13} /> Order <bdi dir="ltr">{m.orderNumber}</bdi>
+                              <SiteIcon name="package" size={13} /> {tr('mkt.msg.order')} <bdi dir="ltr">{m.orderNumber}</bdi>
                             </Link>
                           ) : null}
                           {m.phone ? (
@@ -176,26 +179,26 @@ function MessagesTab() {
                           ) : null}
                         </div>
                       ) : null}
-                      <p className="text-[11px] text-[var(--fg-muted)]">Received {formatDateTime(m.createdAt)}</p>
+                      <p className="text-[11px] text-[var(--fg-muted)]">{tr('mkt.msg.received', { date: formatDateTime(m.createdAt) })}</p>
                       <div className="flex flex-wrap gap-2">
                         <a
                           href={`mailto:${m.email}?subject=${encodeURIComponent('Re: ' + m.subject)}`}
                           className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[var(--brand)] px-3 text-sm font-medium text-[var(--brand-fg)]"
                         >
-                          <SiteIcon name="mail" size={14} /> Reply
+                          <SiteIcon name="mail" size={14} /> {tr('mkt.msg.reply')}
                         </a>
                         {m.status !== 'new' ? (
                           <Button size="sm" variant="ghost" disabled={busy(m._id)} onClick={() => update.mutate({ id: m._id, next: 'new' })}>
-                            Mark unread
+                            {tr('mkt.msg.markUnread')}
                           </Button>
                         ) : null}
                         {m.status !== 'archived' ? (
                           <Button size="sm" variant="outline" loading={busy(m._id)} onClick={() => update.mutate({ id: m._id, next: 'archived' })}>
-                            Archive
+                            {tr('mkt.msg.archive')}
                           </Button>
                         ) : (
                           <Button size="sm" variant="outline" loading={busy(m._id)} onClick={() => update.mutate({ id: m._id, next: 'read' })}>
-                            Move to inbox
+                            {tr('mkt.msg.toInbox')}
                           </Button>
                         )}
                       </div>
@@ -209,7 +212,7 @@ function MessagesTab() {
         </>
       ) : (
         <p className="rounded-2xl border border-dashed border-[var(--border)] px-4 py-10 text-center text-sm text-[var(--fg-muted)]">
-          {status ? 'No messages in this filter.' : 'No messages yet. They arrive from the Contact page.'}
+          {status ? tr('mkt.msg.noneFilter') : tr('mkt.msg.none')}
         </p>
       )}
     </div>
@@ -217,6 +220,7 @@ function MessagesTab() {
 }
 
 function NewsletterTab() {
+  const tr = useAdminT()
   const subscribers = useQuery({
     queryKey: ['admin-subscribers'],
     queryFn: async () => (await adminApi.subscribers.list()).data.data,
@@ -226,9 +230,9 @@ function NewsletterTab() {
   const copyAll = async () => {
     try {
       await navigator.clipboard.writeText(list.map((s) => s.email).join(', '))
-      toast.success(`${list.length} emails copied`)
+      toast.success(tr('mkt.msg.copied', { count: list.length }))
     } catch {
-      toast.error('Could not copy — select the emails manually')
+      toast.error(tr('mkt.msg.copyFailed'))
     }
   }
 
@@ -245,12 +249,12 @@ function NewsletterTab() {
     <div className="space-y-4">
       <NewsletterComposer />
       <Panel
-        title={`${list.length} active subscriber${list.length === 1 ? '' : 's'}`}
-        description="People who signed up to the newsletter on the store."
+        title={list.length === 1 ? tr('mkt.msg.active.one') : tr('mkt.msg.active.many', { count: list.length })}
+        description={tr('mkt.msg.subsDesc')}
         actions={
           list.length ? (
             <Button size="sm" variant="outline" onClick={() => void copyAll()}>
-              Copy all emails
+              {tr('mkt.msg.copyAll')}
             </Button>
           ) : null
         }
@@ -265,7 +269,7 @@ function NewsletterTab() {
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-[var(--fg-muted)]">No subscribers yet.</p>
+          <p className="text-sm text-[var(--fg-muted)]">{tr('mkt.msg.noSubs')}</p>
         )}
       </Panel>
     </div>
@@ -273,16 +277,17 @@ function NewsletterTab() {
 }
 
 export function Messages() {
+  const tr = useAdminT()
   const [tab, setTab] = useState<Tab>('messages')
 
   return (
     <div className="min-w-0 space-y-4 sm:space-y-6">
-      <AdminHeader title="Inbox" description="Contact form messages and newsletter signups." />
+      <AdminHeader title={tr('mkt.msg.title')} description={tr('mkt.msg.desc')} />
       <div role="tablist" className="flex gap-1 border-b border-[var(--border)]">
         {(
           [
-            { id: 'messages', label: 'Messages' },
-            { id: 'newsletter', label: 'Newsletter' },
+            { id: 'messages', label: tr('mkt.msg.tabMessages') },
+            { id: 'newsletter', label: tr('mkt.msg.tabNewsletter') },
           ] as const
         ).map((t) => (
           <button

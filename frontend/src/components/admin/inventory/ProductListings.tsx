@@ -11,9 +11,11 @@ import { toast } from '@/store/toastStore'
 import { cn } from '@/lib/cn'
 import type { ProductInventoryDetail } from '@/types'
 import { ConditionBadge } from './ProductBadges'
+import { useAdminT } from '@/store/adminLangStore'
 
 /** New / Refurbished / Used versions of the same model. */
 export function ProductListings({ detail, onDone }: { detail: ProductInventoryDetail; onDone: () => void }) {
+  const tr = useAdminT()
   const [created, setCreated] = useState<{ id: string; name: string } | null>(null)
   const has = (c: 'refurbished' | 'used') =>
     detail.listings.some((l) => (l.condition || 'new') === c) || detail.product.condition === c
@@ -23,7 +25,7 @@ export function ProductListings({ detail, onDone }: { detail: ProductInventoryDe
     onSuccess: (res) => {
       const p = res.data.data
       setCreated({ id: p._id, name: p.name })
-      toast.success('Listing created (inactive) — set its price and activate it')
+      toast.success(tr('inv.listingCreated'))
       onDone()
     },
     onError: (e) => toast.error(getErrorMessage(e)),
@@ -34,7 +36,7 @@ export function ProductListings({ detail, onDone }: { detail: ProductInventoryDe
 
   return (
     <section className={cn(cardClass, 'min-w-0 p-3 sm:p-4')}>
-      <h2 className="font-display text-sm font-semibold sm:text-base">Other conditions</h2>
+      <h2 className="font-display text-sm font-semibold sm:text-base">{tr('inv.otherConditions')}</h2>
       {others.length ? (
         <ul className="mt-2 divide-y divide-[var(--border)]">
           {others.map((l) => (
@@ -44,7 +46,7 @@ export function ProductListings({ detail, onDone }: { detail: ProductInventoryDe
                 className="flex min-w-0 items-center gap-2 py-2 hover:text-[var(--brand-text)]"
               >
                 <ConditionBadge condition={l.condition} />
-                {!l.isActive ? <Badge variant="muted">Inactive</Badge> : null}
+                {!l.isActive ? <Badge variant="muted">{tr('inv.inactive')}</Badge> : null}
                 <span className="min-w-0 flex-1 truncate text-xs text-[var(--fg-muted)]">{l.sku}</span>
                 <span className="shrink-0 text-end text-sm tabular-nums">
                   <span className={cn('font-semibold', l.stock <= 0 && 'text-[var(--danger)]')}>{l.stock}</span>
@@ -55,7 +57,7 @@ export function ProductListings({ detail, onDone }: { detail: ProductInventoryDe
           ))}
         </ul>
       ) : (
-        <p className="mt-1 text-xs text-[var(--fg-muted)]">No used or refurbished version yet.</p>
+        <p className="mt-1 text-xs text-[var(--fg-muted)]">{tr('inv.noOtherVersion')}</p>
       )}
 
       {missing.length ? (
@@ -69,7 +71,7 @@ export function ProductListings({ detail, onDone }: { detail: ProductInventoryDe
               disabled={create.isPending}
               onClick={() => create.mutate(c)}
             >
-              + {c === 'used' ? 'Used' : 'Refurbished'}
+              + {c === 'used' ? tr('inv.condUsed') : tr('inv.condRefurbished')}
             </Button>
           ))}
         </div>
@@ -77,9 +79,9 @@ export function ProductListings({ detail, onDone }: { detail: ProductInventoryDe
 
       {created ? (
         <p className="mt-2 text-xs">
-          Created (inactive).{' '}
+          {tr('inv.createdInactive')}{' '}
           <Link to={`/admin/products/${created.id}/edit`} className="font-medium text-[var(--brand-text)] hover:underline">
-            Set price &amp; activate
+            {tr('inv.setPriceActivate')}
           </Link>
         </p>
       ) : null}

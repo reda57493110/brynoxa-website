@@ -4,45 +4,47 @@ import { useQuery } from '@tanstack/react-query'
 import { adminApi } from '@/api/adminApi'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
-import { formatCurrency } from '@/lib/format'
+import { formatCurrency, dateLocale } from '@/lib/format'
 import { dayLabel } from '@/lib/salesBuckets'
 import { cn } from '@/lib/cn'
 import type { ExpenseCategory, ProfitOrderKind, ProfitReport as Report, SalesRange } from '@/types'
 import { brandName } from '@/lib/brand'
+import { at } from '@/i18n/admin'
+import { useAdminT } from '@/store/adminLangStore'
 
 const RANGES: { value: SalesRange; label: string }[] = [
-  { value: 7, label: '7 days' },
-  { value: 30, label: '30 days' },
-  { value: 90, label: '90 days' },
-  { value: 180, label: '6 months' },
-  { value: 365, label: '1 year' },
+  { value: 7, get label() { return at('money.rl7') } },
+  { value: 30, get label() { return at('money.rl30') } },
+  { value: 90, get label() { return at('money.rl90') } },
+  { value: 180, get label() { return at('money.rl180') } },
+  { value: 365, get label() { return at('money.rl365') } },
 ]
 
 const EXPENSE_LABEL: Record<ExpenseCategory, string> = {
-  ads: 'Ads & marketing',
-  packaging: 'Packaging',
-  delivery: 'Delivery & courier',
-  rent: 'Rent & bills',
-  salaries: 'Salaries',
-  tools: 'Tools & subscriptions',
-  other: 'Other',
+  get ads() { return at('money.exp.ads') },
+  get packaging() { return at('money.exp.packaging') },
+  get delivery() { return at('money.exp.delivery') },
+  get rent() { return at('money.exp.rent') },
+  get salaries() { return at('money.exp.salaries') },
+  get tools() { return at('money.exp.tools') },
+  get other() { return at('money.exp.other') },
 }
 
 const RESULT: Record<ProfitOrderKind, { label: string; cls: string }> = {
-  sale: { label: 'Sold', cls: 'bg-emerald-50 text-emerald-700' },
-  failed: { label: 'Not delivered', cls: 'bg-rose-50 text-rose-700' },
-  open: { label: 'In progress', cls: 'bg-slate-100 text-slate-600' },
-  cancelled: { label: 'Cancelled', cls: 'bg-slate-100 text-slate-500' },
+  sale: { get label() { return at('money.kind.sale') }, cls: 'bg-emerald-50 text-emerald-700' },
+  failed: { get label() { return at('money.kind.failed') }, cls: 'bg-rose-50 text-rose-700' },
+  open: { get label() { return at('money.kind.open') }, cls: 'bg-slate-100 text-slate-600' },
+  cancelled: { get label() { return at('money.kind.cancelled') }, cls: 'bg-slate-100 text-slate-500' },
 }
 
 // Fixed colours: the report is always printed on white paper
 const SLICES = [
-  { key: 'productCost', label: 'Product cost', color: '#64748b' },
-  { key: 'delivery', label: 'Delivery', color: '#0ea5e9' },
-  { key: 'fees', label: 'Transfer fees', color: '#a855f7' },
-  { key: 'other', label: 'Other order costs', color: '#f59e0b' },
-  { key: 'expenses', label: 'Expenses', color: '#f43f5e' },
-  { key: 'netProfit', label: 'Net profit', color: '#10b981' },
+  { key: 'productCost', get label() { return at('money.bd.productCost') }, color: '#64748b' },
+  { key: 'delivery', get label() { return at('money.col.delivery') }, color: '#0ea5e9' },
+  { key: 'fees', get label() { return at('money.rep.fees') }, color: '#a855f7' },
+  { key: 'other', get label() { return at('money.bd.other') }, color: '#f59e0b' },
+  { key: 'expenses', get label() { return at('money.bd.expenses') }, color: '#f43f5e' },
+  { key: 'netProfit', get label() { return at('money.bd.net') }, color: '#10b981' },
 ] as const
 
 const dh = (n: number) => formatCurrency(n)
@@ -72,6 +74,7 @@ function Stat({ label, value, sub, tone }: { label: string; value: string; sub?:
 
 /** Money received split into where it went (one bar). */
 function MoneyBar({ r }: { r: Report }) {
+  const tr = useAdminT()
   const t = r.totals
   const parts = SLICES.map((s) => ({ ...s, value: Math.max(0, t[s.key]) }))
   const whole = Math.max(t.moneyIn, parts.reduce((a, p) => a + p.value, 0))
@@ -93,12 +96,13 @@ function MoneyBar({ r }: { r: Report }) {
           </li>
         ))}
       </ul>
-      {t.netProfit < 0 ? <p className="mt-1.5 text-[11px] font-medium text-rose-600">Costs were higher than the money received: a loss of {dh(-t.netProfit)}.</p> : null}
+      {t.netProfit < 0 ? <p className="mt-1.5 text-[11px] font-medium text-rose-600">{tr('money.rep.loss', { amount: dh(-t.netProfit) })}</p> : null}
     </div>
   )
 }
 
 function Statement({ r }: { r: Report }) {
+  const tr = useAdminT()
   const t = r.totals
   const line = (label: string, value: number, hint?: string, minus = true) => (
     <tr className="border-b border-slate-100">
@@ -115,14 +119,14 @@ function Statement({ r }: { r: Report }) {
   return (
     <table className="w-full">
       <tbody>
-        {line('Money received', t.moneyIn, `${t.sales} delivered sale${t.sales === 1 ? '' : 's'}${t.shippingCharged ? ` · incl. ${dh(t.shippingCharged)} shipping paid by customers` : ''}`, false)}
-        {line('Product cost', t.productCost, 'What the products sold cost you')}
-        {line('Delivery (courier)', t.delivery, `${dh(r.courierCosts.delivered)} per delivered parcel · ${dh(r.courierCosts.returned)} per parcel sent back`)}
-        {line('Transfer fees covered', t.fees)}
-        {line('Other order costs', t.other, 'Packaging, gifts…')}
-        {line('Expenses', t.expenses, r.expensesByCategory.map((c) => `${EXPENSE_LABEL[c.category]} ${dh(c.amount)}`).join(' · ') || undefined)}
+        {line(tr('money.bd.received'), t.moneyIn, `${tr(t.sales === 1 ? 'money.bd.sales.one' : 'money.bd.sales.many', { count: t.sales })}${t.shippingCharged ? tr('money.bd.inclShipping', { amount: dh(t.shippingCharged) }) : ''}`, false)}
+        {line(tr('money.bd.productCost'), t.productCost, tr('money.bd.productCostHint'))}
+        {line(tr('money.bd.delivery'), t.delivery, tr('money.rep.deliveryHint', { delivered: dh(r.courierCosts.delivered), returned: dh(r.courierCosts.returned) }))}
+        {line(tr('money.rep.feesCovered'), t.fees)}
+        {line(tr('money.bd.other'), t.other, tr('money.rep.otherHint'))}
+        {line(tr('money.bd.expenses'), t.expenses, r.expensesByCategory.map((c) => `${EXPENSE_LABEL[c.category]} ${dh(c.amount)}`).join(' · ') || undefined)}
         <tr>
-          <td className="pt-2.5 text-[13px] font-bold text-slate-900">Net profit</td>
+          <td className="pt-2.5 text-[13px] font-bold text-slate-900">{tr('money.bd.net')}</td>
           <td className={cn('pt-2.5 text-end text-[15px] font-bold tabular-nums', t.netProfit < 0 ? 'text-rose-600' : 'text-emerald-600')}>{signed(t.netProfit)}</td>
           <td className="pt-2.5 text-end text-[10px] text-slate-400 tabular-nums">{t.margin !== null ? `${t.margin}%` : ''}</td>
         </tr>
@@ -135,6 +139,7 @@ const th = 'py-1.5 text-[10px] font-semibold tracking-wide text-slate-500 upperc
 const td = 'py-1.5 text-[11px] tabular-nums'
 
 function ReportBody({ r }: { r: Report }) {
+  const tr = useAdminT()
   const t = r.totals
   const costs = t.productCost + t.delivery + t.fees + t.other + t.expenses
   const products = r.products.slice(0, 15)
@@ -148,7 +153,7 @@ function ReportBody({ r }: { r: Report }) {
           <img src="/brand/brynoxa-mark.png" alt="" className="size-10 rounded-lg bg-[#080B0E]" />
           <div>
             <p className="text-lg leading-tight font-bold">{brandName()}</p>
-            <p className="text-[11px] text-slate-500">Profit report</p>
+            <p className="text-[11px] text-slate-500">{tr('money.rep.title')}</p>
           </div>
         </div>
         <div className="text-end">
@@ -156,7 +161,7 @@ function ReportBody({ r }: { r: Report }) {
             {dayLabel(r.from)} – {dayLabel(r.to)}
           </p>
           <p className="text-[10px] text-slate-500">
-            Last {r.range} days · made {new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+            {tr('money.rep.made', { days: r.range, date: new Date().toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) })}
           </p>
         </div>
       </header>
@@ -164,56 +169,56 @@ function ReportBody({ r }: { r: Report }) {
       {/* Headline */}
       <section className="mt-5 grid grid-cols-[1.3fr_1fr_1fr_1fr] gap-2.5">
         <div className={cn('rounded-xl px-4 py-3 text-white', t.netProfit < 0 ? 'bg-rose-600' : 'bg-emerald-600')}>
-          <p className="text-[10px] font-medium tracking-wide uppercase opacity-90">Net profit</p>
+          <p className="text-[10px] font-medium tracking-wide uppercase opacity-90">{tr('money.bd.net')}</p>
           <p className="mt-0.5 text-2xl font-bold tabular-nums">{signed(t.netProfit)}</p>
-          <p className="text-[10px] opacity-90">{t.margin !== null ? `${t.margin}% of money received` : 'No sales in this period'}</p>
+          <p className="text-[10px] opacity-90">{t.margin !== null ? tr('money.kpi.pctReceived', { pct: t.margin }) : tr('money.rep.noSalesPeriod')}</p>
         </div>
-        <Stat label="Money received" value={dh(t.moneyIn)} sub={`${t.sales} delivered sale${t.sales === 1 ? '' : 's'}`} />
-        <Stat label="All costs" value={dh(costs)} sub={`Products ${dh(t.productCost)}`} />
+        <Stat label={tr('money.bd.received')} value={dh(t.moneyIn)} sub={tr(t.sales === 1 ? 'money.bd.sales.one' : 'money.bd.sales.many', { count: t.sales })} />
+        <Stat label={tr('money.kpi.allCosts')} value={dh(costs)} sub={tr('money.kpi.productsAmt', { amount: dh(t.productCost) })} />
         <Stat
-          label="Orders"
+          label={tr('money.tab.orders')}
           value={String(t.sales + t.failed + t.open)}
-          sub={`${t.failed} not delivered · ${t.open} in progress`}
+          sub={tr('money.rep.ordersSub', { failed: t.failed, open: t.open })}
           tone={t.failed > 0 && t.failed >= t.sales ? 'bad' : undefined}
         />
       </section>
 
       {t.salesMissingCost > 0 ? (
         <p className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
-          {t.salesMissingCost} sale{t.salesMissingCost === 1 ? ' has' : 's have'} a product without a cost price, so the real profit is lower than shown.
+          {tr(t.salesMissingCost === 1 ? 'money.rep.warn.one' : 'money.rep.warn.many', { count: t.salesMissingCost })}
         </p>
       ) : null}
 
       {/* Where the money went */}
       <section className="mt-6 break-inside-avoid">
-        <Title hint="share of the money received">Where the money went</Title>
+        <Title hint={tr('money.rep.share')}>{tr('money.bd.title')}</Title>
         <MoneyBar r={r} />
       </section>
 
       <section className="mt-6 break-inside-avoid">
-        <Title>Profit statement</Title>
+        <Title>{tr('money.rep.statement')}</Title>
         <Statement r={r} />
         {t.failed > 0 || t.open > 0 ? (
           <p className="mt-2 text-[10px] text-slate-500">
-            {t.failed > 0 ? `${t.failed} parcel${t.failed === 1 ? '' : 's'} not delivered cost ${dh(Math.max(0, t.failedLoss))} (included above). ` : ''}
-            {t.open > 0 ? `${t.open} order${t.open === 1 ? '' : 's'} still in progress (${dh(t.openValue)}) will count once delivered.` : ''}
+            {t.failed > 0 ? tr(t.failed === 1 ? 'money.rep.failed.one' : 'money.rep.failed.many', { count: t.failed, amount: dh(Math.max(0, t.failedLoss)) }) : ''}
+            {t.open > 0 ? tr(t.open === 1 ? 'money.rep.open.one' : 'money.rep.open.many', { count: t.open, amount: dh(t.openValue) }) : ''}
           </p>
         ) : null}
       </section>
 
       {/* Products */}
       <section className="mt-6">
-        <Title hint={r.products.length > products.length ? `top ${products.length} of ${r.products.length}` : undefined}>Best products</Title>
+        <Title hint={r.products.length > products.length ? tr('money.rep.top', { n: products.length, total: r.products.length }) : undefined}>{tr('money.rep.best')}</Title>
         {products.length ? (
           <table className="w-full">
             <thead>
               <tr className="border-b border-slate-200 text-start">
-                <th className={cn(th, 'text-start')}>Product</th>
-                <th className={cn(th, 'text-end')}>Sold</th>
-                <th className={cn(th, 'text-end')}>Sales</th>
-                <th className={cn(th, 'text-end')}>Cost</th>
-                <th className={cn(th, 'text-end')}>Profit</th>
-                <th className={cn(th, 'text-end')}>Margin</th>
+                <th className={cn(th, 'text-start')}>{tr('money.col.product')}</th>
+                <th className={cn(th, 'text-end')}>{tr('money.col.sold')}</th>
+                <th className={cn(th, 'text-end')}>{tr('money.col.sales')}</th>
+                <th className={cn(th, 'text-end')}>{tr('money.col.cost')}</th>
+                <th className={cn(th, 'text-end')}>{tr('money.col.profit')}</th>
+                <th className={cn(th, 'text-end')}>{tr('money.col.margin')}</th>
               </tr>
             </thead>
             <tbody>
@@ -222,7 +227,7 @@ function ReportBody({ r }: { r: Report }) {
                   <td className="max-w-[70mm] py-1.5 pe-2 text-[11px] font-medium">{p.name}</td>
                   <td className={cn(td, 'text-end')}>{p.units}</td>
                   <td className={cn(td, 'text-end')}>{dh(p.revenue)}</td>
-                  <td className={cn(td, 'text-end text-slate-500')}>{p.missingCost ? 'no cost' : dh(p.cost)}</td>
+                  <td className={cn(td, 'text-end text-slate-500')}>{p.missingCost ? tr('money.noCost') : dh(p.cost)}</td>
                   <td className={cn(td, 'text-end font-semibold', p.missingCost ? 'text-slate-400' : p.profit < 0 ? 'text-rose-600' : 'text-emerald-600')}>
                     {p.missingCost ? '—' : signed(p.profit)}
                   </td>
@@ -232,23 +237,23 @@ function ReportBody({ r }: { r: Report }) {
             </tbody>
           </table>
         ) : (
-          <p className="text-[11px] text-slate-500">No delivered sales in this period.</p>
+          <p className="text-[11px] text-slate-500">{tr('money.noDelivered')}</p>
         )}
       </section>
 
       {/* Orders */}
       <section className="mt-6">
-        <Title hint={`${orders.length} order${orders.length === 1 ? '' : 's'}`}>Orders</Title>
+        <Title hint={tr(orders.length === 1 ? 'money.rep.orders.one' : 'money.rep.orders.many', { count: orders.length })}>{tr('money.tab.orders')}</Title>
         {orders.length ? (
           <table className="w-full">
             <thead>
               <tr className="border-b border-slate-200">
-                <th className={cn(th, 'text-start')}>Order</th>
-                <th className={cn(th, 'text-start')}>Customer</th>
-                <th className={cn(th, 'text-start')}>Result</th>
-                <th className={cn(th, 'text-end')}>Received</th>
-                <th className={cn(th, 'text-end')}>Costs</th>
-                <th className={cn(th, 'text-end')}>Profit</th>
+                <th className={cn(th, 'text-start')}>{tr('money.col.order')}</th>
+                <th className={cn(th, 'text-start')}>{tr('money.col.customer')}</th>
+                <th className={cn(th, 'text-start')}>{tr('money.col.result')}</th>
+                <th className={cn(th, 'text-end')}>{tr('money.col.received')}</th>
+                <th className={cn(th, 'text-end')}>{tr('money.col.costs')}</th>
+                <th className={cn(th, 'text-end')}>{tr('money.col.profit')}</th>
               </tr>
             </thead>
             <tbody>
@@ -268,7 +273,7 @@ function ReportBody({ r }: { r: Report }) {
                     <td className={cn(td, 'text-end')}>{open ? <span className="text-slate-400">{dh(o.total)}</span> : dh(o.moneyIn)}</td>
                     <td className={cn(td, 'text-end text-slate-500')}>{c ? `−${dh(c)}` : '—'}</td>
                     <td className={cn(td, 'text-end font-semibold', open ? 'font-normal text-slate-400' : o.profit < 0 ? 'text-rose-600' : 'text-emerald-600')}>
-                      {open ? 'later' : signed(o.profit)}
+                      {open ? tr('money.rep.later') : signed(o.profit)}
                     </td>
                   </tr>
                 )
@@ -276,14 +281,14 @@ function ReportBody({ r }: { r: Report }) {
             </tbody>
           </table>
         ) : (
-          <p className="text-[11px] text-slate-500">No orders in this period.</p>
+          <p className="text-[11px] text-slate-500">{tr('money.noOrders')}</p>
         )}
       </section>
 
       {/* Expenses */}
       {r.expenses.length ? (
         <section className="mt-6 break-inside-avoid">
-          <Title hint={dh(t.expenses)}>Expenses</Title>
+          <Title hint={dh(t.expenses)}>{tr('money.bd.expenses')}</Title>
           <table className="w-full">
             <tbody>
               {r.expenses.map((e) => (
@@ -302,7 +307,7 @@ function ReportBody({ r }: { r: Report }) {
       ) : null}
 
       <footer className="mt-8 border-t border-slate-200 pt-2 text-[9px] text-slate-400">
-        Orders are counted on the day they were placed (Morocco time). Profit is counted once an order is delivered; parcels sent back count their delivery cost.
+        {tr('money.rep.footer')}
       </footer>
     </article>
   )
@@ -341,6 +346,7 @@ function FitPage({ children }: { children: ReactNode }) {
  * uses the browser's print dialog (Save as PDF).
  */
 export function ProfitReport() {
+  const tr = useAdminT()
   const [params, setParams] = useSearchParams()
   const raw = Number(params.get('days'))
   const range = (RANGES.some((x) => x.value === raw) ? raw : 30) as SalesRange
@@ -354,7 +360,7 @@ export function ProfitReport() {
 
   useEffect(() => {
     const prev = document.title
-    if (r) document.title = `${brandName()} profit report ${r.from} to ${r.to}`
+    if (r) document.title = at('money.rep.docTitle', { brand: brandName(), from: r.from, to: r.to })
     return () => {
       document.title = prev
     }
@@ -365,14 +371,14 @@ export function ProfitReport() {
       <style>{'@page { size: A4; margin: 12mm 14mm } html { -webkit-text-size-adjust: 100%; text-size-adjust: 100% } @media print { html, body { background: #fff !important } .fit-page { zoom: 1 !important; width: auto !important } .report { width: auto !important } }'}</style>
       <div className="mx-auto mb-2 flex max-w-[210mm] items-center justify-between gap-2 sm:mb-4 print:hidden">
         <select
-          aria-label="Period"
+          aria-label={tr('money.period')}
           value={range}
           onChange={(e) => setParams({ days: e.target.value }, { replace: true })}
           className="h-8 rounded-full border-0 bg-white px-3 text-[13px] font-medium text-slate-900 shadow-sm sm:hidden"
         >
           {RANGES.map((x) => (
             <option key={x.value} value={x.value}>
-              Last {x.label}
+              {tr('money.rep.last', { label: x.label })}
             </option>
           ))}
         </select>
@@ -389,16 +395,16 @@ export function ProfitReport() {
           ))}
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <span className="text-[11px] text-slate-600 max-md:hidden">In the print window choose “Save as PDF”</span>
+          <span className="text-[11px] text-slate-600 max-md:hidden">{tr('money.rep.pdfHint')}</span>
           <Button size="sm" className="h-8 px-3 text-[12px] sm:h-9 sm:text-sm" onClick={() => window.print()} disabled={!r}>
             <span className="sm:hidden">PDF</span>
-            <span className="max-sm:hidden">Download PDF</span>
+            <span className="max-sm:hidden">{tr('money.rep.downloadPdf')}</span>
           </Button>
         </div>
       </div>
 
       {report.isError ? (
-        <p className="mx-auto max-w-[210mm] rounded-xl bg-white p-6 text-sm text-rose-600">Could not load the report. Refresh the page to try again.</p>
+        <p className="mx-auto max-w-[210mm] rounded-xl bg-white p-6 text-sm text-rose-600">{tr('money.rep.error')}</p>
       ) : !r ? (
         <div className="grid place-items-center py-24">
           <Spinner />

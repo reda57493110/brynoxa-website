@@ -23,7 +23,6 @@ import { hasPermission } from '@/lib/permissions'
 import { useAuthStore } from '@/store/authStore'
 import {
   AD_KINDS,
-  AD_KIND_LABEL,
   AD_PLATFORMS,
   AD_PLATFORM_LABEL,
   roasLabel,
@@ -33,13 +32,16 @@ import {
 } from '@/lib/adTracking'
 import type { AdCampaign, AdCampaignPayload, AdCampaignRow, AdRange, AdResults } from '@/types/ads'
 import { moroccoDay } from '@/lib/moroccoDay'
+import { orderStatusLabel } from '@/lib/orderStatus'
+import { at } from '@/i18n/admin'
+import { useAdminT } from '@/store/adminLangStore'
 
 const RANGES: { value: AdRange; label: string }[] = [
-  { value: 7, label: 'Last 7 days' },
-  { value: 30, label: 'Last 30 days' },
-  { value: 90, label: 'Last 90 days' },
-  { value: 365, label: 'Last 12 months' },
-  { value: 0, label: 'Since the start' },
+  { value: 7, get label() { return at('money.ads.r7') } },
+  { value: 30, get label() { return at('money.ads.r30') } },
+  { value: 90, get label() { return at('money.ads.r90') } },
+  { value: 365, get label() { return at('money.ads.r365') } },
+  { value: 0, get label() { return at('money.ads.r0') } },
 ]
 
 // Today in Morocco time (not UTC: just after midnight it would still be yesterday)
@@ -50,9 +52,9 @@ const linkOf = (c: AdCampaign) => trackingLink(shopOrigin(), c.landingPath, c.tr
 async function copy(text: string) {
   try {
     await navigator.clipboard.writeText(text)
-    toast.success('Link copied — paste it in your ad or post')
+    toast.success(at('money.ads.copied'))
   } catch {
-    toast.error('Could not copy. Select the link and copy it.')
+    toast.error(at('money.ads.copyFail'))
   }
 }
 
@@ -80,12 +82,13 @@ const roasTone = (r: AdResults) => (r.roas === null ? undefined : r.roas >= 1 ? 
 
 /** Spent · orders · revenue · cost per order · return, small (a campaign card, a platform row) */
 function MiniResults({ r }: { r: AdResults }) {
+  const tr = useAdminT()
   const cells: [string, string, string?][] = [
-    ['Spent', formatCurrency(r.spent)],
-    ['Orders', String(r.orders)],
-    ['Revenue', formatCurrency(r.revenue)],
-    ['Per order', r.costPerOrder === null ? '—' : formatCurrency(r.costPerOrder)],
-    ['For 1 DH', roasLabel(r.roas), roasTone(r)],
+    [tr('money.ads.spent'), formatCurrency(r.spent)],
+    [tr('money.tab.orders'), String(r.orders)],
+    [tr('money.an.revenue'), formatCurrency(r.revenue)],
+    [tr('money.ads.perOrder'), r.costPerOrder === null ? '—' : formatCurrency(r.costPerOrder)],
+    [tr('money.ads.for1'), roasLabel(r.roas), roasTone(r)],
   ]
   return (
     <dl className="grid grid-cols-3 gap-x-3 gap-y-2 sm:grid-cols-5">
@@ -133,16 +136,17 @@ const formOf = (c: AdCampaign): FormState => ({
 
 /** Add / edit a campaign */
 function CampaignForm({ editing, onClose }: { editing: AdCampaign | null; onClose: () => void }) {
+  const tr = useAdminT()
   const qc = useQueryClient()
   const [form, setForm] = useState<FormState>(editing ? formOf(editing) : EMPTY)
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setForm((f) => ({ ...f, [k]: v }))
 
   const budget = form.budget.trim() === '' ? undefined : Number(form.budget)
   const errors = {
-    name: form.name.trim().length > 0 && form.name.trim().length < 2 ? '2 characters or more' : undefined,
-    landingPath: form.landingPath && !/^\/(?!\/)\S*$/.test(form.landingPath.trim()) ? 'Start with / — e.g. /shop or /products/…' : undefined,
-    budget: budget !== undefined && (!Number.isFinite(budget) || budget < 0) ? '0 or more' : undefined,
-    endDate: form.startDate && form.endDate && form.endDate < form.startDate ? 'Before the start date' : undefined,
+    name: form.name.trim().length > 0 && form.name.trim().length < 2 ? tr('money.ads.err.name') : undefined,
+    landingPath: form.landingPath && !/^\/(?!\/)\S*$/.test(form.landingPath.trim()) ? tr('money.ads.err.path') : undefined,
+    budget: budget !== undefined && (!Number.isFinite(budget) || budget < 0) ? tr('money.ads.err.budget') : undefined,
+    endDate: form.startDate && form.endDate && form.endDate < form.startDate ? tr('money.ads.err.end') : undefined,
   }
   const valid = form.name.trim().length >= 2 && !Object.values(errors).some(Boolean)
 
@@ -162,7 +166,7 @@ function CampaignForm({ editing, onClose }: { editing: AdCampaign | null; onClos
     },
     onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: ['admin-ads'] })
-      toast.success(editing ? 'Campaign saved' : 'Campaign added — copy its link into your ad')
+      toast.success(editing ? tr('money.ads.saved') : tr('money.ads.added'))
       if (!editing) void copy(linkOf(res.data.data))
       onClose()
     },
@@ -178,25 +182,25 @@ function CampaignForm({ editing, onClose }: { editing: AdCampaign | null; onClos
       }}
     >
       <div className="col-span-2">
-        <Input label="Name" value={form.name} maxLength={120} placeholder="e.g. Gaming PCs — November" onChange={(e) => set('name', e.target.value)} error={errors.name} required />
+        <Input label={tr('money.ads.name')} value={form.name} maxLength={120} placeholder={tr('money.ads.namePh')} onChange={(e) => set('name', e.target.value)} error={errors.name} required />
       </div>
       <Select
-        label="Platform"
+        label={tr('money.ads.platform')}
         value={form.platform}
         onChange={(e) => set('platform', e.target.value as AdPlatform)}
         options={AD_PLATFORMS.map((p) => ({ value: p, label: AD_PLATFORM_LABEL[p] }))}
       />
       <Select
-        label="Type"
+        label={tr('money.ads.type')}
         value={form.kind}
         onChange={(e) => set('kind', e.target.value as AdKind)}
-        options={AD_KINDS.map((k) => ({ value: k, label: AD_KIND_LABEL[k] }))}
+        options={AD_KINDS.map((k) => ({ value: k, label: tr(k === 'paid' ? 'money.adKind.paid' : 'money.adKind.organic') }))}
       />
-      <Input label="Starts" type="date" value={form.startDate} onChange={(e) => set('startDate', e.target.value)} />
-      <Input label="Ends (optional)" type="date" value={form.endDate} onChange={(e) => set('endDate', e.target.value)} error={errors.endDate} />
+      <Input label={tr('money.ads.starts')} type="date" value={form.startDate} onChange={(e) => set('startDate', e.target.value)} />
+      <Input label={tr('money.ads.ends')} type="date" value={form.endDate} onChange={(e) => set('endDate', e.target.value)} error={errors.endDate} />
       {form.kind === 'paid' ? (
         <Input
-          label="Planned budget (DH, optional)"
+          label={tr('money.ads.budget')}
           type="number"
           min={0}
           step="any"
@@ -207,7 +211,7 @@ function CampaignForm({ editing, onClose }: { editing: AdCampaign | null; onClos
       ) : null}
       <div className={form.kind === 'paid' ? '' : 'col-span-2'}>
         <Input
-          label="Page the link opens"
+          label={tr('money.ads.page')}
           value={form.landingPath}
           maxLength={300}
           placeholder="/"
@@ -216,19 +220,19 @@ function CampaignForm({ editing, onClose }: { editing: AdCampaign | null; onClos
         />
       </div>
       <div className="col-span-2">
-        <Textarea label="Notes (optional)" rows={2} maxLength={1000} value={form.notes} onChange={(e) => set('notes', e.target.value)} placeholder="Audience, product shown, what you are testing…" />
+        <Textarea label={tr('money.ads.notes')} rows={2} maxLength={1000} value={form.notes} onChange={(e) => set('notes', e.target.value)} placeholder={tr('money.ads.notesPh')} />
       </div>
       {editing ? (
-        <p className="col-span-2 text-[11px] text-[var(--fg-muted)]">The tracking link does not change, so ads already running keep counting.</p>
+        <p className="col-span-2 text-[11px] text-[var(--fg-muted)]">{tr('money.ads.editHint')}</p>
       ) : (
-        <p className="col-span-2 text-[11px] text-[var(--fg-muted)]">After saving, the campaign&apos;s link is copied: put it in the ad or the post.</p>
+        <p className="col-span-2 text-[11px] text-[var(--fg-muted)]">{tr('money.ads.newHint')}</p>
       )}
       <div className="col-span-2 flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onClose}>
-          Cancel
+          {tr('money.cancel')}
         </Button>
         <Button type="submit" loading={save.isPending} disabled={!valid}>
-          {editing ? 'Save' : 'Add campaign'}
+          {editing ? tr('money.save') : tr('money.ads.addCampaign')}
         </Button>
       </div>
     </form>
@@ -237,6 +241,7 @@ function CampaignForm({ editing, onClose }: { editing: AdCampaign | null; onClos
 
 /** Record money paid to the platform (counts in Profit too) */
 function SpendForm({ campaign, onClose }: { campaign: AdCampaign; onClose: () => void }) {
+  const tr = useAdminT()
   const qc = useQueryClient()
   const [amount, setAmount] = useState('')
   const [day, setDay] = useState(today())
@@ -248,7 +253,7 @@ function SpendForm({ campaign, onClose }: { campaign: AdCampaign; onClose: () =>
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-ads'] })
       qc.invalidateQueries({ queryKey: ['admin-profit'] })
-      toast.success(`${formatCurrency(n)} added to ${campaign.name}`)
+      toast.success(tr('money.ads.spendAdded', { amount: formatCurrency(n), name: campaign.name }))
       onClose()
     },
     onError: (e) => toast.error(getErrorMessage(e)),
@@ -261,18 +266,18 @@ function SpendForm({ campaign, onClose }: { campaign: AdCampaign; onClose: () =>
         if (valid) add.mutate()
       }}
     >
-      <Input label="Amount (DH)" type="number" min={0} step="any" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus required />
-      <Input label="Day" type="date" value={day} max={today()} onChange={(e) => setDay(e.target.value)} required />
+      <Input label={tr('money.amountDh')} type="number" min={0} step="any" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus required />
+      <Input label={tr('money.ads.day')} type="date" value={day} max={today()} onChange={(e) => setDay(e.target.value)} required />
       <div className="col-span-2">
-        <Input label="Note (optional)" value={note} maxLength={300} placeholder="e.g. Meta invoice, card top-up" onChange={(e) => setNote(e.target.value)} />
+        <Input label={tr('money.ads.note')} value={note} maxLength={300} placeholder={tr('money.ads.notePh')} onChange={(e) => setNote(e.target.value)} />
       </div>
-      <p className="col-span-2 text-[11px] text-[var(--fg-muted)]">Also counted in Profit, as an &quot;Ads&quot; expense.</p>
+      <p className="col-span-2 text-[11px] text-[var(--fg-muted)]">{tr('money.ads.spendHint')}</p>
       <div className="col-span-2 flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onClose}>
-          Cancel
+          {tr('money.cancel')}
         </Button>
         <Button type="submit" loading={add.isPending} disabled={!valid}>
-          Add spending
+          {tr('money.ads.addSpending')}
         </Button>
       </div>
     </form>
@@ -281,6 +286,7 @@ function SpendForm({ campaign, onClose }: { campaign: AdCampaign; onClose: () =>
 
 /** A campaign: its link, everything spent and the orders it brought */
 function CampaignDetail({ id }: { id: string }) {
+  const tr = useAdminT()
   const qc = useQueryClient()
   const detail = useQuery({
     queryKey: ['admin-ads', 'detail', id],
@@ -291,7 +297,7 @@ function CampaignDetail({ id }: { id: string }) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-ads'] })
       qc.invalidateQueries({ queryKey: ['admin-profit'] })
-      toast.success('Spending removed')
+      toast.success(tr('money.ads.spendRemoved'))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
@@ -302,19 +308,19 @@ function CampaignDetail({ id }: { id: string }) {
   return (
     <div className="space-y-4">
       <div>
-        <p className="mb-1 text-xs font-medium text-[var(--fg-muted)]">Tracking link</p>
+        <p className="mb-1 text-xs font-medium text-[var(--fg-muted)]">{tr('money.ads.link')}</p>
         <div className="flex min-w-0 items-center gap-2">
           <code className="min-w-0 flex-1 truncate rounded-lg bg-[var(--bg-muted)] px-2.5 py-2 text-xs" title={link}>
             {link}
           </code>
           <Button size="sm" variant="outline" onClick={() => copy(link)}>
-            Copy
+            {tr('money.ads.copy')}
           </Button>
         </div>
       </div>
       {campaign.notes ? <p className="whitespace-pre-line text-sm text-[var(--fg-muted)]">{campaign.notes}</p> : null}
       <div>
-        <p className="mb-1.5 text-xs font-medium text-[var(--fg-muted)]">Spending ({spends.length})</p>
+        <p className="mb-1.5 text-xs font-medium text-[var(--fg-muted)]">{tr('money.ads.spending', { count: spends.length })}</p>
         {spends.length ? (
           <ul className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)]">
             {spends.map((s) => (
@@ -326,7 +332,7 @@ function CampaignDetail({ id }: { id: string }) {
                   type="button"
                   onClick={() => removeSpend.mutate(s._id)}
                   disabled={removeSpend.isPending}
-                  aria-label={`Remove ${formatCurrency(s.amount)} of ${formatDate(s.day)}`}
+                  aria-label={tr('money.ads.removeAria', { amount: formatCurrency(s.amount), date: formatDate(s.day) })}
                   className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[var(--fg-muted)] hover:text-[var(--danger)]"
                 >
                   <SiteIcon name="trash" size={13} />
@@ -335,11 +341,11 @@ function CampaignDetail({ id }: { id: string }) {
             ))}
           </ul>
         ) : (
-          <p className="text-xs text-[var(--fg-muted)]">{campaign.kind === 'organic' ? 'Free post: nothing to pay.' : 'Nothing recorded yet.'}</p>
+          <p className="text-xs text-[var(--fg-muted)]">{campaign.kind === 'organic' ? tr('money.ads.free') : tr('money.ads.nothing')}</p>
         )}
       </div>
       <div>
-        <p className="mb-1.5 text-xs font-medium text-[var(--fg-muted)]">Latest orders through the link ({orders.length})</p>
+        <p className="mb-1.5 text-xs font-medium text-[var(--fg-muted)]">{tr('money.ads.latest', { count: orders.length })}</p>
         {orders.length ? (
           <ul className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)]">
             {orders.map((o) => (
@@ -347,14 +353,14 @@ function CampaignDetail({ id }: { id: string }) {
                 <Link to={`/admin/orders/${o._id}`} className={cn('flex items-center gap-3 px-3 py-2 text-sm hover:bg-[var(--bg-muted)]', !o.counted && 'opacity-60')}>
                   <span className="min-w-0 flex-1 truncate font-medium">{o.orderNumber}</span>
                   <span className="hidden text-xs text-[var(--fg-muted)] sm:inline">{formatDate(o.createdAt)}</span>
-                  <Badge variant={o.counted ? 'muted' : 'danger'}>{o.status.replace(/_/g, ' ')}</Badge>
+                  <Badge variant={o.counted ? 'muted' : 'danger'}>{orderStatusLabel(o.status)}</Badge>
                   <span className="font-semibold tabular-nums">{formatCurrency(o.total)}</span>
                 </Link>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-xs text-[var(--fg-muted)]">No order yet. Orders count when the customer came through the link (up to 30 days before ordering).</p>
+          <p className="text-xs text-[var(--fg-muted)]">{tr('money.ads.noOrder')}</p>
         )}
       </div>
     </div>
@@ -374,12 +380,13 @@ function CampaignCard({
   onEdit: () => void
   onDelete: () => void
 }) {
+  const tr = useAdminT()
   const qc = useQueryClient()
   const toggle = useMutation({
     mutationFn: () => adminApi.ads.update(c._id, { isActive: !c.isActive }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-ads'] })
-      toast.success(c.isActive ? 'Campaign marked as ended' : 'Campaign running again')
+      toast.success(c.isActive ? tr('money.ads.endedToast') : tr('money.ads.runAgainToast'))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
@@ -391,14 +398,14 @@ function CampaignCard({
           <p className="truncate font-semibold hover:text-[var(--brand-text)]">{c.name}</p>
           <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--fg-muted)]">
             <Badge variant="brand">{AD_PLATFORM_LABEL[c.platform]}</Badge>
-            <Badge variant="muted">{AD_KIND_LABEL[c.kind]}</Badge>
+            <Badge variant="muted">{tr(c.kind === 'paid' ? 'money.adKind.paid' : 'money.adKind.organic')}</Badge>
             <span>
               {c.startDate ? formatDate(c.startDate) : '—'}
               {c.endDate ? ` → ${formatDate(c.endDate)}` : ''}
             </span>
           </p>
         </button>
-        <Badge variant={c.isActive ? 'success' : 'muted'}>{c.isActive ? 'Running' : 'Ended'}</Badge>
+        <Badge variant={c.isActive ? 'success' : 'muted'}>{c.isActive ? tr('money.ads.running') : tr('money.ads.ended')}</Badge>
       </div>
 
       <div className="mt-3">
@@ -408,9 +415,9 @@ function CampaignCard({
       {c.budget ? (
         <div className="mt-2.5">
           <div className="flex justify-between text-[11px] text-[var(--fg-muted)]">
-            <span>Budget {formatCurrency(c.budget)}</span>
+            <span>{tr('money.ads.budgetAmt', { amount: formatCurrency(c.budget) })}</span>
             <span className={cn((c.budgetLeft ?? 0) < 0 && 'text-[var(--danger)]')}>
-              {(c.budgetLeft ?? 0) < 0 ? `${formatCurrency(-(c.budgetLeft ?? 0))} over` : `${formatCurrency(c.budgetLeft ?? 0)} left`}
+              {(c.budgetLeft ?? 0) < 0 ? tr('money.ads.over', { amount: formatCurrency(-(c.budgetLeft ?? 0)) }) : tr('money.ads.left', { amount: formatCurrency(c.budgetLeft ?? 0) })}
             </span>
           </div>
           <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-[var(--bg-muted)]">
@@ -421,24 +428,24 @@ function CampaignCard({
 
       <div className="mt-3 flex flex-wrap gap-1.5">
         <Button size="sm" variant="outline" onClick={() => copy(linkOf(c))}>
-          <SiteIcon name="external" size={13} /> Copy link
+          <SiteIcon name="external" size={13} /> {tr('money.ads.copyLink')}
         </Button>
         {c.kind === 'paid' ? (
           <Button size="sm" onClick={onSpend}>
-            <SiteIcon name="plus" size={13} /> Add spending
+            <SiteIcon name="plus" size={13} /> {tr('money.ads.addSpending')}
           </Button>
         ) : null}
         <Button size="sm" variant="ghost" onClick={onDetail}>
-          Details
+          {tr('money.ads.details')}
         </Button>
         <span className="ms-auto flex gap-1">
           <Button size="sm" variant="ghost" disabled={toggle.isPending} onClick={() => toggle.mutate()}>
-            {c.isActive ? 'End' : 'Run again'}
+            {c.isActive ? tr('money.ads.end') : tr('money.ads.runAgain')}
           </Button>
-          <button type="button" onClick={onEdit} aria-label={`Edit ${c.name}`} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--fg-muted)] hover:text-[var(--fg)]">
+          <button type="button" onClick={onEdit} aria-label={tr('money.ads.editAria', { name: c.name })} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--fg-muted)] hover:text-[var(--fg)]">
             <SiteIcon name="pencil" size={14} />
           </button>
-          <button type="button" onClick={onDelete} aria-label={`Delete ${c.name}`} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--fg-muted)] hover:text-[var(--danger)]">
+          <button type="button" onClick={onDelete} aria-label={tr('money.ads.deleteAria', { name: c.name })} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--fg-muted)] hover:text-[var(--danger)]">
             <SiteIcon name="trash" size={14} />
           </button>
         </span>
@@ -449,6 +456,7 @@ function CampaignCard({
 
 /** Admin → Ads & social media: campaigns, what they cost and the orders they bring */
 export function Ads() {
+  const tr = useAdminT()
   const qc = useQueryClient()
   const [days, setDays] = useState<AdRange>(30)
   const [platform, setPlatform] = useState<AdPlatform | 'all'>('all')
@@ -468,7 +476,7 @@ export function Ads() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-ads'] })
       setDeleting(null)
-      toast.success('Campaign deleted')
+      toast.success(tr('money.ads.deleted'))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
@@ -488,12 +496,12 @@ export function Ads() {
   return (
     <div className="min-w-0 space-y-4 sm:space-y-6">
       <AdminHeader
-        title="Ads & campaigns"
-        description="Your ads and posts, what they cost you and the orders they bring."
+        title={tr('money.ads.title')}
+        description={tr('money.ads.desc')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Select
-              aria-label="Period"
+              aria-label={tr('money.period')}
               value={String(days)}
               onChange={(e) => setDays(Number(e.target.value) as AdRange)}
               options={RANGES.map((r) => ({ value: String(r.value), label: r.label }))}
@@ -504,7 +512,7 @@ export function Ads() {
                 setFormOpen(true)
               }}
             >
-              <SiteIcon name="plus" size={14} /> New campaign
+              <SiteIcon name="plus" size={14} /> {tr('money.ads.new')}
             </Button>
           </div>
         }
@@ -519,27 +527,27 @@ export function Ads() {
       ) : (
         <>
           <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-5">
-            <Figure label="Spent on ads" value={formatCurrency(t.spent)} hint={data.otherSpent ? `incl. ${formatCurrency(data.otherSpent)} with no campaign` : `${t.active} running · ${t.campaigns} in all`} />
-            <Figure label="Orders from ads" value={String(t.orders)} hint="Cancelled / returned not counted" />
-            <Figure label="Revenue from ads" value={formatCurrency(t.revenue)} />
-            <Figure label="Cost per order" value={t.costPerOrder === null ? '—' : formatCurrency(t.costPerOrder)} hint="Spent ÷ orders" />
+            <Figure label={tr('money.ads.fSpent')} value={formatCurrency(t.spent)} hint={data.otherSpent ? tr('money.ads.inclOther', { amount: formatCurrency(data.otherSpent) }) : tr('money.ads.runningAll', { active: t.active, total: t.campaigns })} />
+            <Figure label={tr('money.ads.fOrders')} value={String(t.orders)} hint={tr('money.ads.fOrdersHint')} />
+            <Figure label={tr('money.ads.fRevenue')} value={formatCurrency(t.revenue)} />
+            <Figure label={tr('money.ads.fCpo')} value={t.costPerOrder === null ? '—' : formatCurrency(t.costPerOrder)} hint={tr('money.ads.fCpoHint')} />
             <div className="col-span-2 lg:col-span-1">
-              <Figure label="For 1 DH spent" value={roasLabel(t.roas)} hint="of sales come back" tone={roasTone(t)} />
+              <Figure label={tr('money.ads.fFor1')} value={roasLabel(t.roas)} hint={tr('money.ads.fFor1Hint')} tone={roasTone(t)} />
             </div>
           </div>
 
           {canSettings && !pixelsSet ? (
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-dashed border-[var(--border)] px-3 py-2.5 text-xs text-[var(--fg-muted)]">
               <SiteIcon name="alert" size={14} className="text-[var(--warning)]" />
-              Facebook, Instagram and TikTok do not see your orders yet, so they cannot aim your ads at buyers.
+              {tr('money.ads.pixels')}
               <Link to="/admin/settings?tab=tracking" className="font-semibold text-[var(--brand-text)] hover:underline">
-                Add your pixels →
+                {tr('money.ads.addPixels')}
               </Link>
             </p>
           ) : null}
 
           {data.platforms.length ? (
-            <Panel title="By platform" description="Where your money and your orders come from." compact>
+            <Panel title={tr('money.ads.byPlatform')} description={tr('money.ads.byPlatformDesc')} compact>
               <ul className="divide-y divide-[var(--border)]">
                 {data.platforms.map((p) => (
                   <li key={p.platform} className="flex flex-col gap-2 py-2.5 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:gap-4">
@@ -550,7 +558,7 @@ export function Ads() {
                     >
                       {AD_PLATFORM_LABEL[p.platform]}
                       <span className="text-[11px] font-normal text-[var(--fg-muted)]">
-                        {p.campaigns} campaign{p.campaigns === 1 ? '' : 's'}
+                        {tr(p.campaigns === 1 ? 'money.ads.campaigns.one' : 'money.ads.campaigns.many', { count: p.campaigns })}
                       </span>
                     </button>
                     <div className="min-w-0 flex-1">
@@ -561,7 +569,7 @@ export function Ads() {
               </ul>
               {data.otherLinks.orders ? (
                 <p className="mt-3 text-[11px] text-[var(--fg-muted)]">
-                  {data.otherLinks.orders} order{data.otherLinks.orders === 1 ? '' : 's'} ({formatCurrency(data.otherLinks.revenue)}) came through links of a deleted or unknown campaign — counted in the platform totals.
+                  {tr(data.otherLinks.orders === 1 ? 'money.ads.otherLinks.one' : 'money.ads.otherLinks.many', { count: data.otherLinks.orders, amount: formatCurrency(data.otherLinks.revenue) })}
                 </p>
               ) : null}
             </Panel>
@@ -570,11 +578,11 @@ export function Ads() {
           <section className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-semibold">
-                Campaigns {platform === 'all' ? '' : `· ${AD_PLATFORM_LABEL[platform]}`}
+                {tr('money.ads.campaignsTitle')} {platform === 'all' ? '' : `· ${AD_PLATFORM_LABEL[platform]}`}
               </h2>
               {platform !== 'all' ? (
                 <button type="button" onClick={() => setPlatform('all')} className="text-xs font-semibold text-[var(--brand-text)] hover:underline">
-                  Show all platforms
+                  {tr('money.ads.showAll')}
                 </button>
               ) : null}
             </div>
@@ -596,12 +604,12 @@ export function Ads() {
               </ul>
             ) : (
               <div className="rounded-2xl border border-dashed border-[var(--border)] px-4 py-8 text-sm">
-                <p className="text-center font-semibold">How it works</p>
+                <p className="text-center font-semibold">{tr('money.ads.how')}</p>
                 <ol className="mx-auto mt-3 max-w-md list-decimal space-y-1.5 ps-5 text-[var(--fg-muted)]">
-                  <li>Add a campaign: the platform, paid ad or free post, the dates and a budget.</li>
-                  <li>Copy its link and put it in your ad, post, story or bio.</li>
-                  <li>Each time you pay the platform, add the amount (it counts in Profit too).</li>
-                  <li>Orders made through the link are counted here: cost per order and what 1 DH brings back.</li>
+                  <li>{tr('money.ads.step1')}</li>
+                  <li>{tr('money.ads.step2')}</li>
+                  <li>{tr('money.ads.step3')}</li>
+                  <li>{tr('money.ads.step4')}</li>
                 </ol>
                 <div className="mt-4 flex justify-center">
                   <Button
@@ -610,7 +618,7 @@ export function Ads() {
                       setFormOpen(true)
                     }}
                   >
-                    <SiteIcon name="plus" size={14} /> Add your first campaign
+                    <SiteIcon name="plus" size={14} /> {tr('money.ads.first')}
                   </Button>
                 </div>
               </div>
@@ -619,10 +627,10 @@ export function Ads() {
         </>
       )}
 
-      <Modal open={formOpen} onClose={() => setFormOpen(false)} title={editing ? `Edit ${editing.name}` : 'New campaign'}>
+      <Modal open={formOpen} onClose={() => setFormOpen(false)} title={editing ? tr('money.ads.editTitle', { name: editing.name }) : tr('money.ads.new')}>
         {formOpen ? <CampaignForm key={editing?._id ?? 'new'} editing={editing} onClose={() => setFormOpen(false)} /> : null}
       </Modal>
-      <Modal open={Boolean(spendFor)} onClose={() => setSpendFor(null)} title={spendFor ? `Spending · ${spendFor.name}` : ''} size="sm">
+      <Modal open={Boolean(spendFor)} onClose={() => setSpendFor(null)} title={spendFor ? tr('money.ads.spendTitle', { name: spendFor.name }) : ''} size="sm">
         {spendFor ? <SpendForm campaign={spendFor} onClose={() => setSpendFor(null)} /> : null}
       </Modal>
       <Modal open={Boolean(detailOf)} onClose={() => setDetailOf(null)} title={detailOf?.name ?? ''} size="lg">
@@ -630,9 +638,9 @@ export function Ads() {
       </Modal>
       <ConfirmDialog
         open={Boolean(deleting)}
-        title="Delete this campaign?"
-        description="Its link stops being counted here. The money already spent stays in Profit as ads expenses."
-        confirmLabel="Delete"
+        title={tr('money.ads.delTitle')}
+        description={tr('money.ads.delDesc')}
+        confirmLabel={tr('money.delete')}
         loading={remove.isPending}
         onClose={() => setDeleting(null)}
         onConfirm={() => deleting && remove.mutate(deleting._id)}

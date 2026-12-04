@@ -5,6 +5,7 @@ import { getErrorMessage } from '@/api/client'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Textarea } from '@/components/ui/Textarea'
+import { useAdminT } from '@/store/adminLangStore'
 import { toast } from '@/store/toastStore'
 import type { RepairDetail, RepairStatus } from '@/types'
 import { REPAIR_STATUS_LABELS, invalidateInventory, nativeSelect, parseList } from './MovementLabels'
@@ -15,6 +16,7 @@ const WORK_STATUSES: WorkStatus[] = ['awaiting-diagnosis', 'awaiting-parts', 'in
 /** Diagnosis / progress updates while a repair is open. */
 export function RepairWorkForm({ repair }: { repair: RepairDetail }) {
   const qc = useQueryClient()
+  const tr = useAdminT()
   const [status, setStatus] = useState<WorkStatus>(
     (WORK_STATUSES as RepairStatus[]).includes(repair.status) ? (repair.status as WorkStatus) : 'awaiting-diagnosis'
   )
@@ -25,9 +27,9 @@ export function RepairWorkForm({ repair }: { repair: RepairDetail }) {
   const [note, setNote] = useState('')
 
   const c = cost.trim() === '' ? 0 : Number(cost)
-  const costError = !Number.isFinite(c) || c < 0 ? 'Enter 0 or more' : undefined
+  const costError = !Number.isFinite(c) || c < 0 ? tr('ops.work.costError') : undefined
   const partList = parseList(parts)
-  const partsError = partList.length > 30 ? 'At most 30 parts' : partList.some((p) => p.length > 120) ? 'Each part at most 120 characters' : undefined
+  const partsError = partList.length > 30 ? tr('ops.work.partsMax') : partList.some((p) => p.length > 120) ? tr('ops.work.partLen') : undefined
 
   const save = useMutation({
     mutationFn: async () =>
@@ -44,7 +46,7 @@ export function RepairWorkForm({ repair }: { repair: RepairDetail }) {
     onSuccess: () => {
       invalidateInventory(qc)
       setNote('')
-      toast.success('Repair updated')
+      toast.success(tr('ops.work.updated'))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
@@ -58,10 +60,10 @@ export function RepairWorkForm({ repair }: { repair: RepairDetail }) {
         if (!costError && !partsError) save.mutate()
       }}
     >
-      <h2 className="font-semibold">Work</h2>
+      <h2 className="font-semibold">{tr('ops.work.title')}</h2>
       <div className="grid min-w-0 gap-3 sm:grid-cols-3">
         <label className="flex min-w-0 flex-col gap-1.5 text-sm">
-          <span className="font-medium">Status</span>
+          <span className="font-medium">{tr('ops.col.status')}</span>
           <select className={nativeSelect} value={status} onChange={(e) => setStatus(e.target.value as WorkStatus)}>
             {WORK_STATUSES.map((s) => (
               <option key={s} value={s}>
@@ -70,9 +72,9 @@ export function RepairWorkForm({ repair }: { repair: RepairDetail }) {
             ))}
           </select>
         </label>
-        <Input label="Technician" maxLength={120} value={technician} onChange={(e) => setTechnician(e.target.value)} />
+        <Input label={tr('ops.col.technician')} maxLength={120} value={technician} onChange={(e) => setTechnician(e.target.value)} />
         <Input
-          label="Repair cost (DH)"
+          label={tr('ops.work.cost')}
           type="number"
           inputMode="decimal"
           min={0}
@@ -82,18 +84,18 @@ export function RepairWorkForm({ repair }: { repair: RepairDetail }) {
           error={costError}
         />
       </div>
-      <Textarea label="Diagnosis" rows={2} className="min-h-16" maxLength={1000} value={diagnosis} onChange={(e) => setDiagnosis(e.target.value)} />
+      <Textarea label={tr('ops.rep.diagnosis')} rows={2} className="min-h-16" maxLength={1000} value={diagnosis} onChange={(e) => setDiagnosis(e.target.value)} />
       <Textarea
-        label="Parts replaced (comma or one per line)"
+        label={tr('ops.work.parts')}
         rows={2}
         className="min-h-16"
         value={parts}
         onChange={(e) => setParts(e.target.value)}
         error={partsError}
       />
-      <Input label="Note for history" maxLength={500} placeholder="Optional" value={note} onChange={(e) => setNote(e.target.value)} />
+      <Input label={tr('ops.work.note')} maxLength={500} placeholder={tr('ops.optional')} value={note} onChange={(e) => setNote(e.target.value)} />
       <Button type="submit" size="sm" loading={save.isPending}>
-        Save
+        {tr('ops.save')}
       </Button>
     </form>
   )

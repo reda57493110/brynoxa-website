@@ -38,6 +38,6 @@ test('the editor: a Suggestions panel with reasons, tick, approve, add one, hide
   assert.ok(ui.includes('function SuggestionsPanel('));
   assert.equal((ui.match(/<SuggestionsPanel/g) || []).length, 2, 'shown when there are picks and when there are none');
   for (const k of ['together', 'compatible', 'gaming', 'bestseller', 'featured', 'fits']) assert.ok(ui.includes(`  ${k}: '`), k);
-  assert.ok(ui.includes('Approve {kept.length}'));
+  assert.ok(ui.includes("tr('pe.cs.approve', { count: kept.length })"));
   assert.ok(!ui.includes('Automatic for now'), 'no more "Automatic"');
 });

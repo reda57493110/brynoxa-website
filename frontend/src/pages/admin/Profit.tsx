@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { ORDER_ORIGIN_LABEL, originOf } from '@/lib/orderOrigin'
+import { originOf } from '@/lib/orderOrigin'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { adminApi } from '@/api/adminApi'
@@ -22,29 +22,32 @@ import { cn } from '@/lib/cn'
 import { toast } from '@/store/toastStore'
 import type { ExpenseCategory, ProfitOrderKind, ProfitOrderRow, ProfitReport, SalesRange } from '@/types'
 import { moroccoDay } from '@/lib/moroccoDay'
+import { at } from '@/i18n/admin'
+import { useAdminT } from '@/store/adminLangStore'
+import type { AdminKey } from '@/i18n/admin'
 
 const RANGES: { value: SalesRange; label: string }[] = [
-  { value: 7, label: '7d' },
-  { value: 30, label: '30d' },
-  { value: 90, label: '90d' },
-  { value: 180, label: '6m' },
-  { value: 365, label: '1y' },
+  { value: 7, get label() { return at('money.r7') } },
+  { value: 30, get label() { return at('money.r30') } },
+  { value: 90, get label() { return at('money.r90') } },
+  { value: 180, get label() { return at('money.r180') } },
+  { value: 365, get label() { return at('money.r365') } },
 ]
 
 const TABS = [
-  { id: 'costs', label: 'Product costs' },
-  { id: 'orders', label: 'Orders' },
-  { id: 'products', label: 'Sold products' },
-  { id: 'expenses', label: 'Expenses' },
-  { id: 'courier', label: 'Courier prices' },
+  { id: 'costs', get label() { return at('money.tab.costs') } },
+  { id: 'orders', get label() { return at('money.tab.orders') } },
+  { id: 'products', get label() { return at('money.tab.products') } },
+  { id: 'expenses', get label() { return at('money.tab.expenses') } },
+  { id: 'courier', get label() { return at('money.tab.courier') } },
 ] as const
 type Tab = (typeof TABS)[number]['id']
 
 const KIND_LABEL: Record<ProfitOrderKind, string> = {
-  sale: 'Sold',
-  failed: 'Not delivered',
-  open: 'In progress',
-  cancelled: 'Cancelled',
+  get sale() { return at('money.kind.sale') },
+  get failed() { return at('money.kind.failed') },
+  get open() { return at('money.kind.open') },
+  get cancelled() { return at('money.kind.cancelled') },
 }
 const KIND_TONE: Record<ProfitOrderKind, string> = {
   sale: 'bg-[color-mix(in_srgb,var(--success)_15%,transparent)] text-[var(--success)]',
@@ -54,13 +57,13 @@ const KIND_TONE: Record<ProfitOrderKind, string> = {
 }
 
 const EXPENSE_LABEL: Record<ExpenseCategory, string> = {
-  ads: 'Ads & marketing',
-  packaging: 'Packaging',
-  delivery: 'Delivery & courier',
-  rent: 'Rent & bills',
-  salaries: 'Salaries',
-  tools: 'Tools & subscriptions',
-  other: 'Other',
+  get ads() { return at('money.exp.ads') },
+  get packaging() { return at('money.exp.packaging') },
+  get delivery() { return at('money.exp.delivery') },
+  get rent() { return at('money.exp.rent') },
+  get salaries() { return at('money.exp.salaries') },
+  get tools() { return at('money.exp.tools') },
+  get other() { return at('money.exp.other') },
 }
 
 const money = (n: number) => formatCurrency(n)
@@ -77,6 +80,7 @@ function parseAmount(v: string): number | null | undefined {
 
 /** Where the money went: money in, each cost, what is left. */
 function Breakdown({ r }: { r: ProfitReport }) {
+  const tr = useAdminT()
   const t = r.totals
   const [open, setOpen] = useState(false)
   const line = (label: ReactNode, value: number, hint?: ReactNode, negative = true) => (
@@ -99,8 +103,8 @@ function Breakdown({ r }: { r: ProfitReport }) {
         className="flex w-full items-center gap-3 px-3 py-3 text-start transition hover:bg-[var(--bg-muted)] sm:px-5"
       >
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold">Where the money went</span>
-          <span className="block text-xs text-[var(--fg-muted)]">{open ? `${dayLabel(r.from)} – ${dayLabel(r.to)} · orders by the day they were placed` : 'Click to see each cost'}</span>
+          <span className="block text-sm font-semibold">{tr('money.bd.title')}</span>
+          <span className="block text-xs text-[var(--fg-muted)]">{open ? tr('money.bd.openHint', { from: dayLabel(r.from), to: dayLabel(r.to) }) : tr('money.bd.closedHint')}</span>
         </span>
         <span className={cn('shrink-0 font-display text-base font-semibold tabular-nums', t.netProfit < 0 ? 'text-[var(--danger)]' : 'text-[var(--success)]')}>
           {signed(t.netProfit)}
@@ -111,37 +115,37 @@ function Breakdown({ r }: { r: ProfitReport }) {
       <div className="space-y-3 border-t border-[var(--border)] px-3 py-3 sm:px-5 sm:py-4">
       <dl className="divide-y divide-[var(--border)] text-sm">
         {line(
-          'Money received',
+          tr('money.bd.received'),
           t.moneyIn + (t.refundsAfterSale ?? 0),
           <>
-            {t.sales} delivered sale{t.sales === 1 ? '' : 's'}
-            {t.shippingCharged > 0 ? ` · incl. ${money(t.shippingCharged)} shipping paid by customers` : ''}
-            {t.moneyIn > t.salesValue ? ` · ${money(t.moneyIn - t.salesValue)} deposits kept` : ''}
+            {tr(t.sales === 1 ? 'money.bd.sales.one' : 'money.bd.sales.many', { count: t.sales })}
+            {t.shippingCharged > 0 ? tr('money.bd.inclShipping', { amount: money(t.shippingCharged) }) : ''}
+            {t.moneyIn > t.salesValue ? tr('money.bd.deposits', { amount: money(t.moneyIn - t.salesValue) }) : ''}
           </>,
           false
         )}
-        {line('Product cost', t.productCost + (t.stockBack ?? 0), 'What the products sold cost you')}
+        {line(tr('money.bd.productCost'), t.productCost + (t.stockBack ?? 0), tr('money.bd.productCostHint'))}
         {t.refundsAfterSale > 0
-          ? line('Money given back', t.refundsAfterSale, 'Refunds after a delivery, counted on the day you paid them')
+          ? line(tr('money.bd.givenBack'), t.refundsAfterSale, tr('money.bd.givenBackHint'))
           : null}
         {t.stockBack > 0
-          ? line('Products that came back', t.stockBack, 'Their cost is back in your stock (on the day they came back)', false)
+          ? line(tr('money.bd.cameBack'), t.stockBack, tr('money.bd.cameBackHint'), false)
           : null}
         {t.writeOffs > 0
-          ? line('Written off (lost stock)', t.writeOffs, 'Broken or lost products, at what they cost you')
+          ? line(tr('money.bd.writeOffs'), t.writeOffs, tr('money.bd.writeOffsHint'))
           : null}
         {line(
-          'Delivery (courier)',
+          tr('money.bd.delivery'),
           t.delivery,
           <>
-            {money(r.courierCosts.delivered)} per delivered parcel · {money(r.courierCosts.returned)} per returned parcel
+            {tr('money.bd.deliveryHint', { delivered: money(r.courierCosts.delivered), returned: money(r.courierCosts.returned) })}
           </>
         )}
-        {t.fees > 0 ? line('Transfer fees you covered', t.fees, 'Taken off what the courier collected') : null}
-        {t.other > 0 ? line('Other order costs', t.other, 'Packaging, gifts… added per order') : null}
-        {line('Expenses', t.expenses, r.expensesByCategory.map((c) => `${EXPENSE_LABEL[c.category]} ${formatCurrencyRounded(c.amount)}`).join(' · ') || 'Ads, rent, packaging… (Expenses tab)')}
+        {t.fees > 0 ? line(tr('money.bd.fees'), t.fees, tr('money.bd.feesHint')) : null}
+        {t.other > 0 ? line(tr('money.bd.other'), t.other, tr('money.bd.otherHint')) : null}
+        {line(tr('money.bd.expenses'), t.expenses, r.expensesByCategory.map((c) => `${EXPENSE_LABEL[c.category]} ${formatCurrencyRounded(c.amount)}`).join(' · ') || tr('money.bd.expensesHint'))}
         <div className="flex items-baseline justify-between gap-3 pt-2.5">
-          <dt className="font-semibold">Net profit</dt>
+          <dt className="font-semibold">{tr('money.bd.net')}</dt>
           <dd className={cn('font-display text-lg font-semibold tabular-nums', t.netProfit < 0 ? 'text-[var(--danger)]' : 'text-[var(--success)]')}>
             {signed(t.netProfit)}
           </dd>
@@ -149,8 +153,8 @@ function Breakdown({ r }: { r: ProfitReport }) {
       </dl>
       {t.failed > 0 || t.open > 0 ? (
         <p className="text-xs text-[var(--fg-muted)]">
-          {t.failed > 0 ? `${t.failed} parcel${t.failed === 1 ? '' : 's'} not delivered cost you ${money(Math.max(0, t.failedLoss))} (included above). ` : ''}
-          {t.open > 0 ? `${t.open} order${t.open === 1 ? '' : 's'} still in progress (${money(t.openValue)}) count once delivered.` : ''}
+          {t.failed > 0 ? tr(t.failed === 1 ? 'money.bd.failed.one' : 'money.bd.failed.many', { count: t.failed, amount: money(Math.max(0, t.failedLoss)) }) : ''}
+          {t.open > 0 ? tr(t.open === 1 ? 'money.bd.open.one' : 'money.bd.open.many', { count: t.open, amount: money(t.openValue) }) : ''}
         </p>
       ) : null}
       </div>
@@ -160,19 +164,20 @@ function Breakdown({ r }: { r: ProfitReport }) {
 }
 
 const ADJUSTMENT_LABEL: Record<'refund' | 'returned' | 'write-off', string> = {
-  refund: 'Money given back',
-  returned: 'Came back to stock',
-  'write-off': 'Written off',
+  get refund() { return at('money.adj.refund') },
+  get returned() { return at('money.adj.returned') },
+  get 'write-off'() { return at('money.adj.writeOff') },
 }
 
 /** What happened after deliveries in the period (each on its own day): refunds, returns, write-offs. */
 function AfterDelivery({ r }: { r: ProfitReport }) {
+  const tr = useAdminT()
   const rows = r.adjustments ?? []
   if (!rows.length) return null
   return (
     <section className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-3 sm:rounded-2xl sm:px-5">
-      <p className="text-sm font-semibold">After delivery: refunds, returns, write-offs</p>
-      <p className="text-xs text-[var(--fg-muted)]">Counted on the day they happened (the sale itself stays on its own day)</p>
+      <p className="text-sm font-semibold">{tr('money.adj.title')}</p>
+      <p className="text-xs text-[var(--fg-muted)]">{tr('money.adj.desc')}</p>
       <ul className="mt-2 divide-y divide-[var(--border)] text-sm">
         {rows.slice(0, 12).map((a, i) => (
           <li key={`${a.type}-${a.orderId ?? ''}-${i}`} className="flex items-baseline justify-between gap-3 py-2">
@@ -194,7 +199,7 @@ function AfterDelivery({ r }: { r: ProfitReport }) {
               </span>
               <span className="block truncate text-[11px] text-[var(--fg-muted)]">
                 {dayLabel(a.day)} · {a.label}
-                {a.missingCost ? ' · cost not set' : ''}
+                {a.missingCost ? tr('money.adj.noCost') : ''}
               </span>
             </span>
             <span className={cn('shrink-0 tabular-nums', a.type === 'returned' ? 'text-[var(--success)]' : 'text-[var(--danger)]')}>
@@ -210,18 +215,19 @@ function AfterDelivery({ r }: { r: ProfitReport }) {
 
 /** Finished sales per source: the website, Instagram, the shop… */
 function SalesBySource({ r }: { r: ProfitReport }) {
+  const tr = useAdminT()
   const rows = (r.bySource ?? []).slice().sort((a, b) => b.moneyIn - a.moneyIn)
   if (!rows.length) return null
   const best = Math.max(...rows.map((x) => x.moneyIn), 1)
   return (
     <section className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-3 sm:rounded-2xl sm:px-5">
-      <p className="text-sm font-semibold">Where your sales come from</p>
-      <p className="text-xs text-[var(--fg-muted)]">Delivered orders by source · add social media and shop sales in Orders → New order</p>
+      <p className="text-sm font-semibold">{tr('money.src.title')}</p>
+      <p className="text-xs text-[var(--fg-muted)]">{tr('money.src.desc')}</p>
       <ul className="mt-3 space-y-2.5">
         {rows.map((s) => (
           <li key={s.origin} className="text-sm">
             <div className="flex items-baseline justify-between gap-3">
-              <span className="min-w-0 truncate font-medium">{ORDER_ORIGIN_LABEL[originOf(s)]}</span>
+              <span className="min-w-0 truncate font-medium">{tr(`orders.origin.${originOf(s)}` as AdminKey)}</span>
               <span className="shrink-0 tabular-nums">
                 {money(s.moneyIn)}
                 <span className={cn('ms-2 text-xs', s.profit < 0 ? 'text-[var(--danger)]' : 'text-[var(--success)]')}>{signed(s.profit)}</span>
@@ -231,8 +237,8 @@ function SalesBySource({ r }: { r: ProfitReport }) {
               <div className="h-full rounded-full bg-[var(--brand)]" style={{ width: `${Math.max(2, (s.moneyIn / best) * 100)}%` }} />
             </div>
             <p className="mt-0.5 text-[11px] text-[var(--fg-muted)]">
-              {s.sales} sale{s.sales === 1 ? '' : 's'}
-              {s.open ? ` · ${s.open} in progress` : ''}
+              {tr(s.sales === 1 ? 'money.src.sales.one' : 'money.src.sales.many', { count: s.sales })}
+              {s.open ? tr('money.src.open', { count: s.open }) : ''}
             </p>
           </li>
         ))}
@@ -242,6 +248,7 @@ function SalesBySource({ r }: { r: ProfitReport }) {
 }
 
 function OrderCostsEditor({ row, onDone }: { row: ProfitOrderRow; onDone: () => void }) {
+  const tr = useAdminT()
   const qc = useQueryClient()
   const [delivery, setDelivery] = useState(row.deliveryIsDefault ? '' : String(row.delivery))
   const [other, setOther] = useState(row.other ? String(row.other) : '')
@@ -252,7 +259,7 @@ function OrderCostsEditor({ row, onDone }: { row: ProfitOrderRow; onDone: () => 
     mutationFn: () => adminApi.profit.setOrderCosts(row.id, { delivery: d ?? null, other: o ?? null, note }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-profit'] })
-      toast.success('Order costs saved')
+      toast.success(tr('money.ed.saved'))
       onDone()
     },
     onError: (e) => toast.error(getErrorMessage(e)),
@@ -260,36 +267,37 @@ function OrderCostsEditor({ row, onDone }: { row: ProfitOrderRow; onDone: () => 
   return (
     <div className="grid gap-2 sm:grid-cols-[1fr_1fr_2fr_auto] sm:items-end">
       <Input
-        label="Delivery cost (DH)"
+        label={tr('money.ed.delivery')}
         inputMode="decimal"
-        placeholder={`Default ${row.kind === 'failed' ? 'returned' : 'delivered'} price`}
+        placeholder={tr(row.kind === 'failed' ? 'money.ed.defaultReturned' : 'money.ed.defaultDelivered')}
         value={delivery}
         onChange={(e) => setDelivery(e.target.value)}
-        error={d === undefined ? 'Enter 0 or more' : undefined}
+        error={d === undefined ? tr('money.ed.min0') : undefined}
       />
       <Input
-        label="Other costs (DH)"
+        label={tr('money.ed.other')}
         inputMode="decimal"
         placeholder="0"
         value={other}
         onChange={(e) => setOther(e.target.value)}
-        error={o === undefined ? 'Enter 0 or more' : undefined}
+        error={o === undefined ? tr('money.ed.min0') : undefined}
       />
-      <Input label="Note" placeholder="e.g. extra packaging, gift" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
+      <Input label={tr('money.ed.note')} placeholder={tr('money.ed.notePh')} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
       <div className="flex gap-2">
         <Button size="sm" className="h-11" loading={save.isPending} disabled={d === undefined || o === undefined} onClick={() => save.mutate()}>
-          Save
+          {tr('money.save')}
         </Button>
         <Button size="sm" variant="ghost" className="h-11" onClick={onDone}>
-          Close
+          {tr('money.close')}
         </Button>
       </div>
-      <p className="text-[11px] text-[var(--fg-muted)] sm:col-span-4">Leave delivery empty to use the default courier price.</p>
+      <p className="text-[11px] text-[var(--fg-muted)] sm:col-span-4">{tr('money.ed.hint')}</p>
     </div>
   )
 }
 
 function OrdersTab({ r }: { r: ProfitReport }) {
+  const tr = useAdminT()
   const [kind, setKind] = useState<ProfitOrderKind | 'all'>('all')
   const [editing, setEditing] = useState<string | null>(null)
   const counts = r.orders.reduce<Record<string, number>>((a, o) => ({ ...a, [o.kind]: (a[o.kind] ?? 0) + 1 }), {})
@@ -298,8 +306,8 @@ function OrdersTab({ r }: { r: ProfitReport }) {
 
   return (
     <Panel
-      title="Profit per order"
-      description="Click Costs to set the real delivery price or add other costs for one order."
+      title={tr('money.ord.title')}
+      description={tr('money.ord.desc')}
       actions={
         <div className="flex flex-wrap gap-1">
           {filters.map((k) => (
@@ -312,14 +320,14 @@ function OrdersTab({ r }: { r: ProfitReport }) {
                 kind === k ? 'border-transparent bg-[var(--brand)] text-[var(--brand-fg)]' : 'border-[var(--border)] text-[var(--fg-muted)] hover:text-[var(--fg)]'
               )}
             >
-              {k === 'all' ? 'All' : KIND_LABEL[k]} {k === 'all' ? r.orders.length : counts[k]}
+              {k === 'all' ? tr('money.all') : KIND_LABEL[k]} {k === 'all' ? r.orders.length : counts[k]}
             </button>
           ))}
         </div>
       }
     >
       {rows.length === 0 ? (
-        <p className="py-6 text-center text-sm text-[var(--fg-muted)]">No orders in this period.</p>
+        <p className="py-6 text-center text-sm text-[var(--fg-muted)]">{tr('money.noOrders')}</p>
       ) : (
         <>
         {/* Phones: one card per order */}
@@ -332,13 +340,13 @@ function OrdersTab({ r }: { r: ProfitReport }) {
           <table className="w-full min-w-[760px] text-sm">
             <thead>
               <tr className="border-b border-[var(--border)] text-start text-xs text-[var(--fg-muted)]">
-                <th className="px-3 py-2 font-medium sm:ps-5">Order</th>
-                <th className="px-2 py-2 text-right font-medium">Money in</th>
-                <th className="px-2 py-2 text-right font-medium">Products</th>
-                <th className="px-2 py-2 text-right font-medium">Delivery</th>
-                <th className="px-2 py-2 text-right font-medium">Fees</th>
-                <th className="px-2 py-2 text-right font-medium">Other</th>
-                <th className="px-2 py-2 text-right font-medium">Profit</th>
+                <th className="px-3 py-2 font-medium sm:ps-5">{tr('money.col.order')}</th>
+                <th className="px-2 py-2 text-right font-medium">{tr('money.col.moneyIn')}</th>
+                <th className="px-2 py-2 text-right font-medium">{tr('money.col.products')}</th>
+                <th className="px-2 py-2 text-right font-medium">{tr('money.col.delivery')}</th>
+                <th className="px-2 py-2 text-right font-medium">{tr('money.col.fees')}</th>
+                <th className="px-2 py-2 text-right font-medium">{tr('money.col.other')}</th>
+                <th className="px-2 py-2 text-right font-medium">{tr('money.col.profit')}</th>
                 <th className="px-3 py-2 sm:pe-5" />
               </tr>
             </thead>
@@ -357,12 +365,13 @@ function OrdersTab({ r }: { r: ProfitReport }) {
 
 /** Phones: the same order as OrderRow, as a card (no sideways scrolling). */
 function OrderCard({ o, editing, onEdit, onDone }: { o: ProfitOrderRow; editing: boolean; onEdit: () => void; onDone: () => void }) {
+  const tr = useAdminT()
   const counted = o.kind !== 'open'
   const costs: [string, number, boolean?][] = [
-    ['Products', o.productCost, o.missingCost],
-    ['Delivery', o.delivery],
-    ['Fees', o.fees],
-    ['Other', o.other],
+    [tr('money.col.products'), o.productCost, o.missingCost],
+    [tr('money.col.delivery'), o.delivery],
+    [tr('money.col.fees'), o.fees],
+    [tr('money.col.other'), o.other],
   ]
   return (
     <li className="px-3 py-3">
@@ -379,9 +388,9 @@ function OrderCard({ o, editing, onEdit, onDone }: { o: ProfitOrderRow; editing:
         </div>
         <div className="shrink-0 text-end">
           <p className={cn('font-semibold tabular-nums', counted && (o.profit < 0 ? 'text-[var(--danger)]' : 'text-[var(--success)]'))}>
-            {counted ? signed(o.profit) : <span className="text-xs font-normal text-[var(--fg-muted)]">when delivered</span>}
+            {counted ? signed(o.profit) : <span className="text-xs font-normal text-[var(--fg-muted)]">{tr('money.whenDelivered')}</span>}
           </p>
-          <p className="text-[11px] text-[var(--fg-muted)] tabular-nums">in {money(counted ? o.moneyIn : o.total)}</p>
+          <p className="text-[11px] text-[var(--fg-muted)] tabular-nums">{tr('money.inAmount', { amount: money(counted ? o.moneyIn : o.total) })}</p>
         </div>
       </div>
       {o.note ? <p className="mt-1 text-[11px] text-[var(--fg-muted)]">“{o.note}”</p> : null}
@@ -391,14 +400,14 @@ function OrderCard({ o, editing, onEdit, onDone }: { o: ProfitOrderRow; editing:
             <div key={label} className="min-w-0">
               <dt className="text-[var(--fg-muted)]">{label}</dt>
               <dd className={cn('tabular-nums', missing ? 'text-[var(--warning)]' : n ? 'text-[var(--danger)]' : 'text-[var(--fg-muted)]')}>
-                {missing ? 'no cost' : n ? `−${money(n)}` : '—'}
+                {missing ? tr('money.noCost') : n ? `−${money(n)}` : '—'}
               </dd>
             </div>
           ))}
         </dl>
         <button type="button" onClick={onEdit} className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-[var(--border)] px-2.5 text-xs hover:border-[var(--brand)]">
           <SiteIcon name="pencil" size={12} />
-          Costs
+          {tr('money.costs')}
         </button>
       </div>
       {editing ? (
@@ -411,6 +420,7 @@ function OrderCard({ o, editing, onEdit, onDone }: { o: ProfitOrderRow; editing:
 }
 
 function OrderRow({ o, editing, onEdit, onDone }: { o: ProfitOrderRow; editing: boolean; onEdit: () => void; onDone: () => void }) {
+  const tr = useAdminT()
   const counted = o.kind !== 'open'
   const dim = (n: number) => (n ? <span className="text-[var(--danger)]">−{money(n)}</span> : <span className="text-[var(--fg-muted)]">—</span>)
   return (
@@ -430,8 +440,8 @@ function OrderRow({ o, editing, onEdit, onDone }: { o: ProfitOrderRow; editing: 
         <td className="px-2 py-2 whitespace-nowrap text-right tabular-nums">{counted ? money(o.moneyIn) : <span className="text-[var(--fg-muted)]">{money(o.total)}</span>}</td>
         <td className="px-2 py-2 whitespace-nowrap text-right tabular-nums">
           {o.missingCost ? (
-            <span className="text-[var(--warning)]" title="A product in this order has no cost price">
-              {o.productCost ? `−${money(o.productCost)} ` : ''}no cost
+            <span className="text-[var(--warning)]" title={tr('money.noCostTitle')}>
+              {o.productCost ? `−${money(o.productCost)} ` : ''}{tr('money.noCost')}
             </span>
           ) : (
             dim(o.productCost)
@@ -439,17 +449,17 @@ function OrderRow({ o, editing, onEdit, onDone }: { o: ProfitOrderRow; editing: 
         </td>
         <td className="px-2 py-2 whitespace-nowrap text-right tabular-nums">
           {dim(o.delivery)}
-          {o.delivery && o.deliveryIsDefault ? <span className="block text-[10px] text-[var(--fg-muted)]">default</span> : null}
+          {o.delivery && o.deliveryIsDefault ? <span className="block text-[10px] text-[var(--fg-muted)]">{tr('money.default')}</span> : null}
         </td>
         <td className="px-2 py-2 whitespace-nowrap text-right tabular-nums">{dim(o.fees)}</td>
         <td className="px-2 py-2 whitespace-nowrap text-right tabular-nums">{dim(o.other)}</td>
         <td className={cn('px-2 py-2 whitespace-nowrap text-right font-semibold tabular-nums', counted && (o.profit < 0 ? 'text-[var(--danger)]' : 'text-[var(--success)]'))}>
-          {counted ? signed(o.profit) : <span className="text-xs font-normal text-[var(--fg-muted)]">when delivered</span>}
+          {counted ? signed(o.profit) : <span className="text-xs font-normal text-[var(--fg-muted)]">{tr('money.whenDelivered')}</span>}
         </td>
         <td className="px-3 py-2 text-right sm:pe-5">
           <button type="button" onClick={onEdit} className="inline-flex h-8 items-center gap-1 rounded-full border border-[var(--border)] px-2.5 text-xs hover:border-[var(--brand)]">
             <SiteIcon name="pencil" size={12} />
-            Costs
+            {tr('money.costs')}
           </button>
         </td>
       </tr>
@@ -466,6 +476,7 @@ function OrderRow({ o, editing, onEdit, onDone }: { o: ProfitOrderRow; editing: 
 
 /** Inline "set cost price" for a product; also fills past orders that had no cost. */
 function CostInput({ productId, initial }: { productId: string; initial?: number | null }) {
+  const tr = useAdminT()
   const qc = useQueryClient()
   const [value, setValue] = useState(initial != null ? String(initial) : '')
   const parsed = parseAmount(value)
@@ -475,7 +486,7 @@ function CostInput({ productId, initial }: { productId: string; initial?: number
       qc.invalidateQueries({ queryKey: ['admin-profit'] })
       qc.invalidateQueries({ queryKey: ['admin-dashboard'] })
       const n = res.data.data.ordersUpdated
-      toast.success(n ? `Cost saved · ${n} past order${n === 1 ? '' : 's'} updated` : 'Cost saved')
+      toast.success(n ? tr(n === 1 ? 'money.cost.savedOne' : 'money.cost.savedMany', { count: n }) : tr('money.cost.saved'))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
@@ -489,14 +500,14 @@ function CostInput({ productId, initial }: { productId: string; initial?: number
     >
       <input
         inputMode="decimal"
-        aria-label="Cost price (DH)"
-        placeholder="Cost DH"
+        aria-label={tr('money.cost.aria')}
+        placeholder={tr('money.cost.ph')}
         value={value}
         onChange={(e) => setValue(e.target.value)}
         className="h-8 w-24 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 text-right text-sm tabular-nums outline-none focus:border-[var(--brand)]"
       />
       <Button type="submit" size="sm" variant="outline" className="h-8" loading={save.isPending} disabled={typeof parsed !== 'number'}>
-        Save
+        {tr('money.save')}
       </Button>
     </form>
   )
@@ -511,11 +522,12 @@ function ProductThumb({ image, name }: { image?: string; name: string }) {
 }
 
 function ProductsTab({ r }: { r: ProfitReport }) {
+  const tr = useAdminT()
   return (
     <div className="space-y-4">
-      <Panel title="Profit per product" description="Delivered units only. Order costs (delivery, fees) are not split per product.">
+      <Panel title={tr('money.prod.title')} description={tr('money.prod.desc')}>
         {r.products.length === 0 ? (
-          <p className="py-6 text-center text-sm text-[var(--fg-muted)]">No delivered sales in this period.</p>
+          <p className="py-6 text-center text-sm text-[var(--fg-muted)]">{tr('money.noDelivered')}</p>
         ) : (
           <>
           {/* Phones: one line per product */}
@@ -533,20 +545,20 @@ function ProductsTab({ r }: { r: ProfitReport }) {
                       <span className="line-clamp-1 text-sm font-medium">{p.name}</span>
                     )}
                     <p className="text-[11px] text-[var(--fg-muted)] tabular-nums">
-                      {p.units} sold · {money(p.revenue)}
+                      {tr('money.soldLine', { count: p.units, amount: money(p.revenue) })}
                       {!p.missingCost ? <span className="text-[var(--danger)]"> · −{money(p.cost)}</span> : null}
                     </p>
                   </div>
                   {!p.missingCost ? (
                     <div className="shrink-0 text-end">
                       <p className={cn('text-sm font-semibold tabular-nums', p.profit < 0 ? 'text-[var(--danger)]' : 'text-[var(--success)]')}>{signed(p.profit)}</p>
-                      {p.margin !== null ? <p className="text-[10px] text-[var(--fg-muted)]">{p.margin}% margin</p> : null}
+                      {p.margin !== null ? <p className="text-[10px] text-[var(--fg-muted)]">{tr('money.marginPct', { pct: p.margin })}</p> : null}
                     </div>
                   ) : null}
                 </div>
                 {p.missingCost ? (
                   <div className="mt-2 flex items-center justify-between gap-2">
-                    <span className="text-xs text-[var(--warning)]">No cost price</span>
+                    <span className="text-xs text-[var(--warning)]">{tr('money.noCostPrice')}</span>
                     {p.exists ? <CostInput productId={p.productId} initial={p.costPrice} /> : null}
                   </div>
                 ) : null}
@@ -557,11 +569,11 @@ function ProductsTab({ r }: { r: ProfitReport }) {
             <table className="w-full min-w-[640px] text-sm">
               <thead>
                 <tr className="border-b border-[var(--border)] text-start text-xs text-[var(--fg-muted)]">
-                  <th className="px-3 py-2 font-medium sm:ps-5">Product</th>
-                  <th className="px-2 py-2 text-right font-medium">Sold</th>
-                  <th className="px-2 py-2 text-right font-medium">Sales</th>
-                  <th className="px-2 py-2 text-right font-medium">Cost</th>
-                  <th className="px-3 py-2 text-right font-medium sm:pe-5">Profit</th>
+                  <th className="px-3 py-2 font-medium sm:ps-5">{tr('money.col.product')}</th>
+                  <th className="px-2 py-2 text-right font-medium">{tr('money.col.sold')}</th>
+                  <th className="px-2 py-2 text-right font-medium">{tr('money.col.sales')}</th>
+                  <th className="px-2 py-2 text-right font-medium">{tr('money.col.cost')}</th>
+                  <th className="px-3 py-2 text-right font-medium sm:pe-5">{tr('money.col.profit')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -586,7 +598,7 @@ function ProductsTab({ r }: { r: ProfitReport }) {
                         p.exists ? (
                           <CostInput productId={p.productId} initial={p.costPrice} />
                         ) : (
-                          <span className="text-[var(--warning)]">no cost</span>
+                          <span className="text-[var(--warning)]">{tr('money.noCost')}</span>
                         )
                       ) : (
                         <span className="text-[var(--danger)]">−{money(p.cost)}</span>
@@ -594,11 +606,11 @@ function ProductsTab({ r }: { r: ProfitReport }) {
                     </td>
                     <td className="px-3 py-2 whitespace-nowrap text-right tabular-nums sm:pe-5">
                       {p.missingCost ? (
-                        <span className="text-xs text-[var(--fg-muted)]">set the cost</span>
+                        <span className="text-xs text-[var(--fg-muted)]">{tr('money.setCost')}</span>
                       ) : (
                         <>
                           <span className={cn('font-semibold', p.profit < 0 ? 'text-[var(--danger)]' : 'text-[var(--success)]')}>{signed(p.profit)}</span>
-                          {p.margin !== null ? <span className="block text-[10px] text-[var(--fg-muted)]">{p.margin}% margin</span> : null}
+                          {p.margin !== null ? <span className="block text-[10px] text-[var(--fg-muted)]">{tr('money.marginPct', { pct: p.margin })}</span> : null}
                         </>
                       )}
                     </td>
@@ -613,8 +625,8 @@ function ProductsTab({ r }: { r: ProfitReport }) {
 
       {r.productsWithoutCost.length > 0 ? (
         <Panel
-          title={`Products without a cost price (${r.productsWithoutCost.length}${r.productsWithoutCost.length === 50 ? '+' : ''})`}
-          description="Enter what you paid for each one. Past orders of that product without a cost get it too."
+          title={tr('money.without.title', { count: `${r.productsWithoutCost.length}${r.productsWithoutCost.length === 50 ? '+' : ''}` })}
+          description={tr('money.without.desc')}
         >
           <ul className="divide-y divide-[var(--border)]">
             {r.productsWithoutCost.map((p) => (
@@ -625,7 +637,7 @@ function ProductsTab({ r }: { r: ProfitReport }) {
                     {p.name}
                   </Link>
                   <p className="text-[11px] text-[var(--fg-muted)]">
-                    Sells for {money(p.price)}
+                    {tr('money.sellsFor', { amount: money(p.price) })}
                     {p.sku ? ` · ${p.sku}` : ''}
                   </p>
                 </div>
@@ -640,6 +652,7 @@ function ProductsTab({ r }: { r: ProfitReport }) {
 }
 
 function ExpensesTab({ r }: { r: ProfitReport }) {
+  const tr = useAdminT()
   const qc = useQueryClient()
   const [label, setLabel] = useState('')
   const [category, setCategory] = useState<ExpenseCategory>('ads')
@@ -656,7 +669,7 @@ function ExpensesTab({ r }: { r: ProfitReport }) {
       refresh()
       setLabel('')
       setAmount('')
-      toast.success('Expense added')
+      toast.success(tr('money.exp.added'))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
@@ -664,7 +677,7 @@ function ExpensesTab({ r }: { r: ProfitReport }) {
     mutationFn: (id: string) => adminApi.profit.deleteExpense(id),
     onSuccess: () => {
       refresh()
-      toast.success('Expense deleted')
+      toast.success(tr('money.exp.deleted'))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
@@ -672,7 +685,7 @@ function ExpensesTab({ r }: { r: ProfitReport }) {
 
   return (
     <div className="space-y-4">
-      <Panel title="Add an expense" description="Money spent that is not tied to one order: Facebook ads, boxes, rent, a salary…">
+      <Panel title={tr('money.exp.addTitle')} description={tr('money.exp.addDesc')}>
         <form
           className="grid gap-2 sm:grid-cols-[2fr_1.3fr_1fr_1fr_auto] sm:items-end"
           onSubmit={(e) => {
@@ -680,24 +693,24 @@ function ExpensesTab({ r }: { r: ProfitReport }) {
             if (canAdd) add.mutate()
           }}
         >
-          <Input label="What" placeholder="e.g. Facebook ads – October" maxLength={120} value={label} onChange={(e) => setLabel(e.target.value)} />
+          <Input label={tr('money.exp.what')} placeholder={tr('money.exp.whatPh')} maxLength={120} value={label} onChange={(e) => setLabel(e.target.value)} />
           <Select
-            label="Type"
+            label={tr('money.exp.type')}
             value={category}
             onChange={(e) => setCategory(e.target.value as ExpenseCategory)}
             options={(Object.keys(EXPENSE_LABEL) as ExpenseCategory[]).map((c) => ({ value: c, label: EXPENSE_LABEL[c] }))}
           />
-          <Input label="Amount (DH)" inputMode="decimal" placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value)} />
-          <Input label="Date" type="date" value={day} max={todayKey()} onChange={(e) => setDay(e.target.value)} />
+          <Input label={tr('money.amountDh')} inputMode="decimal" placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <Input label={tr('money.exp.date')} type="date" value={day} max={todayKey()} onChange={(e) => setDay(e.target.value)} />
           <Button type="submit" className="h-11" loading={add.isPending} disabled={!canAdd}>
-            Add
+            {tr('money.exp.add')}
           </Button>
         </form>
       </Panel>
 
-      <Panel title={`Expenses · ${formatCurrency(r.totals.expenses)}`} description={`${dayLabel(r.from)} – ${dayLabel(r.to)}`}>
+      <Panel title={tr('money.exp.listTitle', { amount: formatCurrency(r.totals.expenses) })} description={`${dayLabel(r.from)} – ${dayLabel(r.to)}`}>
         {r.expenses.length === 0 ? (
-          <p className="py-6 text-center text-sm text-[var(--fg-muted)]">No expenses in this period.</p>
+          <p className="py-6 text-center text-sm text-[var(--fg-muted)]">{tr('money.exp.none')}</p>
         ) : (
           <ul className="divide-y divide-[var(--border)]">
             {r.expenses.map((e) => (
@@ -711,10 +724,10 @@ function ExpensesTab({ r }: { r: ProfitReport }) {
                 <span className="shrink-0 tabular-nums text-[var(--danger)]">−{money(e.amount)}</span>
                 <button
                   type="button"
-                  aria-label={`Delete ${e.label}`}
+                  aria-label={tr('money.exp.deleteAria', { label: e.label })}
                   disabled={remove.isPending}
                   onClick={() => {
-                    if (window.confirm(`Delete "${e.label}"?`)) remove.mutate(e.id)
+                    if (window.confirm(tr('money.exp.confirm', { label: e.label }))) remove.mutate(e.id)
                   }}
                   className="grid size-8 shrink-0 place-items-center rounded-full text-[var(--fg-muted)] hover:bg-[var(--bg-muted)] hover:text-[var(--danger)]"
                 >
@@ -730,6 +743,7 @@ function ExpensesTab({ r }: { r: ProfitReport }) {
 }
 
 function CourierTab({ r }: { r: ProfitReport }) {
+  const tr = useAdminT()
   const qc = useQueryClient()
   const [delivered, setDelivered] = useState(String(r.courierCosts.delivered || ''))
   const [returned, setReturned] = useState(String(r.courierCosts.returned || ''))
@@ -744,38 +758,38 @@ function CourierTab({ r }: { r: ProfitReport }) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-profit'] })
       qc.invalidateQueries({ queryKey: ['admin-dashboard'] })
-      toast.success('Courier prices saved')
+      toast.success(tr('money.cou.saved'))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
   return (
     <Panel
-      title="What the courier charges you"
-      description="Used for every order unless you set a different delivery cost on that order. Changing it updates past periods too."
+      title={tr('money.cou.title')}
+      description={tr('money.cou.desc')}
     >
       <div className="grid max-w-xl gap-3 sm:grid-cols-2">
         <Input
-          label="Per delivered parcel (DH)"
+          label={tr('money.cou.delivered')}
           inputMode="decimal"
-          placeholder="e.g. 35"
+          placeholder={tr('money.cou.ph', { n: 35 })}
           value={delivered}
           onChange={(e) => setDelivered(e.target.value)}
-          error={d === undefined ? 'Enter 0 or more' : undefined}
+          error={d === undefined ? tr('money.ed.min0') : undefined}
         />
         <Input
-          label="Per parcel sent back (DH)"
+          label={tr('money.cou.returned')}
           inputMode="decimal"
-          placeholder="e.g. 15"
+          placeholder={tr('money.cou.ph', { n: 15 })}
           value={returned}
           onChange={(e) => setReturned(e.target.value)}
-          error={ret === undefined ? 'Enter 0 or more' : undefined}
+          error={ret === undefined ? tr('money.ed.min0') : undefined}
         />
       </div>
       <p className="text-xs text-[var(--fg-muted)]">
-        Sent back = refused or failed delivery. The shipping fee the customer pays is already counted in money received.
+        {tr('money.cou.hint')}
       </p>
       <Button loading={save.isPending} disabled={d === undefined || ret === undefined} onClick={() => save.mutate()}>
-        Save courier prices
+        {tr('money.cou.save')}
       </Button>
     </Panel>
   )
@@ -799,6 +813,7 @@ function Loading() {
  * transfer fees, per-order costs and expenses. Owner / admin only ("reports" permission).
  */
 export function Profit() {
+  const tr = useAdminT()
   const [params, setParams] = useSearchParams()
   const tab = (TABS.some((t) => t.id === params.get('tab')) ? params.get('tab') : 'costs') as Tab
   const [range, setRange] = useState<SalesRange>(30)
@@ -816,11 +831,11 @@ export function Profit() {
   return (
     <div className="min-w-0 space-y-4 sm:space-y-6">
       <AdminHeader
-        title="Profit"
-        description="What you really earn: money received minus product cost, delivery, fees and expenses"
+        title={tr('money.title')}
+        description={tr('money.desc')}
         actions={
           <>
-            <div role="radiogroup" aria-label="Period" className="inline-flex rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] p-0.5">
+            <div role="radiogroup" aria-label={tr('money.period')} className="inline-flex rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] p-0.5">
               {RANGES.map((o) => (
                 <button
                   key={o.value}
@@ -839,7 +854,7 @@ export function Profit() {
             </div>
             <a href={`/admin-print/profit?days=${range}`} target="_blank" rel="noopener">
               <Button type="button" size="sm" variant="outline">
-                Download report
+                {tr('money.download')}
               </Button>
             </a>
           </>
@@ -854,27 +869,27 @@ export function Profit() {
         <div className={cn('space-y-4 sm:space-y-6', report.isFetching && 'opacity-60 transition-opacity')}>
           <div className={kpiGridClass}>
             <Kpi
-              label="Net profit"
+              label={tr('money.bd.net')}
               value={<span className={t.netProfit < 0 ? 'text-[var(--danger)]' : undefined}>{signed(Math.round(t.netProfit))}</span>}
-              hint={<span className="text-[var(--fg-muted)]">{t.margin !== null ? `${t.margin}% of money received` : 'No sales yet'}</span>}
+              hint={<span className="text-[var(--fg-muted)]">{t.margin !== null ? tr('money.kpi.pctReceived', { pct: t.margin }) : tr('money.kpi.noSales')}</span>}
               icon="banknote"
             />
             <Kpi
-              label="Money received"
+              label={tr('money.bd.received')}
               value={formatCurrencyRounded(t.moneyIn)}
-              hint={<span className="text-[var(--fg-muted)]">{t.sales} delivered sale{t.sales === 1 ? '' : 's'}</span>}
+              hint={<span className="text-[var(--fg-muted)]">{tr(t.sales === 1 ? 'money.bd.sales.one' : 'money.bd.sales.many', { count: t.sales })}</span>}
               icon="package-check"
             />
             <Kpi
-              label="All costs"
+              label={tr('money.kpi.allCosts')}
               value={formatCurrencyRounded(costs)}
-              hint={<span className="text-[var(--fg-muted)]">Products {formatCurrencyRounded(t.productCost)}</span>}
+              hint={<span className="text-[var(--fg-muted)]">{tr('money.kpi.productsAmt', { amount: formatCurrencyRounded(t.productCost) })}</span>}
               icon="tag"
             />
             <Kpi
-              label="Delivery & expenses"
+              label={tr('money.kpi.deliveryExp')}
               value={formatCurrencyRounded(t.delivery + t.fees + t.other + t.expenses)}
-              hint={<span className="text-[var(--fg-muted)]">Courier {formatCurrencyRounded(t.delivery)}</span>}
+              hint={<span className="text-[var(--fg-muted)]">{tr('money.kpi.courierAmt', { amount: formatCurrencyRounded(t.delivery) })}</span>}
               icon="truck"
             />
           </div>
@@ -884,11 +899,11 @@ export function Profit() {
               <SiteIcon name="alert" size={16} className="mt-0.5 shrink-0 text-[var(--warning)]" />
               <p className="min-w-0">
                 <span className="font-medium">
-                  {t.salesMissingCost} sale{t.salesMissingCost === 1 ? ' has' : 's have'} a product without a cost price
+                  {tr(t.salesMissingCost === 1 ? 'money.warn.one' : 'money.warn.many', { count: t.salesMissingCost })}
                 </span>
-                , so the profit shows higher than it really is.{' '}
+                {tr('money.warn.rest')}{' '}
                 <button type="button" className="font-medium text-[var(--brand-text)] hover:underline" onClick={() => setParams({})}>
-                  Set the costs
+                  {tr('money.warn.set')}
                 </button>
               </p>
             </div>

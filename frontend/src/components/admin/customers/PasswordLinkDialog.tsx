@@ -10,6 +10,7 @@ import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import type { Locale } from '@/i18n'
 import { withBrand } from '@/lib/brand'
+import { useAdminT } from '@/store/adminLangStore'
 
 const LANGS: { id: Locale; label: string }[] = [
   { id: 'fr', label: 'Français' },
@@ -51,6 +52,7 @@ export function PasswordLinkDialog({
   onClose: () => void
   customer: { id: string; name: string; phone?: string }
 }) {
+  const tr = useAdminT()
   const [lang, setLang] = useState<Locale>('fr')
   const [copied, setCopied] = useState(false)
   const make = useMutation({
@@ -75,25 +77,24 @@ export function PasswordLinkDialog({
     )
 
   return (
-    <Modal open={open} onClose={close} title="Password reset link" size="md">
+    <Modal open={open} onClose={close} title={tr('ppl.resetLink')} size="md">
       {!result ? (
         <div className="space-y-4">
           <p className="text-sm text-[var(--fg-muted)]">
-            For a customer who forgot their password. You get a link to send to {customer.name} on WhatsApp: they open it and
-            choose a new password themselves. You never see their password.
+            {tr('ppl.pl.intro', { name: customer.name })}
           </p>
           <ul className="list-disc space-y-1 ps-5 text-sm text-[var(--fg-muted)]">
-            <li>The link works once, for 24 hours.</li>
-            <li>A new link replaces the previous one.</li>
-            <li>After the change, they are signed out on their other devices.</li>
+            <li>{tr('ppl.pl.once')}</li>
+            <li>{tr('ppl.pl.replaces')}</li>
+            <li>{tr('ppl.pl.signedOut')}</li>
           </ul>
           {make.isError ? <p className="text-sm text-[var(--danger)]">{getErrorMessage(make.error)}</p> : null}
           <div className="flex justify-end gap-2">
             <Button variant="outline" size="sm" onClick={close}>
-              Cancel
+              {tr('ppl.cancel')}
             </Button>
             <Button size="sm" loading={make.isPending} onClick={() => make.mutate()}>
-              Make the link
+              {tr('ppl.pl.make')}
             </Button>
           </div>
         </div>
@@ -112,7 +113,7 @@ export function PasswordLinkDialog({
           >
             {message}
           </pre>
-          <p className="text-xs text-[var(--fg-muted)]">Valid until {formatDateTime(result.expiresAt)} · works once</p>
+          <p className="text-xs text-[var(--fg-muted)]">{tr('ppl.pl.validUntil', { date: formatDateTime(result.expiresAt) })}</p>
           <div className="flex flex-wrap gap-2">
             {wa ? (
               <a
@@ -124,7 +125,7 @@ export function PasswordLinkDialog({
                 <SiteIcon name="chat" size={14} /> WhatsApp {result.phone || customer.phone}
               </a>
             ) : (
-              <p className="w-full text-xs text-[var(--fg-muted)]">No usable phone number: copy the message and send it yourself.</p>
+              <p className="w-full text-xs text-[var(--fg-muted)]">{tr('ppl.pl.noPhone')}</p>
             )}
             <button
               type="button"
@@ -139,7 +140,7 @@ export function PasswordLinkDialog({
               }}
               className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border)] px-4 text-sm font-medium hover:border-[var(--brand)]"
             >
-              <SiteIcon name={copied ? 'check' : 'layers'} size={14} /> {copied ? 'Copied' : 'Copy message'}
+              <SiteIcon name={copied ? 'check' : 'layers'} size={14} /> {copied ? tr('ppl.pl.copied') : tr('ppl.pl.copy')}
             </button>
           </div>
         </div>

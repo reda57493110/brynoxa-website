@@ -9,18 +9,20 @@ import { SiteIcon } from '@/components/ui/SiteIcon'
 import { toast } from '@/store/toastStore'
 import { SettingsCard } from './SettingsUi'
 import { cn } from '@/lib/cn'
+import { at } from '@/i18n/admin'
+import { useAdminT } from '@/store/adminLangStore'
 
 type Level = StorageReport['level']
 
-const LEVEL: Record<Level, { bar: string; text: string }> = {
-  ok: { bar: 'bg-[var(--success)]', text: 'Plenty of room.' },
-  watch: { bar: 'bg-[var(--warning)]', text: 'Getting fuller — keep an eye on it.' },
-  high: { bar: 'bg-[var(--danger)]', text: 'Almost full — free some space soon.' },
+const LEVEL: Record<Level, { bar: string; readonly text: string }> = {
+  ok: { bar: 'bg-[var(--success)]', get text() { return at('set.st.levelOk') } },
+  watch: { bar: 'bg-[var(--warning)]', get text() { return at('set.st.levelWatch') } },
+  high: { bar: 'bg-[var(--danger)]', get text() { return at('set.st.levelHigh') } },
 }
 
 /** MongoDB Atlas plans and their database size (Atlas → your cluster shows which one you have). */
-const PLANS: { mb: number; label: string }[] = [
-  { mb: 512, label: 'Free (M0) — 512 MB' },
+const PLANS: { mb: number; readonly label: string }[] = [
+  { mb: 512, get label() { return at('set.st.planFree') } },
   { mb: 5 * 1024, label: 'Flex — 5 GB' },
   { mb: 10 * 1024, label: 'M10 — 10 GB' },
   { mb: 20 * 1024, label: 'M20 — 20 GB' },
@@ -52,6 +54,7 @@ function Bar({ percent, level, label }: { percent: number; level: Level; label: 
 
 /** Choose the MongoDB plan you pay for, so the bar measures against the right size. */
 function PlanPicker({ s }: { s: StorageReport }) {
+  const tr = useAdminT()
   const qc = useQueryClient()
   const preset = PLANS.some((p) => p.mb === s.limitMb) ? String(s.limitMb) : 'custom'
   const [choice, setChoice] = useState(preset)
@@ -60,7 +63,7 @@ function PlanPicker({ s }: { s: StorageReport }) {
     mutationFn: async (limitMb: number) => (await adminApi.settings.setStorageLimit(limitMb)).data.data,
     onSuccess: (data) => {
       qc.setQueryData(['admin-storage'], data)
-      toast.success('Plan size saved')
+      toast.success(tr('set.st.planSaved'))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
@@ -73,7 +76,7 @@ function PlanPicker({ s }: { s: StorageReport }) {
   return (
     <div className="flex flex-wrap items-end gap-2 border-t border-[var(--border)] pt-3">
       <label className="flex min-w-[12rem] flex-1 flex-col gap-1 text-sm">
-        <span className="text-xs font-medium text-[var(--fg-muted)]">Your MongoDB plan</span>
+        <span className="text-xs font-medium text-[var(--fg-muted)]">{tr('set.st.yourPlan')}</span>
         <select
           value={choice}
           onChange={(e) => setChoice(e.target.value)}
@@ -84,28 +87,28 @@ function PlanPicker({ s }: { s: StorageReport }) {
               {p.label}
             </option>
           ))}
-          <option value="custom">Other size…</option>
+          <option value="custom">{tr('set.st.otherSize')}</option>
         </select>
       </label>
       {choice === 'custom' ? (
         <label className="flex w-28 flex-col gap-1 text-sm">
-          <span className="text-xs font-medium text-[var(--fg-muted)]">Size (GB)</span>
+          <span className="text-xs font-medium text-[var(--fg-muted)]">{tr('set.st.sizeGb')}</span>
           <input
             inputMode="decimal"
             value={customGb}
             onChange={(e) => setCustomGb(e.target.value)}
-            placeholder="e.g. 2"
+            placeholder={tr('set.st.sizePh')}
             className="h-10 rounded-xl border border-[var(--border)] bg-[var(--bg-input)] px-3 text-sm tabular-nums text-[var(--fg)] outline-none focus:border-[var(--brand)]"
           />
         </label>
       ) : null}
       <Button size="sm" className="h-10" disabled={!changed} loading={save.isPending} onClick={() => save.mutate(target)}>
-        Save
+        {tr('set.st.save')}
       </Button>
       <p className="w-full text-xs text-[var(--fg-muted)]">
         {s.limitSource === 'set'
-          ? 'Changed plan in MongoDB Atlas? Pick the new one here.'
-          : 'Not sure? MongoDB Atlas → your cluster shows the plan (Free / M0 if you never paid).'}
+          ? tr('set.st.planChanged')
+          : tr('set.st.planUnsure')}
       </p>
     </div>
   )
@@ -113,32 +116,33 @@ function PlanPicker({ s }: { s: StorageReport }) {
 
 /** Cloudinary's own plan and usage, read from Cloudinary (shown once it is connected). */
 function CloudinaryUsage({ s }: { s: StorageReport }) {
+  const tr = useAdminT()
   if (!s.cloudinary) {
     return (
       <p className="flex items-center gap-2 text-xs text-[var(--fg-muted)]">
         <SiteIcon name="monitor" size={14} />
-        Cloudinary: not connected. Its plan and usage will show here once its keys are added in Vercel.
+        {tr('set.st.cldOff')}
       </p>
     )
   }
   const c = s.cloudinaryUsage
   if (!c) {
-    return <p className="text-xs text-[var(--fg-muted)]">Cloudinary is connected; its usage couldn’t be read right now.</p>
+    return <p className="text-xs text-[var(--fg-muted)]">{tr('set.st.cldNoUsage')}</p>
   }
   return (
     <div className="space-y-2 rounded-xl border border-[var(--border)] p-3">
       <div className="flex items-baseline justify-between gap-2">
         <p className="text-sm font-semibold">
-          Cloudinary <span className="font-normal text-[var(--fg-muted)]">· {c.plan ? `${c.plan} plan` : 'connected'}</span>
+          Cloudinary <span className="font-normal text-[var(--fg-muted)]">· {c.plan ? tr('set.st.cldPlan', { plan: c.plan }) : tr('set.st.cldConnected')}</span>
         </p>
         {c.creditsPercent !== null ? <p className="text-sm tabular-nums text-[var(--fg-muted)]">{c.creditsPercent}%</p> : null}
       </div>
-      {c.creditsPercent !== null ? <Bar percent={c.creditsPercent} level={c.level} label="Cloudinary credits used" /> : null}
+      {c.creditsPercent !== null ? <Bar percent={c.creditsPercent} level={c.level} label={tr('set.st.cldCredits')} /> : null}
       <p className="text-xs text-[var(--fg-muted)]">
         {[
-          c.storageBytes !== null ? `${sizeLabel(c.storageBytes)} of photos stored` : null,
-          c.creditsUsed !== null && c.creditsLimit ? `${c.creditsUsed} of ${c.creditsLimit} monthly credits used` : null,
-          c.bandwidthBytes !== null ? `${sizeLabel(c.bandwidthBytes)} sent to visitors` : null,
+          c.storageBytes !== null ? tr('set.st.cldStored', { size: sizeLabel(c.storageBytes) }) : null,
+          c.creditsUsed !== null && c.creditsLimit ? tr('set.st.cldCreditsUsed', { used: c.creditsUsed, limit: c.creditsLimit }) : null,
+          c.bandwidthBytes !== null ? tr('set.st.cldSent', { size: sizeLabel(c.bandwidthBytes) }) : null,
         ]
           .filter(Boolean)
           .join(' · ')}
@@ -149,6 +153,7 @@ function CloudinaryUsage({ s }: { s: StorageReport }) {
 
 /** Admin → Settings → General: how full the database is, what takes the room, and Cloudinary's usage. */
 export function StorageCard() {
+  const tr = useAdminT()
   const storage = useQuery({
     queryKey: ['admin-storage'],
     queryFn: async () => (await adminApi.settings.storage()).data.data,
@@ -157,25 +162,25 @@ export function StorageCard() {
   const s = storage.data
 
   return (
-    <SettingsCard title="Storage" description="How full your database is (MongoDB), against your plan’s size. Updated each time you open it.">
+    <SettingsCard title={tr('set.st.title')} description={tr('set.st.desc')}>
       {storage.isPending ? (
         <Skeleton className="h-16 rounded-xl" />
       ) : storage.isError || !s ? (
         <p className="text-sm text-[var(--fg-muted)]">
-          Couldn’t read the database size.{' '}
+          {tr('set.st.readError')}{' '}
           <button type="button" onClick={() => storage.refetch()} className="font-medium text-[var(--brand-text)] hover:underline">
-            Try again
+            {tr('set.st.retry')}
           </button>
         </p>
       ) : (
         <div className="space-y-3">
           <div className="flex items-baseline justify-between gap-3">
             <p className="font-display text-lg font-semibold tabular-nums">
-              {sizeLabel(s.usedBytes)} <span className="text-sm font-normal text-[var(--fg-muted)]">of {sizeLabel(s.limitBytes)}</span>
+              {sizeLabel(s.usedBytes)} <span className="text-sm font-normal text-[var(--fg-muted)]">{tr('set.st.of', { size: sizeLabel(s.limitBytes) })}</span>
             </p>
             <p className="text-sm font-medium tabular-nums text-[var(--fg-muted)]">{s.percent}%</p>
           </div>
-          <Bar percent={s.percent} level={s.level} label="Database used" />
+          <Bar percent={s.percent} level={s.level} label={tr('set.st.dbUsed')} />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm">{LEVEL[s.level].text}</p>
             <button
@@ -185,16 +190,16 @@ export function StorageCard() {
               className="inline-flex items-center gap-1 text-xs font-medium text-[var(--brand-text)] hover:underline disabled:opacity-60"
             >
               <SiteIcon name="refresh" size={13} className={storage.isFetching ? 'animate-spin' : undefined} />
-              {storage.isFetching ? 'Checking…' : 'Refresh'}
+              {storage.isFetching ? tr('set.st.checking') : tr('set.st.refresh')}
             </button>
           </div>
 
           <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
             {[
-              ['Photos in the database', s.photos.count ? `${s.photos.count} · ${sizeLabel(s.photos.bytes)}` : 'None'],
-              ['Products', String(s.counts.products)],
-              ['Orders', String(s.counts.orders)],
-              ['Customers', String(s.counts.customers)],
+              [tr('set.st.photosDb'), s.photos.count ? `${s.photos.count} · ${sizeLabel(s.photos.bytes)}` : tr('set.st.none')],
+              [tr('set.st.products'), String(s.counts.products)],
+              [tr('set.st.orders'), String(s.counts.orders)],
+              [tr('set.st.customers'), String(s.counts.customers)],
             ].map(([label, value]) => (
               <div key={label} className="rounded-xl bg-[var(--bg-muted)] px-3 py-2">
                 <dt className="text-xs text-[var(--fg-muted)]">{label}</dt>
@@ -206,16 +211,16 @@ export function StorageCard() {
           <p className="text-xs text-[var(--fg-muted)]">
             {s.cloudinary
               ? s.photos.count
-                ? 'New photos go to Cloudinary. Move the older ones from Products to free this space.'
-                : 'Your photos are on Cloudinary, so they take no room here.'
+                ? tr('set.st.tipMove')
+                : tr('set.st.tipOnCld')
               : s.suggestCloudinary
-                ? 'Photos take a large part of this space. Setting up Cloudinary and moving them frees it.'
-                : 'Photos you upload are stored here. When you have many products with your own photos, Cloudinary keeps them out of the database.'}
+                ? tr('set.st.tipSuggest')
+                : tr('set.st.tipHere')}
             {s.photos.count && (s.cloudinary || s.suggestCloudinary) ? (
               <>
                 {' '}
                 <Link to="/admin/products" className="font-medium text-[var(--brand-text)] hover:underline">
-                  Products
+                  {tr('set.st.products')}
                 </Link>
               </>
             ) : null}

@@ -39,6 +39,6 @@ test('new shops start with the real inbox; customers see it; the owner can edit 
   const src = (p) => fs.readFileSync(path.join(ROOT, 'frontend/src', p), 'utf8');
   // built-in until a support email is saved (Settings → General), which then shows everywhere
   assert.match(src('lib/site.ts'), /email: 'brynoxa\.shop@gmail\.com'/);
-  assert.match(src('components/admin/settings/StoreSettings.tsx'), /label="Support email"/);
+  assert.match(src('components/admin/settings/StoreSettings.tsx'), /label=\{tr\('set\.gen\.supportEmail'\)\}/);
   assert.match(src('components/admin/settings/StoreSettings.tsx'), /supportEmail: supportEmail\.trim\(\)/);
 });

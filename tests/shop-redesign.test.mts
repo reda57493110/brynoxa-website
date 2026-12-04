@@ -189,8 +189,8 @@ test('Admin → Products follows the new site: names and order of the home page,
   assert.ok(list.includes('withSubCategories(mainCategories('), 'category filter: main categories then their sub-categories');
   const form = src('pages/admin/ProductForm.tsx');
   assert.ok(form.includes('options={withSubCategories(mainCategories(categoryList), categoryList).map('));
-  assert.ok(form.includes('Tip: put it in a sub-category so customers find it there too'), 'one click to move a product into a sub-category');
-  assert.ok(form.includes('Home · Top picks (first)') && form.includes('Home · Top picks (then)'));
+  assert.ok(form.includes("{tr('pe.subTip')}"), 'one click to move a product into a sub-category');
+  assert.ok(form.includes("{tr('pe.topFirst')}") && form.includes("{tr('pe.topThen')}"));
   const dialog = src('components/admin/ProductPlacementDialog.tsx');
   assert.ok(dialog.includes("<Row title={tr('products.short.deals')}") && dialog.includes("<Row title={tr('products.dlg.topFirst')}"));
 });
@@ -247,5 +247,5 @@ test('Admin languages (step 1): EN / FR / AR switch in the top bar; menu and top
   const layout = src('app/layouts/AdminLayout.tsx');
   assert.ok(layout.includes("dir={ADMIN_LANGS.find((l) => l.id === adminLang)?.dir ?? 'ltr'}"), 'Arabic: right to left');
   assert.ok(src('components/layout/AdminSidebar.tsx').includes('{a(label)}'));
-  assert.ok(src('store/adminLangStore.ts').includes("{ name: 'brynoxa-admin-lang' }"), 'kept on this device, separate from the shop language');
+  assert.ok(src('store/adminLangStore.ts').includes("{ name: 'brynoxa-admin-lang', partialize: (s) => ({ lang: s.lang }) }"), 'kept on this device, separate from the shop language');
 });

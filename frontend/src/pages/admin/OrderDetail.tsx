@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ReturnRefundButton } from '@/components/admin/ReturnRefundButton'
 import { StaffLink } from '@/components/admin/StaffLink'
-import { ORDER_ORIGIN_LABEL, customerLabel, originOf, shownEmail } from '@/lib/orderOrigin'
+import { customerLabel, originOf, shownEmail } from '@/lib/orderOrigin'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { adminApi } from '@/api/adminApi'
@@ -231,7 +231,7 @@ export function OrderDetail() {
           ) : null}
           {originOf(o) !== 'website' ? (
             <Badge variant="brand" className="normal-case">
-              {tr('order.from', { origin: ORIGIN_KEY[originOf(o)] ? tr(ORIGIN_KEY[originOf(o)]!) : ORDER_ORIGIN_LABEL[originOf(o)] })}
+              {tr('order.from', { origin: ORIGIN_KEY[originOf(o)] ? tr(ORIGIN_KEY[originOf(o)]!) : tr(`orders.origin.${originOf(o)}` as AdminKey) })}
             </Badge>
           ) : null}
           {o.channel === 'wholesale' ? (

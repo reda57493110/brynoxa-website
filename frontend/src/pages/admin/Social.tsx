@@ -19,6 +19,8 @@ import { cn } from '@/lib/cn'
 import type { PlatformStats, SocialOverview, SocialPlatform } from '@/types/social'
 import { moroccoDay } from '@/lib/moroccoDay'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { at } from '@/i18n/admin'
+import { useAdminT } from '@/store/adminLangStore'
 
 /**
  * Admin → Social media: the followers (and posts) of Facebook, Instagram and TikTok typed by staff
@@ -53,15 +55,16 @@ function Delta({ value, label }: { value: number | null; label: string }) {
 
 /** One account: its last typed numbers; opens its own page */
 function AccountCard({ p, growth, profileLink, onOpen }: { p: PlatformStats; growth: SocialOverview['growth']; profileLink?: string; onOpen: () => void }) {
+  const tr = useAdminT()
   return (
     <div className="flex min-w-0 flex-col rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-4 transition hover:border-[var(--brand)]">
-      <button type="button" onClick={onOpen} className="flex items-center gap-3 text-start" aria-label={`Open ${LABEL[p.platform]}: messages, followers, posts`}>
+      <button type="button" onClick={onOpen} className="flex items-center gap-3 text-start" aria-label={tr('money.so.openAria', { name: LABEL[p.platform] })}>
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white" style={{ background: COLOR[p.platform] }}>
           <SocialGlyph id={p.platform} size={18} />
         </span>
         <div className="min-w-0">
           <p className="truncate font-semibold">{LABEL[p.platform]}</p>
-          <p className="truncate text-xs text-[var(--fg-muted)]">{p.typedOn ? 'Your numbers' : 'No numbers yet'}</p>
+          <p className="truncate text-xs text-[var(--fg-muted)]">{p.typedOn ? tr('money.so.yourNumbers') : tr('money.so.noNumbers')}</p>
         </div>
         <SiteIcon name="chevron-right" size={16} className="ms-auto shrink-0 text-[var(--fg-muted)] rtl:rotate-180" />
       </button>
@@ -69,24 +72,24 @@ function AccountCard({ p, growth, profileLink, onOpen }: { p: PlatformStats; gro
       {typeof p.followers === 'number' ? (
         <>
           <p className="mt-4 font-display text-3xl font-bold tabular-nums">{compact(p.followers)}</p>
-          <p className="text-xs text-[var(--fg-muted)]">followers{typeof p.posts === 'number' ? ` · ${compact(p.posts)} posts` : ''}</p>
+          <p className="text-xs text-[var(--fg-muted)]">{tr('money.so.followers')}{typeof p.posts === 'number' ? tr('money.so.postsCount', { count: compact(p.posts) }) : ''}</p>
           <div className="mt-1 flex flex-wrap gap-x-3">
-            <Delta value={change(growth, p.platform, p.followers, 7)} label="7 days" />
-            <Delta value={change(growth, p.platform, p.followers, 30)} label="30 days" />
+            <Delta value={change(growth, p.platform, p.followers, 7)} label={tr('money.so.d7')} />
+            <Delta value={change(growth, p.platform, p.followers, 30)} label={tr('money.so.d30')} />
           </div>
-          <p className="mt-2 text-[11px] text-[var(--fg-muted)]">Typed on {p.typedOn ? formatDate(p.typedOn) : '—'}</p>
+          <p className="mt-2 text-[11px] text-[var(--fg-muted)]">{tr('money.so.typedOn', { date: p.typedOn ? formatDate(p.typedOn) : '—' })}</p>
         </>
       ) : (
-        <p className="mt-4 text-xs text-[var(--fg-muted)]">No numbers yet: press “Update my numbers” and type your followers.</p>
+        <p className="mt-4 text-xs text-[var(--fg-muted)]">{tr('money.so.noNumbersHint')}</p>
       )}
 
       <div className="mt-auto flex flex-wrap gap-2 pt-4">
         <Button size="sm" onClick={onOpen}>
-          Messages, posts &amp; stats
+          {tr('money.so.msgsBtn')}
         </Button>
         {profileLink ? (
           <a href={profileLink} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--border)] px-3 text-xs font-medium hover:border-[var(--brand)]">
-            <SiteIcon name="external" size={12} /> Open
+            <SiteIcon name="external" size={12} /> {tr('money.so.open')}
           </a>
         ) : null}
       </div>
@@ -96,10 +99,11 @@ function AccountCard({ p, growth, profileLink, onOpen }: { p: PlatformStats; gro
 
 /** Followers per day, one line per platform (from the daily snapshots) */
 function GrowthChart({ growth }: { growth: SocialOverview['growth'] }) {
+  const tr = useAdminT()
   const days = [...new Set(growth.map((g) => g.day))].sort()
   const platforms = (['facebook', 'instagram', 'tiktok'] as SocialPlatform[]).filter((p) => growth.some((g) => g.platform === p))
   if (days.length < 2) {
-    return <p className="text-xs text-[var(--fg-muted)]">The chart appears once you have typed your numbers on two different days (e.g. once a week).</p>
+    return <p className="text-xs text-[var(--fg-muted)]">{tr('money.so.chartEmpty')}</p>
   }
   const W = 600
   const H = 160
@@ -115,7 +119,7 @@ function GrowthChart({ growth }: { growth: SocialOverview['growth'] }) {
           {formatDate(days[0])} → {formatDate(days[days.length - 1])}
         </span>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-40 w-full" preserveAspectRatio="none" role="img" aria-label="Followers per day">
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-40 w-full" preserveAspectRatio="none" role="img" aria-label={tr('money.so.chartAria')}>
         {platforms.map((p) => {
           const rows = growth.filter((g) => g.platform === p)
           const min = Math.min(...rows.map((r) => r.followers))
@@ -126,7 +130,7 @@ function GrowthChart({ growth }: { growth: SocialOverview['growth'] }) {
           return <polyline key={p} points={pts.join(' ')} fill="none" stroke={COLOR[p]} strokeWidth={2.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
         })}
       </svg>
-      <p className="text-[11px] text-[var(--fg-muted)]">Each line uses its own scale, to show whether each account is growing.</p>
+      <p className="text-[11px] text-[var(--fg-muted)]">{tr('money.so.scale')}</p>
     </div>
   )
 }
@@ -134,31 +138,32 @@ function GrowthChart({ growth }: { growth: SocialOverview['growth'] }) {
 /** Official tools of each platform, where messages and full stats already live */
 const SHORTCUTS: { group: string; items: { label: string; hint: string; href: string; icon: string }[] }[] = [
   {
-    group: 'Messages',
+    get group() { return at('money.so.gMessages') },
     items: [
-      { label: 'Facebook + Instagram inbox', hint: 'Meta Business Suite', href: 'https://business.facebook.com/latest/inbox/all', icon: 'facebook' },
-      { label: 'TikTok messages', hint: 'TikTok', href: 'https://www.tiktok.com/messages', icon: 'tiktok' },
+      { get label() { return at('money.so.sc.fbInbox') }, hint: 'Meta Business Suite', href: 'https://business.facebook.com/latest/inbox/all', icon: 'facebook' },
+      { get label() { return at('money.so.sc.ttMsgs') }, hint: 'TikTok', href: 'https://www.tiktok.com/messages', icon: 'tiktok' },
     ],
   },
   {
-    group: 'Stats',
+    get group() { return at('money.so.gStats') },
     items: [
-      { label: 'Facebook + Instagram insights', hint: 'Meta Business Suite', href: 'https://business.facebook.com/latest/insights', icon: 'instagram' },
-      { label: 'TikTok analytics', hint: 'TikTok Studio', href: 'https://www.tiktok.com/tiktokstudio/analytics', icon: 'tiktok' },
+      { get label() { return at('money.so.sc.fbInsights') }, hint: 'Meta Business Suite', href: 'https://business.facebook.com/latest/insights', icon: 'instagram' },
+      { get label() { return at('money.so.sc.ttAnalytics') }, hint: 'TikTok Studio', href: 'https://www.tiktok.com/tiktokstudio/analytics', icon: 'tiktok' },
     ],
   },
   {
-    group: 'Post',
+    get group() { return at('money.so.gPost') },
     items: [
-      { label: 'Plan a post', hint: 'Meta Business Suite → Planner', href: 'https://business.facebook.com/latest/content_calendar', icon: 'facebook' },
-      { label: 'Upload a video', hint: 'TikTok Studio', href: 'https://www.tiktok.com/tiktokstudio/upload', icon: 'tiktok' },
+      { get label() { return at('money.so.sc.plan') }, get hint() { return at('money.so.sc.planHint') }, href: 'https://business.facebook.com/latest/content_calendar', icon: 'facebook' },
+      { get label() { return at('money.so.sc.upload') }, hint: 'TikTok Studio', href: 'https://www.tiktok.com/tiktokstudio/upload', icon: 'tiktok' },
     ],
   },
 ]
 
 function Shortcuts() {
+  const tr = useAdminT()
   return (
-    <Panel title="Shortcuts" description="Your messages and full stats are in Meta Business Suite and TikTok Studio (also as phone apps). One click from here; they open in a new tab." compact>
+    <Panel title={tr('money.so.shortcuts')} description={tr('money.so.shortcutsDesc')} compact>
       <div className="grid gap-4 sm:grid-cols-3">
         {SHORTCUTS.map((g) => (
           <div key={g.group} className="min-w-0">
@@ -196,6 +201,7 @@ const todayIso = () => moroccoDay()
 
 /** Update my numbers: followers and posts of each account, for a day (today by default) */
 function NumbersDialog({ open, onClose, last }: { open: boolean; onClose: () => void; last: PlatformStats[] }) {
+  const tr = useAdminT()
   const qc = useQueryClient()
   const [day, setDay] = useState(todayIso())
   const [values, setValues] = useState<Record<SocialPlatform, { followers: string; posts: string }>>({
@@ -214,14 +220,14 @@ function NumbersDialog({ open, onClose, last }: { open: boolean; onClose: () => 
     mutationFn: () => adminApi.social.saveNumbers(day, entries),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-social'] })
-      toast.success('Numbers saved')
+      toast.success(tr('money.so.saved'))
       setValues({ facebook: { followers: '', posts: '' }, instagram: { followers: '', posts: '' }, tiktok: { followers: '', posts: '' } })
       onClose()
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
   return (
-    <Modal open={open} onClose={onClose} title="Update my numbers">
+    <Modal open={open} onClose={onClose} title={tr('money.so.update')}>
       <form
         className="space-y-3"
         onSubmit={(e) => {
@@ -229,8 +235,8 @@ function NumbersDialog({ open, onClose, last }: { open: boolean; onClose: () => 
           if (entries.length && !bad) save.mutate()
         }}
       >
-        <p className="text-xs text-[var(--fg-muted)]">Type what each profile shows today (only the ones you want). Once a week is enough to see your growth.</p>
-        <Input label="Day" type="date" value={day} max={todayIso()} onChange={(e) => setDay(e.target.value)} />
+        <p className="text-xs text-[var(--fg-muted)]">{tr('money.so.dialogHint')}</p>
+        <Input label={tr('money.so.day')} type="date" value={day} max={todayIso()} onChange={(e) => setDay(e.target.value)} />
         {(['facebook', 'instagram', 'tiktok'] as SocialPlatform[]).map((p) => {
           const prev = last.find((x) => x.platform === p)
           return (
@@ -239,22 +245,22 @@ function NumbersDialog({ open, onClose, last }: { open: boolean; onClose: () => 
                 <SocialGlyph id={p} size={14} />
               </span>
               <Input
-                label={`${LABEL[p]} followers`}
+                label={tr('money.so.followersOf', { name: LABEL[p] })}
                 type="number"
                 min={0}
                 step={1}
                 inputMode="numeric"
-                placeholder={typeof prev?.followers === 'number' ? `last: ${prev.followers}` : 'e.g. 1520'}
+                placeholder={typeof prev?.followers === 'number' ? tr('money.so.last', { n: prev.followers }) : tr('money.so.eg')}
                 value={values[p].followers}
                 onChange={(e) => setValues((v) => ({ ...v, [p]: { ...v[p], followers: e.target.value } }))}
               />
               <Input
-                label="Posts (optional)"
+                label={tr('money.so.postsOpt')}
                 type="number"
                 min={0}
                 step={1}
                 inputMode="numeric"
-                placeholder={typeof prev?.posts === 'number' ? `last: ${prev.posts}` : ''}
+                placeholder={typeof prev?.posts === 'number' ? tr('money.so.last', { n: prev.posts }) : ''}
                 value={values[p].posts}
                 onChange={(e) => setValues((v) => ({ ...v, [p]: { ...v[p], posts: e.target.value } }))}
               />
@@ -263,10 +269,10 @@ function NumbersDialog({ open, onClose, last }: { open: boolean; onClose: () => 
         })}
         <div className="flex justify-end gap-2 pt-1">
           <Button type="button" variant="ghost" onClick={onClose}>
-            Cancel
+            {tr('money.cancel')}
           </Button>
           <Button type="submit" loading={save.isPending} disabled={!entries.length || bad}>
-            Save
+            {tr('money.save')}
           </Button>
         </div>
       </form>
@@ -276,6 +282,7 @@ function NumbersDialog({ open, onClose, last }: { open: boolean; onClose: () => 
 
 /** The numbers typed so far (to correct a mistake) */
 function TypedHistory({ rows }: { rows: SocialOverview['typed'] }) {
+  const tr = useAdminT()
   const qc = useQueryClient()
   // Asked first: the figures of that day are gone for good
   const [confirm, setConfirm] = useState<SocialOverview['typed'][number] | null>(null)
@@ -284,26 +291,26 @@ function TypedHistory({ rows }: { rows: SocialOverview['typed'] }) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-social'] })
       setConfirm(null)
-      toast.success('Removed')
+      toast.success(tr('money.so.removed'))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
   if (!rows.length) return null
   return (
     <details className="rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-3 text-sm">
-      <summary className="cursor-pointer font-semibold">Numbers typed ({rows.length})</summary>
+      <summary className="cursor-pointer font-semibold">{tr('money.so.typed', { count: rows.length })}</summary>
       <ul className="mt-2 divide-y divide-[var(--border)]">
         {rows.map((r) => (
           <li key={`${r.platform}-${r.day}`} className="flex items-center gap-3 py-1.5">
             <SocialGlyph id={r.platform} size={13} />
             <span className="w-24 shrink-0 text-xs text-[var(--fg-muted)]">{formatDate(r.day)}</span>
             <span className="min-w-0 flex-1 text-xs tabular-nums">
-              {compact(r.followers)} followers{typeof r.posts === 'number' ? ` · ${compact(r.posts)} posts` : ''}
+              {tr('money.so.rowFollowers', { count: compact(r.followers) })}{typeof r.posts === 'number' ? tr('money.so.postsCount', { count: compact(r.posts) }) : ''}
             </span>
             <button
               type="button"
               onClick={() => setConfirm(r)}
-              aria-label={`Remove ${LABEL[r.platform]} ${r.day}`}
+              aria-label={tr('money.so.removeAria', { name: LABEL[r.platform], day: r.day })}
               className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[var(--fg-muted)] hover:text-[var(--danger)]"
             >
               <SiteIcon name="trash" size={13} />
@@ -313,9 +320,9 @@ function TypedHistory({ rows }: { rows: SocialOverview['typed'] }) {
       </ul>
       <ConfirmDialog
         open={Boolean(confirm)}
-        title={confirm ? `Remove the ${LABEL[confirm.platform]} figures of ${formatDate(confirm.day)}?` : ''}
-        description="The followers and posts typed for that day are deleted. The growth chart is recalculated without them."
-        confirmLabel="Remove"
+        title={confirm ? tr('money.so.removeTitle', { name: LABEL[confirm.platform], date: formatDate(confirm.day) }) : ''}
+        description={tr('money.so.removeDesc')}
+        confirmLabel={tr('money.so.remove')}
         loading={remove.isPending}
         onClose={() => setConfirm(null)}
         onConfirm={() => confirm && remove.mutate({ platform: confirm.platform, day: confirm.day })}
@@ -327,34 +334,35 @@ function TypedHistory({ rows }: { rows: SocialOverview['typed'] }) {
 /** Where each account's messages, posts and stats live (opened in a new tab) */
 const PLACES: Record<SocialPlatform, { label: string; hint: string; href: string; icon: 'chat' | 'package' | 'sliders' | 'users' | 'mail' }[]> = {
   facebook: [
-    { label: 'Messages', hint: 'Messenger conversations · Business Suite', href: 'https://business.facebook.com/latest/inbox/messenger', icon: 'chat' },
-    { label: 'Comments', hint: 'Comments on your posts · Business Suite', href: 'https://business.facebook.com/latest/inbox/facebook', icon: 'mail' },
-    { label: 'Posts', hint: 'Your published posts and their results', href: 'https://business.facebook.com/latest/posts/published_posts', icon: 'package' },
-    { label: 'Stats & followers', hint: 'Reach, visits, new followers · Insights', href: 'https://business.facebook.com/latest/insights', icon: 'sliders' },
+    { get label() { return at('money.so.pl.messages') }, get hint() { return at('money.so.pl.fbMsgHint') }, href: 'https://business.facebook.com/latest/inbox/messenger', icon: 'chat' },
+    { get label() { return at('money.so.pl.comments') }, get hint() { return at('money.so.pl.commentsHint') }, href: 'https://business.facebook.com/latest/inbox/facebook', icon: 'mail' },
+    { get label() { return at('money.so.pl.posts') }, get hint() { return at('money.so.pl.fbPostsHint') }, href: 'https://business.facebook.com/latest/posts/published_posts', icon: 'package' },
+    { get label() { return at('money.so.pl.stats') }, get hint() { return at('money.so.pl.fbStatsHint') }, href: 'https://business.facebook.com/latest/insights', icon: 'sliders' },
   ],
   instagram: [
-    { label: 'Messages', hint: 'Instagram direct messages · Business Suite', href: 'https://business.facebook.com/latest/inbox/instagram_direct', icon: 'chat' },
-    { label: 'Comments', hint: 'Comments on your posts · Business Suite', href: 'https://business.facebook.com/latest/inbox/instagram', icon: 'mail' },
-    { label: 'Posts', hint: 'Your posts, reels and their results', href: 'https://business.facebook.com/latest/posts/published_posts', icon: 'package' },
-    { label: 'Stats & followers', hint: 'Reach, profile visits, followers · Insights', href: 'https://business.facebook.com/latest/insights', icon: 'sliders' },
+    { get label() { return at('money.so.pl.messages') }, get hint() { return at('money.so.pl.igMsgHint') }, href: 'https://business.facebook.com/latest/inbox/instagram_direct', icon: 'chat' },
+    { get label() { return at('money.so.pl.comments') }, get hint() { return at('money.so.pl.commentsHint') }, href: 'https://business.facebook.com/latest/inbox/instagram', icon: 'mail' },
+    { get label() { return at('money.so.pl.posts') }, get hint() { return at('money.so.pl.igPostsHint') }, href: 'https://business.facebook.com/latest/posts/published_posts', icon: 'package' },
+    { get label() { return at('money.so.pl.stats') }, get hint() { return at('money.so.pl.igStatsHint') }, href: 'https://business.facebook.com/latest/insights', icon: 'sliders' },
   ],
   tiktok: [
-    { label: 'Messages', hint: 'TikTok messages', href: 'https://www.tiktok.com/messages', icon: 'chat' },
-    { label: 'Videos', hint: 'Your videos and their views · TikTok Studio', href: 'https://www.tiktok.com/tiktokstudio/content', icon: 'package' },
-    { label: 'Stats & followers', hint: 'Views, followers, best times · TikTok Studio', href: 'https://www.tiktok.com/tiktokstudio/analytics', icon: 'sliders' },
-    { label: 'Upload a video', hint: 'TikTok Studio', href: 'https://www.tiktok.com/tiktokstudio/upload', icon: 'users' },
+    { get label() { return at('money.so.pl.messages') }, get hint() { return at('money.so.sc.ttMsgs') }, href: 'https://www.tiktok.com/messages', icon: 'chat' },
+    { get label() { return at('money.so.pl.videos') }, get hint() { return at('money.so.pl.ttVideosHint') }, href: 'https://www.tiktok.com/tiktokstudio/content', icon: 'package' },
+    { get label() { return at('money.so.pl.stats') }, get hint() { return at('money.so.pl.ttStatsHint') }, href: 'https://www.tiktok.com/tiktokstudio/analytics', icon: 'sliders' },
+    { get label() { return at('money.so.sc.upload') }, hint: 'TikTok Studio', href: 'https://www.tiktok.com/tiktokstudio/upload', icon: 'users' },
   ],
 }
 
 /** One account: its numbers and growth, and one click to its messages, posts and stats */
 function PlatformPage({ p, data, profileLink, onBack, onUpdate }: { p: PlatformStats; data: SocialOverview; profileLink?: string; onBack: () => void; onUpdate: () => void }) {
   const growth = data.growth.filter((g) => g.platform === p.platform)
+  const tr = useAdminT()
   const typed = (data.typed ?? []).filter((r) => r.platform === p.platform)
   const link = profileLink
   return (
     <div className="min-w-0 space-y-4">
       <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-sm font-medium text-[var(--brand-text)] hover:underline">
-        <SiteIcon name="arrow-left" size={14} className="rtl:rotate-180" /> All accounts
+        <SiteIcon name="arrow-left" size={14} className="rtl:rotate-180" /> {tr('money.so.allAccounts')}
       </button>
 
       <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-4 sm:p-5">
@@ -363,29 +371,29 @@ function PlatformPage({ p, data, profileLink, onBack, onUpdate }: { p: PlatformS
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="font-display text-xl font-semibold">{LABEL[p.platform]}</h2>
-          <p className="text-xs text-[var(--fg-muted)]">{p.typedOn ? `numbers of ${formatDate(p.typedOn)}` : 'no numbers yet'}</p>
+          <p className="text-xs text-[var(--fg-muted)]">{p.typedOn ? tr('money.so.numbersOf', { date: formatDate(p.typedOn) }) : tr('money.so.noNumbersLower')}</p>
         </div>
         <div className="flex gap-6">
           <div>
             <p className="font-display text-2xl font-bold tabular-nums">{compact(p.followers)}</p>
-            <p className="text-[11px] text-[var(--fg-muted)]">followers</p>
+            <p className="text-[11px] text-[var(--fg-muted)]">{tr('money.so.followers')}</p>
             <div className="flex flex-col">
-              <Delta value={change(data.growth, p.platform, p.followers, 7)} label="7 days" />
-              <Delta value={change(data.growth, p.platform, p.followers, 30)} label="30 days" />
+              <Delta value={change(data.growth, p.platform, p.followers, 7)} label={tr('money.so.d7')} />
+              <Delta value={change(data.growth, p.platform, p.followers, 30)} label={tr('money.so.d30')} />
             </div>
           </div>
           <div>
             <p className="font-display text-2xl font-bold tabular-nums">{compact(p.posts)}</p>
-            <p className="text-[11px] text-[var(--fg-muted)]">{p.platform === 'tiktok' ? 'videos' : 'posts'}</p>
+            <p className="text-[11px] text-[var(--fg-muted)]">{p.platform === 'tiktok' ? tr('money.so.videos') : tr('money.so.posts')}</p>
           </div>
         </div>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">
           <Button size="sm" onClick={onUpdate}>
-            <SiteIcon name="pencil" size={13} /> Update numbers
+            <SiteIcon name="pencil" size={13} /> {tr('money.so.updateNumbers')}
           </Button>
           {link ? (
             <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--border)] px-3 text-xs font-medium hover:border-[var(--brand)]">
-              <SiteIcon name="external" size={12} /> Profile
+              <SiteIcon name="external" size={12} /> {tr('money.so.profile')}
             </a>
           ) : null}
         </div>
@@ -413,7 +421,7 @@ function PlatformPage({ p, data, profileLink, onBack, onUpdate }: { p: PlatformS
           ))}
         </ul>
 
-      <Panel title={`${LABEL[p.platform]} followers over time`}>
+      <Panel title={tr('money.so.overTimeOf', { name: LABEL[p.platform] })}>
         <GrowthChart growth={growth} />
       </Panel>
       <TypedHistory rows={typed} />
@@ -423,6 +431,7 @@ function PlatformPage({ p, data, profileLink, onBack, onUpdate }: { p: PlatformS
 
 /** Admin → Social media */
 export function Social() {
+  const tr = useAdminT()
   const [params, setParams] = useSearchParams()
   const [numbersOpen, setNumbersOpen] = useState(false)
   const overview = useQuery({
@@ -437,11 +446,11 @@ export function Social() {
   return (
     <div className="min-w-0 space-y-4 sm:space-y-6">
       <AdminHeader
-        title="Social media"
-        description="Your Facebook, Instagram and TikTok in one place: followers, growth, and one click to messages, posts and stats."
+        title={tr('money.so.title')}
+        description={tr('money.so.desc')}
         actions={
           <Button onClick={() => setNumbersOpen(true)}>
-            <SiteIcon name="pencil" size={14} /> Update my numbers
+            <SiteIcon name="pencil" size={14} /> {tr('money.so.update')}
           </Button>
         }
       />
@@ -460,7 +469,7 @@ export function Social() {
               <AccountCard key={p.platform} p={p} growth={data.growth} profileLink={profileOf(p.platform)} onOpen={() => setParams({ platform: p.platform })} />
             ))}
           </div>
-          <Panel title="Followers over time">
+          <Panel title={tr('money.so.overTime')}>
             <GrowthChart growth={data.growth} />
           </Panel>
           <TypedHistory rows={data.typed} />

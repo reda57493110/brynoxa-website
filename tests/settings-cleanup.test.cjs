@@ -33,7 +33,7 @@ test('old Settings links open the page where things really are', () => {
 
 test('Inventory → Settings: a tab of the Inventory page, for staff allowed to change settings', () => {
   const nav = read('components/admin/inventory/InventoryNav.tsx');
-  assert.ok(nav.includes("{ to: '/admin/inventory/settings', label: 'Settings' },"));
+  assert.ok(nav.includes("{ to: '/admin/inventory/settings', label: 'inv.navSettings' },"));
   assert.ok(nav.includes('const tabs = TABS.filter((tab) => canOpenAdminPath(role, tab.to))'));
   assert.ok(read('lib/permissions.ts').includes("'/admin/inventory/settings': 'settings',"));
   assert.ok(read('app/router.tsx').includes('<Route path="inventory/settings" element={<S><AdminInventorySettings /></S>} />'));

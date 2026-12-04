@@ -6,6 +6,7 @@ import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { toast } from '@/store/toastStore'
+import { useAdminT } from '@/store/adminLangStore'
 
 export interface AddStockTarget {
   _id: string
@@ -20,6 +21,7 @@ export interface AddStockTarget {
  * Serial-tracked products need one serial number per unit.
  */
 export function AddStockDialog({ product, onClose }: { product: AddStockTarget | null; onClose: () => void }) {
+  const tr = useAdminT()
   const qc = useQueryClient()
   const [qty, setQty] = useState('')
   const [unitCost, setUnitCost] = useState('')
@@ -55,7 +57,7 @@ export function AddStockDialog({ product, onClose }: { product: AddStockTarget |
         ],
       }),
     onSuccess: () => {
-      toast.success(`${n} unit${n === 1 ? '' : 's'} added — now ${(product?.sellable ?? 0) + n} in stock`)
+      toast.success(tr(n === 1 ? 'inv.added.one' : 'inv.added.many', { count: n, total: (product?.sellable ?? 0) + n }))
       qc.invalidateQueries({ queryKey: ['admin-inventory'] })
       qc.invalidateQueries({ queryKey: ['admin-products'] })
       qc.invalidateQueries({ queryKey: ['admin-product'] })
@@ -70,19 +72,19 @@ export function AddStockDialog({ product, onClose }: { product: AddStockTarget |
   }
 
   return (
-    <Modal open={Boolean(product)} onClose={close} title={product ? `Add stock — ${product.name}` : 'Add stock'}>
+    <Modal open={Boolean(product)} onClose={close} title={product ? tr('inv.addStockFor', { name: product.name }) : tr('inv.addStock')}>
       {product ? (
         <form className="space-y-4" onSubmit={submit}>
           <p className="text-sm text-[var(--fg-muted)]">
-            In stock now: <span className="font-semibold text-[var(--fg)]">{product.sellable}</span>
+            {tr('inv.inStockNow')} <span className="font-semibold text-[var(--fg)]">{product.sellable}</span>
             {n > 0 ? (
               <>
-                {' '}→ after adding: <span className="font-semibold text-[var(--fg)]">{product.sellable + n}</span>
+                {' '}→ {tr('inv.afterAdding')} <span className="font-semibold text-[var(--fg)]">{product.sellable + n}</span>
               </>
             ) : null}
           </p>
           <Input
-            label="Units to add"
+            label={tr('inv.unitsToAdd')}
             type="number"
             inputMode="numeric"
             min={1}
@@ -93,7 +95,7 @@ export function AddStockDialog({ product, onClose }: { product: AddStockTarget |
             required
           />
           <Input
-            label="Purchase cost per unit (DH, optional)"
+            label={tr('inv.unitCostOpt')}
             type="number"
             inputMode="decimal"
             min={0}
@@ -102,36 +104,35 @@ export function AddStockDialog({ product, onClose }: { product: AddStockTarget |
             onChange={(e) => setUnitCost(e.target.value)}
           />
           <Input
-            label="Supplier (optional)"
+            label={tr('inv.supplierOpt')}
             value={supplier}
             onChange={(e) => setSupplier(e.target.value)}
-            placeholder="Stock added manually"
+            placeholder={tr('inv.addedManually')}
             maxLength={120}
           />
           {needsSerials ? (
             <label className="flex flex-col gap-1.5 text-sm">
               <span className="font-medium">
-                Serial numbers ({serialList.length}/{n > 0 ? n : 0})
+                {tr('inv.serialNumbers')} ({serialList.length}/{n > 0 ? n : 0})
               </span>
               <textarea
                 value={serials}
                 onChange={(e) => setSerials(e.target.value)}
                 rows={4}
-                placeholder="One per line"
+                placeholder={tr('inv.onePerLine')}
                 className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-input)] px-3.5 py-2.5 text-[var(--fg)] outline-none ring-brand"
               />
             </label>
           ) : null}
           <p className="text-xs text-[var(--fg-muted)]">
-            Units go straight to sellable stock and appear in the stock log. To inspect a delivery first, use Inventory →
-            Receive delivery.
+            {tr('inv.addStockNote')}
           </p>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={close}>
-              Cancel
+              {tr('inv.cancel')}
             </Button>
             <Button type="submit" disabled={!valid} loading={add.isPending}>
-              {n > 0 ? `Add ${n} to stock` : 'Add to stock'}
+              {n > 0 ? tr('inv.addNToStock', { count: n }) : tr('inv.addToStock')}
             </Button>
           </div>
         </form>

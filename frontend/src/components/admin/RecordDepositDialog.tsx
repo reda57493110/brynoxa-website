@@ -11,6 +11,7 @@ import { OrderDepositPanel } from '@/components/admin/OrderDepositPanel'
 import { formatCurrency, formatDate } from '@/lib/format'
 import { orderStatusLabel } from '@/lib/orderStatus'
 import { cn } from '@/lib/cn'
+import { useAdminT } from '@/store/adminLangStore'
 import type { CustomerProfileOrder } from '@/types'
 
 type Picked = { id: string; name: string; email?: string }
@@ -37,6 +38,7 @@ function Step({ n, title, done, children }: { n: number; title: string; done?: b
 }
 
 function CustomerPicker({ onPick }: { onPick: (c: Picked) => void }) {
+  const tr = useAdminT()
   const [q, setQ] = useState('')
   const [debounced, setDebounced] = useState('')
   useEffect(() => {
@@ -49,12 +51,12 @@ function CustomerPicker({ onPick }: { onPick: (c: Picked) => void }) {
   })
   return (
     <div>
-      <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Customer name, phone, email or ID" aria-label="Search customers" />
+      <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('mkt.dep.searchPh')} aria-label={tr('mkt.dep.searchAria')} />
       <div className="mt-2 max-h-72 overflow-y-auto rounded-xl border border-[var(--border)]">
         {list.isLoading ? (
           <div className="flex justify-center py-6"><Spinner /></div>
         ) : !list.data?.length ? (
-          <p className="px-3 py-4 text-sm text-[var(--fg-muted)]">No customer found.</p>
+          <p className="px-3 py-4 text-sm text-[var(--fg-muted)]">{tr('mkt.dep.noCustomer')}</p>
         ) : (
           <ul className="divide-y divide-[var(--border)]">
             {list.data.map((c) => (
@@ -74,7 +76,7 @@ function CustomerPicker({ onPick }: { onPick: (c: Picked) => void }) {
                       {c.phone ? ` · ${c.phone}` : ''}
                     </span>
                   </span>
-                  {c.metrics.orders.open ? <Badge variant="warning">{c.metrics.orders.open} open</Badge> : null}
+                  {c.metrics.orders.open ? <Badge variant="warning">{tr('mkt.dep.open', { count: c.metrics.orders.open })}</Badge> : null}
                   <SiteIcon name="chevron-right" size={14} className="shrink-0 text-[var(--fg-muted)] rtl:rotate-180" />
                 </button>
               </li>
@@ -87,6 +89,7 @@ function CustomerPicker({ onPick }: { onPick: (c: Picked) => void }) {
 }
 
 function OrderPicker({ customerId, onPick }: { customerId: string; onPick: (o: CustomerProfileOrder) => void }) {
+  const tr = useAdminT()
   const profile = useQuery({
     queryKey: ['admin-customer-orders-pick', customerId],
     queryFn: async () => (await adminApi.customers.profile(customerId)).data.data,
@@ -96,7 +99,7 @@ function OrderPicker({ customerId, onPick }: { customerId: string; onPick: (o: C
     return rank(a) - rank(b) || b.createdAt.localeCompare(a.createdAt)
   })
   if (profile.isLoading) return <div className="flex justify-center py-6"><Spinner /></div>
-  if (!orders.length) return <p className="rounded-xl border border-[var(--border)] px-3 py-4 text-sm text-[var(--fg-muted)]">This customer has no orders.</p>
+  if (!orders.length) return <p className="rounded-xl border border-[var(--border)] px-3 py-4 text-sm text-[var(--fg-muted)]">{tr('mkt.dep.noOrders')}</p>
   return (
     <ul className="max-h-72 divide-y divide-[var(--border)] overflow-y-auto rounded-xl border border-[var(--border)]">
       {orders.map((o) => {
@@ -112,15 +115,15 @@ function OrderPicker({ customerId, onPick }: { customerId: string; onPick: (o: C
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium">#{o.orderNumber}</span>
                 <span className="block text-xs text-[var(--fg-muted)]">
-                  {formatDate(o.createdAt)} · {o.items} item{o.items === 1 ? '' : 's'} · {orderStatusLabel(o.orderStatus)}
+                  {formatDate(o.createdAt)} · {o.items === 1 ? tr('mkt.dep.items.one') : tr('mkt.dep.items.many', { count: o.items })} · {orderStatusLabel(o.orderStatus)}
                 </span>
               </span>
               {o.deposit ? (
                 <Badge variant={o.deposit.status === 'received' ? 'success' : 'warning'}>
-                  {formatCurrency(o.deposit.amount)} {o.deposit.status === 'received' ? 'paid' : 'due'}
+                  {tr(o.deposit.status === 'received' ? 'mkt.dep.paid' : 'mkt.dep.due', { amount: formatCurrency(o.deposit.amount) })}
                 </Badge>
               ) : open ? (
-                <Badge variant="muted">No deposit yet</Badge>
+                <Badge variant="muted">{tr('mkt.dep.noDeposit')}</Badge>
               ) : null}
               <span className="shrink-0 text-sm font-semibold tabular-nums">{formatCurrency(o.total)}</span>
             </button>
@@ -145,8 +148,9 @@ export function RecordDepositDialog({
   /** Start with this customer already chosen (from their profile) */
   customer?: Picked
 }) {
+  const tr = useAdminT()
   return (
-    <Modal open={open} onClose={onClose} title="Record a deposit" size="lg">
+    <Modal open={open} onClose={onClose} title={tr('mkt.dep.title')} size="lg">
       {/* A fresh flow each time it opens */}
       {open ? <RecordDepositFlow initialCustomer={customer} onLeave={onClose} /> : null}
     </Modal>
@@ -155,6 +159,7 @@ export function RecordDepositDialog({
 
 /** The steps themselves: customer (search by name, phone or email) → order → deposit panel. */
 export function RecordDepositFlow({ initialCustomer, onLeave }: { initialCustomer?: Picked; onLeave?: () => void }) {
+  const tr = useAdminT()
   const [picked, setPicked] = useState<Picked | null>(initialCustomer ?? null)
   const [orderId, setOrderId] = useState<string | null>(null)
 
@@ -166,7 +171,7 @@ export function RecordDepositFlow({ initialCustomer, onLeave }: { initialCustome
 
   return (
       <div className="space-y-5">
-        <Step n={1} title="Customer" done={Boolean(picked)}>
+        <Step n={1} title={tr('mkt.dep.stepCustomer')} done={Boolean(picked)}>
           {picked ? (
             <div className="flex items-center gap-3 rounded-xl border border-[var(--border)] px-3 py-2.5">
               <span className="min-w-0 flex-1">
@@ -181,7 +186,7 @@ export function RecordDepositFlow({ initialCustomer, onLeave }: { initialCustome
                 }}
                 className="text-xs font-medium text-[var(--brand-text)] hover:underline"
               >
-                Change
+                {tr('mkt.dep.change')}
               </button>
             </div>
           ) : (
@@ -190,7 +195,7 @@ export function RecordDepositFlow({ initialCustomer, onLeave }: { initialCustome
         </Step>
 
         {picked ? (
-          <Step n={2} title="Order" done={Boolean(orderId)}>
+          <Step n={2} title={tr('mkt.dep.stepOrder')} done={Boolean(orderId)}>
             {orderId && order.data ? (
               <div className="flex items-center gap-3 rounded-xl border border-[var(--border)] px-3 py-2.5">
                 <span className="min-w-0 flex-1">
@@ -200,10 +205,10 @@ export function RecordDepositFlow({ initialCustomer, onLeave }: { initialCustome
                   </span>
                 </span>
                 <Link to={`/admin/orders/${order.data._id}`} onClick={onLeave} className="text-xs font-medium text-[var(--brand-text)] hover:underline">
-                  Open order
+                  {tr('mkt.dep.openOrder')}
                 </Link>
                 <button type="button" onClick={() => setOrderId(null)} className="text-xs font-medium text-[var(--brand-text)] hover:underline">
-                  Change
+                  {tr('mkt.dep.change')}
                 </button>
               </div>
             ) : orderId ? (
@@ -212,7 +217,7 @@ export function RecordDepositFlow({ initialCustomer, onLeave }: { initialCustome
               <>
                 <OrderPicker customerId={picked.id} onPick={(o) => setOrderId(o._id)} />
                 <p className="mt-1.5 text-[11px] text-[var(--fg-muted)]">
-                  Pending orders first. Closed orders without a deposit can't take one.
+                  {tr('mkt.dep.orderHint')}
                 </p>
               </>
             )}
@@ -220,7 +225,7 @@ export function RecordDepositFlow({ initialCustomer, onLeave }: { initialCustome
         ) : null}
 
         {orderId && order.data ? (
-          <Step n={3} title="Amount, proof photo and confirmation">
+          <Step n={3} title={tr('mkt.dep.stepAmount')}>
             <OrderDepositPanel order={order.data} />
           </Step>
         ) : null}

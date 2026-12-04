@@ -9,8 +9,24 @@ import { Spinner } from '@/components/ui/Spinner'
 import { QueryErrorState } from '@/components/ui/QueryErrorState'
 import { SiteIcon } from '@/components/ui/SiteIcon'
 import { formatCurrency, formatDate, formatDateTime } from '@/lib/format'
-import { STAFF_ROLE_LABELS, type StaffRole } from '@/lib/permissions'
 import { cn } from '@/lib/cn'
+import { useAdminT } from '@/store/adminLangStore'
+import type { AdminKey } from '@/i18n/admin'
+
+/** History filter names (kinds sent by the server). */
+const KIND_KEY: Record<string, AdminKey> = {
+  product: 'ppl.kind.product',
+  catalog: 'ppl.kind.catalog',
+  inventory: 'ppl.kind.inventory',
+  customer: 'ppl.kind.customer',
+  marketing: 'ppl.kind.marketing',
+  message: 'ppl.kind.message',
+  money: 'ppl.kind.money',
+  settings: 'ppl.kind.settings',
+  staff: 'ppl.kind.staff',
+  'sign-in': 'ppl.kind.signIn',
+  other: 'ppl.kind.other',
+}
 
 const KIND_ICON: Record<string, Parameters<typeof SiteIcon>[0]['name']> = {
   'order-status': 'package',
@@ -41,6 +57,7 @@ function Figure({ label, value, hint }: { label: string; value: string | number;
 
 /** Admin → Roles → one staff member: their figures, unfinished orders and full history. */
 export function StaffActivity() {
+  const tr = useAdminT()
   const { id = '' } = useParams()
   const [days, setDays] = useState(30)
   const [kind, setKind] = useState('')
@@ -59,36 +76,36 @@ export function StaffActivity() {
   if (q.isError || !q.data) return <QueryErrorState onRetry={() => q.refetch()} />
 
   const { member, summary: s, handled, unfinished, feed } = q.data
-  const role = member.role === 'admin' ? 'Owner' : (STAFF_ROLE_LABELS[member.role as StaffRole] ?? member.role)
+  const role = tr(`role.${member.role}` as AdminKey)
   const kinds = [...new Set(feed.map((f) => f.kind))]
   const shown = kind ? feed.filter((f) => f.kind === kind || (kind === 'orders' && f.kind.startsWith('order'))) : feed
-  const period = days === 365 ? 'the last year' : `the last ${days} days`
+  const period = days === 365 ? tr('ppl.sa.lastYear') : tr('ppl.sa.lastDays', { days })
 
   return (
     <div className="min-w-0 space-y-4">
       <Link to="/admin/roles" className="inline-flex items-center gap-1 text-xs text-[var(--fg-muted)] hover:text-[var(--fg)]">
-        <SiteIcon name="chevron-left" size={14} className="rtl:rotate-180" /> Roles
+        <SiteIcon name="chevron-left" size={14} className="rtl:rotate-180" /> {tr('ppl.roles.title')}
       </Link>
       <AdminHeader
         title={member.name || member.email}
-        description={`${role} · ${member.email} · on the team since ${formatDate(member.since)}${member.isActive ? '' : ' · disabled'}`}
+        description={`${role} · ${member.email} · ${tr('ppl.sa.since', { date: formatDate(member.since) })}${member.isActive ? '' : ` · ${tr('ppl.sa.disabled')}`}`}
         actions={<PeriodPicker value={days} onChange={setDays} />}
       />
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-        <Figure label="Last active" value={timeAgo(s.lastActive)} hint={`${s.activeDays} active day${s.activeDays === 1 ? '' : 's'}`} />
-        <Figure label="Order steps" value={s.orderSteps} hint={`${s.confirmed} confirmed · ${s.shipped} shipped`} />
-        <Figure label="Delivered" value={s.delivered} hint={s.cancelled ? `${s.cancelled} cancelled` : undefined} />
-        <Figure label="Calls / messages" value={s.calls} />
-        <Figure label="Orders added" value={s.ordersAdded} hint="Social media, phone, shop" />
-        <Figure label="Other changes" value={s.changes} hint={`${s.signIns} sign-in${s.signIns === 1 ? '' : 's'}`} />
+        <Figure label={tr('ppl.sa.lastActive')} value={timeAgo(s.lastActive)} hint={s.activeDays === 1 ? tr('ppl.sa.activeDay') : tr('ppl.sa.activeDays', { count: s.activeDays })} />
+        <Figure label={tr('ppl.sa.orderSteps')} value={s.orderSteps} hint={tr('ppl.sa.stepsHint', { confirmed: s.confirmed, shipped: s.shipped })} />
+        <Figure label={tr('ppl.sa.delivered')} value={s.delivered} hint={s.cancelled ? tr('ppl.sa.nCancelled', { count: s.cancelled }) : undefined} />
+        <Figure label={tr('ppl.sa.calls')} value={s.calls} />
+        <Figure label={tr('ppl.sa.ordersAdded')} value={s.ordersAdded} hint={tr('ppl.sa.ordersAddedHint')} />
+        <Figure label={tr('ppl.sa.otherChanges')} value={s.changes} hint={s.signIns === 1 ? tr('ppl.sa.signIn') : tr('ppl.sa.signIns', { count: s.signIns })} />
       </div>
 
       <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:items-start">
         <div className="min-w-0 space-y-4">
           <Panel
-            title="Did they finish the job?"
-            description={`Orders they confirmed or added in ${period}, and where those orders are now.`}
+            title={tr('ppl.sa.finishTitle')}
+            description={tr('ppl.sa.finishDesc', { period })}
           >
             {handled.total ? (
               <>
@@ -101,21 +118,21 @@ export function StaffActivity() {
                   ].map((p, i) => (p.n ? <span key={i} className={p.c} style={{ width: `${(p.n / handled.total) * 100}%` }} /> : null))}
                 </div>
                 <ul className="mt-3 grid grid-cols-2 gap-2 text-sm">
-                  <li><span className="me-1.5 inline-block h-2 w-2 rounded-full bg-[var(--success)]" />{handled.done} delivered</li>
-                  <li><span className="me-1.5 inline-block h-2 w-2 rounded-full bg-[var(--brand)]" />{handled.open} still in progress</li>
-                  <li><span className="me-1.5 inline-block h-2 w-2 rounded-full bg-[var(--warning)]" />{handled.returned} returned</li>
-                  <li><span className="me-1.5 inline-block h-2 w-2 rounded-full bg-[var(--fg-muted)]" />{handled.cancelled} cancelled</li>
+                  <li><span className="me-1.5 inline-block h-2 w-2 rounded-full bg-[var(--success)]" />{tr('ppl.sa.hDone', { count: handled.done })}</li>
+                  <li><span className="me-1.5 inline-block h-2 w-2 rounded-full bg-[var(--brand)]" />{tr('ppl.sa.hOpen', { count: handled.open })}</li>
+                  <li><span className="me-1.5 inline-block h-2 w-2 rounded-full bg-[var(--warning)]" />{tr('ppl.sa.hReturned', { count: handled.returned })}</li>
+                  <li><span className="me-1.5 inline-block h-2 w-2 rounded-full bg-[var(--fg-muted)]" />{tr('ppl.sa.nCancelled', { count: handled.cancelled })}</li>
                 </ul>
                 {handled.finishedRate !== null ? (
-                  <p className="mt-2 text-xs text-[var(--fg-muted)]">{handled.finishedRate}% of their {handled.total} orders are finished.</p>
+                  <p className="mt-2 text-xs text-[var(--fg-muted)]">{tr('ppl.sa.finishedRate', { pct: handled.finishedRate, total: handled.total })}</p>
                 ) : null}
               </>
             ) : (
-              <p className="text-sm text-[var(--fg-muted)]">No orders confirmed or added by them in {period}.</p>
+              <p className="text-sm text-[var(--fg-muted)]">{tr('ppl.sa.noHandled', { period })}</p>
             )}
           </Panel>
 
-          <Panel title={`Unfinished orders · ${unfinished.length}`} description="Their orders that are not delivered, returned or cancelled yet. Orange: no change for 2 days.">
+          <Panel title={tr('ppl.sa.unfinished', { count: unfinished.length })} description={tr('ppl.sa.unfinishedDesc')}>
             {unfinished.length ? (
               <ul className="-my-1 divide-y divide-[var(--border)]">
                 {unfinished.map((o) => (
@@ -134,27 +151,27 @@ export function StaffActivity() {
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-[var(--fg-muted)]">Nothing left open.</p>
+              <p className="text-sm text-[var(--fg-muted)]">{tr('ppl.sa.nothingOpen')}</p>
             )}
           </Panel>
         </div>
 
         <Panel
-          title={`History · ${shown.length}`}
-          description={`Everything they did in ${period}, newest first.`}
+          title={tr('ppl.sa.history', { count: shown.length })}
+          description={tr('ppl.sa.historyDesc', { period })}
           actions={
             kinds.length > 1 ? (
               <select
-                aria-label="Show"
+                aria-label={tr('ppl.sa.show')}
                 value={kind}
                 onChange={(e) => setKind(e.target.value)}
                 className="h-8 rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-2 text-xs"
               >
-                <option value="">Everything</option>
-                <option value="orders">Orders and calls</option>
+                <option value="">{tr('ppl.sa.everything')}</option>
+                <option value="orders">{tr('ppl.sa.ordersCalls')}</option>
                 {kinds.filter((k) => !k.startsWith('order')).map((k) => (
                   <option key={k} value={k}>
-                    {k === 'sign-in' ? 'Sign-ins' : k.charAt(0).toUpperCase() + k.slice(1)}
+                    {KIND_KEY[k] ? tr(KIND_KEY[k]) : k.charAt(0).toUpperCase() + k.slice(1)}
                   </option>
                 ))}
               </select>
@@ -172,7 +189,7 @@ export function StaffActivity() {
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm">{f.action}</span>
                       {f.detail ? <span className="block truncate text-xs text-[var(--fg-muted)]">{f.detail}</span> : null}
-                      {f.reason ? <span className="block truncate text-xs">Why: {f.reason}</span> : null}
+                      {f.reason ? <span className="block truncate text-xs">{tr('ppl.why', { reason: f.reason })}</span> : null}
                     </span>
                     <span className="shrink-0 text-end text-[11px] text-[var(--fg-muted)]" title={formatDateTime(f.at)}>
                       {timeAgo(f.at)}
@@ -193,7 +210,7 @@ export function StaffActivity() {
               })}
             </ol>
           ) : (
-            <p className="text-sm text-[var(--fg-muted)]">Nothing recorded in {period}.</p>
+            <p className="text-sm text-[var(--fg-muted)]">{tr('ppl.sa.nothingRecorded', { period })}</p>
           )}
         </Panel>
       </div>

@@ -69,9 +69,9 @@ test('admin board tabs are real buttons; Complete your setup lists every product
   const board = read('components/admin/HomeLayoutBoard.tsx');
   assert.ok(board.includes("'border-[var(--brand)] bg-[var(--brand)] text-[var(--brand-fg)] shadow-glow'"), 'open tab filled');
   const setup = read('pages/admin/CompleteSetupAdmin.tsx');
-  assert.ok(setup.includes('All products and their suggestions'));
+  assert.ok(setup.includes("tr('pe.cs.allProducts')"));
   assert.ok(setup.includes("queryKey: ['admin-setup-all', category]"), 'every product, by category');
-  assert.ok(setup.includes('<SuggestionStrip label="Your picks" tone="manual" items={manual} />'), 'manual picks');
-  assert.ok(setup.includes('<SuggestionStrip label="Suggested" tone="auto" items={auto} />'), 'the suggestions (approved or not)');
+  assert.ok(setup.includes("<SuggestionStrip label={tr('pe.cs.yourPicks')} tone=\"manual\" items={manual} />"), 'manual picks');
+  assert.ok(setup.includes("<SuggestionStrip label={tr('pe.cs.suggested')} tone=\"auto\" items={auto} />"), 'the suggestions (approved or not)');
   assert.ok(setup.includes("const autoAll = d && !d.off && (!d.items.length || d.fillWithAutomatic) ? d.automatic.items.map(toRef) : []"), 'automatic only when they really show');
 });

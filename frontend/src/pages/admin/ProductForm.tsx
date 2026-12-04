@@ -20,7 +20,7 @@ import { SiteIcon } from '@/components/ui/SiteIcon'
 import { useToastStore } from '@/store/toastStore'
 import { childrenOf, mainCategories, withSubCategories } from '@/lib/categoryTree'
 import { cn } from '@/lib/cn'
-import { SETUP_ADMIN_LABEL, SETUP_ICON, SETUP_IDS, setupsFor } from '@/lib/setups'
+import { SETUP_ICON, SETUP_IDS, setupsFor } from '@/lib/setups'
 import type { Brand, Category, Product, ProductCondition } from '@/types'
 import { RecommendedPicker } from '@/components/admin/RecommendedPicker'
 import { toPicked, type PickedProduct } from '@/lib/recommended'
@@ -32,6 +32,8 @@ import { variantLabel, variantableFields } from '@/lib/variants'
 import { SPEC_FIELDS } from '@/lib/specs'
 import { productNameHint } from '@/lib/productNameHint'
 import { useUnsavedGuard } from '@/hooks/useUnsavedGuard'
+import { useAdminShopTexts, useAdminT } from '@/store/adminLangStore'
+import { at, type AdminKey, currentAdminLang } from '@/i18n/admin'
 import {
   distribute,
   draftEntries,
@@ -49,7 +51,7 @@ const MAX_IMAGES = 8
 
 async function resolveBrandId(name: string) {
   const trimmed = name.trim()
-  if (!trimmed) throw new Error('Brand is required')
+  if (!trimmed) throw new Error(at('pe.brandRequired'))
   const existing = (await brandsApi.list(true)).data.data
   const match = existing.find((b) => b.name.toLowerCase() === trimmed.toLowerCase())
   if (match) return match._id
@@ -57,15 +59,15 @@ async function resolveBrandId(name: string) {
   return created.data.data._id
 }
 
-const FORM_SECTIONS = [
-  { id: 'pf-basics', label: 'Basics' },
-  { id: 'pf-pricing', label: 'Price & stock' },
-  { id: 'pf-photos', label: 'Photos' },
-  { id: 'pf-specs', label: 'Specs' },
-  { id: 'pf-versions', label: 'Versions' },
-  { id: 'pf-description', label: 'Description' },
-  { id: 'pf-more', label: 'More settings' },
-  { id: 'pf-visibility', label: 'Visibility' },
+const FORM_SECTIONS: { id: string; label: AdminKey }[] = [
+  { id: 'pf-basics', label: 'pe.sec.basics' },
+  { id: 'pf-pricing', label: 'pe.sec.pricing' },
+  { id: 'pf-photos', label: 'pe.sec.photos' },
+  { id: 'pf-specs', label: 'pe.sec.specs' },
+  { id: 'pf-versions', label: 'pe.sec.versions' },
+  { id: 'pf-description', label: 'pe.sec.description' },
+  { id: 'pf-more', label: 'pe.sec.more' },
+  { id: 'pf-visibility', label: 'pe.sec.visibility' },
 ]
 
 /** SKU made from the name when left empty, e.g. "HP-ELITEBOOK-830-K3F9". */
@@ -99,9 +101,10 @@ function FormAnchor({ id }: { id: string }) {
 
 /** Sticky row of section shortcuts for the long product form. */
 function FormJumpBar({ hasVersions }: { hasVersions: boolean }) {
+  const tr = useAdminT()
   return (
     <nav
-      aria-label="Form sections"
+      aria-label={tr('pe.formSections')}
       className="sticky top-14 z-20 -mx-3 flex gap-1.5 overflow-x-auto border-b border-[var(--border)] bg-[var(--bg)]/95 px-3 py-2 backdrop-blur [scrollbar-width:none] sm:top-16 sm:mx-0 sm:rounded-xl sm:border sm:px-2 [&::-webkit-scrollbar]:hidden"
     >
       {FORM_SECTIONS.filter((s) => hasVersions || s.id !== 'pf-versions').map((s) => (
@@ -116,7 +119,7 @@ function FormJumpBar({ hasVersions }: { hasVersions: boolean }) {
           }}
           className="h-8 shrink-0 rounded-full border border-[var(--border)] px-3 text-xs font-medium text-[var(--fg-muted)] transition hover:border-[var(--brand)] hover:text-[var(--fg)]"
         >
-          {s.label}
+          {tr(s.label)}
         </button>
       ))}
     </nav>
@@ -125,13 +128,10 @@ function FormJumpBar({ hasVersions }: { hasVersions: boolean }) {
 
 /** Tip under the product name so it can be found on Google (see lib/productNameHint). */
 function NameTip({ name, brand }: { name: string; brand: string }) {
+  const tr = useAdminT()
   const hint = productNameHint(name, brand)
   if (!hint) return null
-  const text = {
-    brand_only: 'This is only the brand. Add the model and key specs, e.g. "HP EliteBook 840 G8 i7 16GB 512GB" — customers search Google with those words.',
-    too_short: 'Short name: add the model and key specs (processor, RAM, storage), e.g. "HP EliteBook 840 G8 i7 16GB". It helps customers find it on Google.',
-    too_long: 'Long name: Google shows about 60 characters. Keep the model and the most important specs first.',
-  }[hint]
+  const text = tr(`pe.nameTip.${hint}` as AdminKey)
   return (
     <p className="mt-1.5 flex items-start gap-1.5 rounded-lg bg-[color-mix(in_srgb,var(--warning)_14%,transparent)] px-2.5 py-1.5 text-xs text-[var(--fg)]">
       <SiteIcon name="search" size={13} className="mt-0.5 shrink-0 text-[var(--warning)]" />
@@ -141,11 +141,14 @@ function NameTip({ name, brand }: { name: string; brand: string }) {
 }
 
 export function ProductForm() {
+  // Setup names (Gaming, Study…) as the shop says them, in the admin language
+  const shopTexts = useAdminShopTexts()
   const { id } = useParams()
   const isEdit = Boolean(id)
   const navigate = useNavigate()
   const qc = useQueryClient()
   const toast = useToastStore((s) => s.push)
+  const tr = useAdminT()
 
   const categories = useQuery({
     queryKey: ['categories', 'all'],
@@ -439,8 +442,8 @@ export function ProductForm() {
         })
         if (result.error) {
           versionError = result.created
-            ? `Only ${result.created} of ${versionRows.length} versions were created: ${result.error}`
-            : `The versions were not created: ${result.error}`
+            ? tr('pe.versionsPartial', { done: result.created, total: versionRows.length, error: result.error })
+            : tr('pe.versionsFailed', { error: result.error })
         }
       } else if (savedId && specs && existing.data?.variantGroup && variantAttrs.join() !== savedVariantAttrs.join()) {
         const labels = Object.fromEntries(
@@ -464,16 +467,19 @@ export function ProductForm() {
       qc.invalidateQueries({ queryKey: ['admin-inventory'] })
       if (versionError) {
         // The product itself is saved; stay on it so the remaining versions can be fixed
-        toast(`${isEdit ? 'Product updated' : 'Product created'}. ${versionError}`, 'error')
+        toast(`${isEdit ? tr('pe.updated') : tr('pe.created')}. ${versionError}`, 'error')
         if (savedId) navigate(`/admin/products/${savedId}/edit`)
         return
       }
       toast(
         versionRows.length
-          ? `${isEdit ? 'Product updated' : 'Product created'} with ${versionRows.length} new version${versionRows.length === 1 ? '' : 's'}`
+          ? tr(versionRows.length === 1 ? 'pe.savedWithVersion.one' : 'pe.savedWithVersion.many', {
+              what: isEdit ? tr('pe.updated') : tr('pe.created'),
+              count: versionRows.length,
+            })
           : isEdit
-            ? 'Product updated'
-            : 'Product created',
+            ? tr('pe.updated')
+            : tr('pe.created'),
         'success'
       )
       // A new product: the list opens its placement window (where it shows on the site, and why not)
@@ -489,11 +495,11 @@ export function ProductForm() {
     const files = all.slice(0, room)
     if (fileRef.current) fileRef.current.value = ''
     if (!files.length) {
-      toast(`A product can have up to ${MAX_IMAGES} photos`, 'error')
+      toast(tr('pe.maxPhotos', { max: MAX_IMAGES }), 'error')
       return
     }
     if (all.length > files.length) {
-      toast(`Only the first ${files.length} photos were added (max ${MAX_IMAGES})`, 'info')
+      toast(tr('pe.firstPhotosOnly', { count: files.length, max: MAX_IMAGES }), 'info')
     }
     let added = 0
     setUploading({ done: 0, total: files.length })
@@ -510,22 +516,22 @@ export function ProductForm() {
       setUploading({ done: i + 1, total: files.length })
     }
     setUploading(null)
-    if (added) toast(added === 1 ? 'Photo added' : `${added} photos added`, 'success')
+    if (added) toast(added === 1 ? tr('pe.photoAdded') : tr('pe.photosAdded', { count: added }), 'success')
   }
 
   const addImageUrl = (raw: string) => {
     const url = raw.trim()
     if (!url) return
     if (!/^https?:\/\//i.test(url)) {
-      toast('Paste a full image address starting with https://', 'error')
+      toast(tr('pe.pasteFullUrl'), 'error')
       return
     }
     if (room <= 0) {
-      toast(`A product can have up to ${MAX_IMAGES} photos`, 'error')
+      toast(tr('pe.maxPhotos', { max: MAX_IMAGES }), 'error')
       return
     }
     if (form.images.some((img) => img.url === url)) {
-      toast('This photo is already added', 'info')
+      toast(tr('pe.photoAlready'), 'info')
       return
     }
     setForm((f) => ({ ...f, images: [...f.images, { url }] }))
@@ -560,10 +566,10 @@ export function ProductForm() {
     <div className="mx-auto w-full max-w-3xl min-w-0 space-y-4 sm:space-y-6">
       <div className="min-w-0">
         <h1 className="font-display text-lg font-semibold sm:text-2xl">
-          {isEdit ? 'Edit product' : 'New product'}
+          {isEdit ? tr('pe.editTitle') : tr('pe.newTitle')}
         </h1>
         <Link to="/admin/products" className="text-sm text-[var(--brand-text)]">
-          Back to products
+          {tr('pe.back')}
         </Link>
       </div>
 
@@ -574,52 +580,52 @@ export function ProductForm() {
         onSubmit={(e) => {
           e.preventDefault()
           if (!form.name.trim() || form.name.trim().length < 2) {
-            toast('Enter a product name (at least 2 characters)', 'error')
+            toast(tr('pe.err.name'), 'error')
             return
           }
           if (form.sku.trim() && form.sku.trim().length < 2) {
-            toast('SKU must be at least 2 characters, or leave it empty to create one', 'error')
+            toast(tr('pe.err.sku'), 'error')
             return
           }
           if (!form.category) {
-            toast('Choose a category — add one in Settings → Catalog if the list is empty', 'error')
+            toast(tr('pe.err.category'), 'error')
             return
           }
           if (!form.brand.trim()) {
-            toast('Enter a brand name', 'error')
+            toast(tr('pe.err.brand'), 'error')
             return
           }
           if (Number.isNaN(form.price) || form.price < 0) {
-            toast('Enter a valid sale price', 'error')
+            toast(tr('pe.err.price'), 'error')
             return
           }
           if (!isEdit && (!Number.isInteger(Number(form.stock)) || form.stock < 0)) {
-            toast('Stock must be a whole number (0 or more)', 'error')
+            toast(tr('pe.err.stock'), 'error')
             return
           }
           if (specs && Object.keys(validateDraft(specs)).length) {
             setShowSpecErrors(true)
-            toast('Fix the highlighted specifications', 'error')
+            toast(tr('pe.err.specs'), 'error')
             return
           }
           if (versionRows.length) {
             const mainMissing = variantAttrs.filter((k) => !(specs?.values[k] ?? '').trim())
             if (!variantAttrs.length) {
-              toast('Choose what changes between versions (e.g. RAM, Storage)', 'error')
+              toast(tr('pe.err.versionAttrs'), 'error')
               return
             }
             if (mainMissing.length) {
-              toast(`Fill ${mainMissing.map((k) => SPEC_FIELDS[k].label.en).join(', ')} in the specifications for this product too`, 'error')
+              toast(tr('pe.err.mainMissing', { fields: mainMissing.map((k) => SPEC_FIELDS[k].label[currentAdminLang()]).join(', ') }), 'error')
               return
             }
             if (Object.keys(validateVersionRows(versionRows, variantAttrs, specs?.values ?? {})).length) {
               setShowVersionErrors(true)
-              toast('Fix the highlighted versions', 'error')
+              toast(tr('pe.err.versions'), 'error')
               return
             }
           }
           if (isEdit && !specs) {
-            toast('Specifications are still loading — try again in a moment', 'error')
+            toast(tr('pe.err.specsLoading'), 'error')
             return
           }
           save.mutate()
@@ -627,18 +633,18 @@ export function ProductForm() {
       >
         <div className="flex min-w-0 flex-col gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-muted)]/40 p-3 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <p className="text-sm font-medium">Status</p>
+            <p className="text-sm font-medium">{tr('pe.status')}</p>
             <p className="text-xs text-[var(--fg-muted)]">
-              Inactive products stay in admin with all their stock and details, but customers can’t see them.
+              {tr('pe.statusHint')}
             </p>
           </div>
-          <div role="radiogroup" aria-label="Product status" className="inline-flex shrink-0 rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] p-0.5">
+          <div role="radiogroup" aria-label={tr('pe.statusAria')} className="inline-flex shrink-0 rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] p-0.5">
             {[
-              { value: true, label: 'Active' },
-              { value: false, label: 'Inactive' },
+              { value: true, label: tr('pe.active') },
+              { value: false, label: tr('pe.inactive') },
             ].map((o) => (
               <button
-                key={o.label}
+                key={String(o.value)}
                 type="button"
                 role="radio"
                 aria-checked={form.isActive === o.value}
@@ -657,23 +663,23 @@ export function ProductForm() {
             ))}
           </div>
         </div>
-        <FormSection id="pf-basics" title="Basics" />
+        <FormSection id="pf-basics" title={tr('pe.sec.basics')} />
         <div className="sm:col-span-2">
           <Input
-            label="Name"
+            label={tr('pe.name')}
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
-            placeholder="e.g. HP EliteBook 840 G8 i7 16GB 512GB"
+            placeholder={tr('pe.namePh')}
             required
           />
           <NameTip name={form.name} brand={form.brand} />
         </div>
         <Select
-          label="Category"
+          label={tr('pe.category')}
           value={form.category}
           onChange={(e) => setForm({ ...form, category: e.target.value })}
           required
-          placeholder="Choose a category"
+          placeholder={tr('pe.categoryPh')}
           // Each main category followed by its sub-categories, so "Laptops › Gaming laptops" is easy to find
           options={withSubCategories(mainCategories(categoryList), categoryList).map((c) => {
             const parentId = typeof c.parent === 'string' ? c.parent : c.parent?._id
@@ -687,7 +693,7 @@ export function ProductForm() {
           const subs = chosen && !chosen.parent ? childrenOf(categoryList, chosen._id) : []
           return subs.length ? (
             <p className="-mt-2 text-xs text-[var(--fg-muted)] sm:col-span-2">
-              Tip: put it in a sub-category so customers find it there too:{' '}
+              {tr('pe.subTip')}{' '}
               {subs.map((s, i) => (
                 <span key={s._id}>
                   {i ? ', ' : ''}
@@ -701,42 +707,42 @@ export function ProductForm() {
           ) : null
         })()}
         <Input
-          label="Brand"
+          label={tr('pe.brand')}
           value={form.brand}
           onChange={(e) => setForm({ ...form, brand: e.target.value })}
-          placeholder="e.g. ASUS, Brynoxa"
+          placeholder={tr('pe.brandPh')}
           required
         />
         <Select
-          label="Condition"
+          label={tr('pe.condition')}
           value={form.condition}
           onChange={(e) => setForm({ ...form, condition: e.target.value as ProductCondition })}
           options={[
-            { value: 'new', label: 'New' },
-            { value: 'refurbished', label: 'Refurbished' },
-            { value: 'used', label: 'Used' },
+            { value: 'new', label: tr('pe.cond.new') },
+            { value: 'refurbished', label: tr('pe.cond.refurbished') },
+            { value: 'used', label: tr('pe.cond.used') },
           ]}
         />
         {form.condition !== 'new' ? (
           <div className="sm:col-span-2 space-y-1.5">
             <Textarea
-              label="Condition note"
+              label={tr('pe.condNote')}
               rows={3}
               maxLength={500}
               value={form.conditionNote}
               onChange={(e) => setForm({ ...form, conditionNote: e.target.value })}
-              placeholder="e.g. Light scratches on the lid, battery at 88%, original charger included"
+              placeholder={tr('pe.condNotePh')}
             />
             <p className="flex justify-between gap-3 text-xs text-[var(--fg-muted)]">
-              <span>Shown to customers on this listing. Describe the actual condition honestly.</span>
+              <span>{tr('pe.condNoteHint')}</span>
               <span className="shrink-0 tabular-nums">{form.conditionNote.length}/500</span>
             </p>
           </div>
         ) : null}
-        <FormSection id="pf-pricing" title="Price & stock" />
+        <FormSection id="pf-pricing" title={tr('pe.sec.pricing')} />
         <div className="sm:col-span-2 grid gap-4 sm:grid-cols-2">
           <Input
-            label="Sale price (DH)"
+            label={tr('pe.salePrice')}
             type="number"
             min={0}
             step="0.01"
@@ -745,7 +751,7 @@ export function ProductForm() {
             required
           />
           <Input
-            label="Original price (DH)"
+            label={tr('pe.originalPrice')}
             type="number"
             min={0}
             step="0.01"
@@ -756,16 +762,16 @@ export function ProductForm() {
                 compareAtPrice: e.target.value === '' ? 0 : Number(e.target.value),
               })
             }
-            placeholder="e.g. 1800"
+            placeholder={tr('pe.originalPh')}
           />
           <p className="sm:col-span-2 text-xs text-[var(--fg-muted)]">
-            Customers pay the sale price. If original is higher (e.g. 1800 → 1500), the shop shows{' '}
-            <span className="font-medium text-[var(--fg)]">1500 DH</span>{' '}
-            <span className="line-through">1800 DH</span> with a −% badge.
+            {tr('pe.priceHint')}{' '}
+            <span className="font-medium text-[var(--fg)]" dir="ltr">1500 DH</span>{' '}
+            <span className="line-through" dir="ltr">1800 DH</span> {tr('pe.priceHintBadge')}
           </p>
           {form.compareAtPrice > 0 && form.compareAtPrice > form.price ? (
             <div className="sm:col-span-2 flex flex-wrap items-baseline gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-muted)]/40 px-4 py-3">
-              <span className="text-xs text-[var(--fg-muted)]">Customer preview:</span>
+              <span className="text-xs text-[var(--fg-muted)]">{tr('pe.customerPreview')}</span>
               <span className="font-display text-lg font-semibold">
                 {Number(form.price).toLocaleString('fr-MA')} DH
               </span>
@@ -780,23 +786,23 @@ export function ProductForm() {
         </div>
         {isEdit ? (
           <div className="flex min-w-0 flex-col gap-1.5 text-sm">
-            <span className="font-medium text-[var(--fg)]">Stock</span>
+            <span className="font-medium text-[var(--fg)]">{tr('pe.stock')}</span>
             <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-[var(--border)] bg-[var(--bg-muted)]/40 px-3.5 py-2">
               <span>
-                In stock: <span className="font-semibold tabular-nums">{form.stock}</span>
+                {tr('pe.inStock')} <span className="font-semibold tabular-nums">{form.stock}</span>
               </span>
               <Link
                 to={`/admin/inventory/products/${id}`}
                 className="font-medium text-[var(--brand-text)] hover:underline"
               >
-                Manage stock <span className="inline-block rtl:rotate-180">→</span>
+                {tr('pe.manageStock')} <span className="inline-block rtl:rotate-180">→</span>
               </Link>
             </div>
           </div>
         ) : (
           <div className="min-w-0 space-y-1.5">
             <Input
-              label="Opening stock"
+              label={tr('pe.openingStock')}
               type="number"
               min={0}
               value={form.stock}
@@ -804,21 +810,21 @@ export function ProductForm() {
               required
             />
             <p className="text-xs text-[var(--fg-muted)]">
-              Recorded as the opening stock movement. Later changes go through Inventory.
+              {tr('pe.openingStockHint')}
             </p>
           </div>
         )}
-        <FormSection id="pf-photos" title="Photos" />
+        <FormSection id="pf-photos" title={tr('pe.sec.photos')} />
         <div className="sm:col-span-2 space-y-3">
           <div>
             <div className="flex items-baseline justify-between gap-2">
-              <p className="text-sm font-medium">Product photos</p>
+              <p className="text-sm font-medium">{tr('pe.productPhotos')}</p>
               <span className="text-xs tabular-nums text-[var(--fg-muted)]">
                 {form.images.length}/{MAX_IMAGES}
               </span>
             </div>
             <p className="mt-0.5 text-xs text-[var(--fg-muted)]">
-              The first photo is the main one shown in the shop. Use the arrows to change the order.
+              {tr('pe.photosHint')}
             </p>
           </div>
 
@@ -831,20 +837,20 @@ export function ProductForm() {
                 >
                   <SafeImage
                     src={img.url}
-                    alt={`Photo ${i + 1}`}
+                    alt={tr('pe.photoN', { n: i + 1 })}
                     referrerPolicy="no-referrer"
                     className="h-full w-full object-cover"
                   />
                   {i === 0 ? (
                     <span className="absolute start-1.5 top-1.5 rounded-full bg-[var(--brand)] px-2 py-0.5 text-[10px] font-semibold text-[var(--brand-fg)]">
-                      Main
+                      {tr('pe.main')}
                     </span>
                   ) : null}
                   <button
                     type="button"
                     onClick={() => removeImage(i)}
                     className="absolute end-1.5 top-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white transition hover:bg-[var(--danger)]"
-                    aria-label={`Remove photo ${i + 1}`}
+                    aria-label={tr('pe.removePhoto', { n: i + 1 })}
                   >
                     <SiteIcon name="close" size={14} />
                   </button>
@@ -855,7 +861,7 @@ export function ProductForm() {
                         onClick={() => moveImage(i, i - 1)}
                         disabled={i === 0}
                         className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white transition hover:bg-black/80 disabled:invisible"
-                        aria-label={`Move photo ${i + 1} earlier`}
+                        aria-label={tr('pe.movePhotoEarlier', { n: i + 1 })}
                       >
                         <SiteIcon name="chevron-left" size={14} className="rtl:rotate-180" />
                       </button>
@@ -864,7 +870,7 @@ export function ProductForm() {
                         onClick={() => moveImage(i, i + 1)}
                         disabled={i === form.images.length - 1}
                         className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white transition hover:bg-black/80 disabled:invisible"
-                        aria-label={`Move photo ${i + 1} later`}
+                        aria-label={tr('pe.movePhotoLater', { n: i + 1 })}
                       >
                         <SiteIcon name="chevron-right" size={14} className="rtl:rotate-180" />
                       </button>
@@ -897,7 +903,7 @@ export function ProductForm() {
               )}
             >
               <SiteIcon name="package-open" size={14} />
-              From my gallery
+              {tr('pe.fromGallery')}
             </button>
             <button
               type="button"
@@ -910,7 +916,7 @@ export function ProductForm() {
               )}
             >
               <SiteIcon name="external" size={14} />
-              Paste image address
+              {tr('pe.pasteAddress')}
             </button>
           </div>
 
@@ -928,11 +934,11 @@ export function ProductForm() {
                 <div>
                   <p className="text-sm font-medium">
                     {uploading
-                      ? `Uploading ${Math.min(uploading.done + 1, uploading.total)} of ${uploading.total}…`
-                      : 'Choose photos from your phone or computer'}
+                      ? tr('pe.uploading', { n: Math.min(uploading.done + 1, uploading.total), total: uploading.total })
+                      : tr('pe.choosePhotos')}
                   </p>
                   <p className="mt-1 text-xs text-[var(--fg-muted)]">
-                    You can select several at once. Big phone photos are resized automatically.
+                    {tr('pe.choosePhotosHint')}
                   </p>
                 </div>
                 <Button
@@ -944,7 +950,7 @@ export function ProductForm() {
                   onClick={() => fileRef.current?.click()}
                 >
                   <SiteIcon name="plus" size={14} />
-                  {form.images.length ? 'Add more photos' : 'Add photos'}
+                  {form.images.length ? tr('pe.addMorePhotos') : tr('pe.addPhotos')}
                 </Button>
               </div>
             </div>
@@ -952,8 +958,8 @@ export function ProductForm() {
             <div className="space-y-2">
               <div className="flex items-end gap-2">
                 <Input
-                  label="Image address (URL)"
-                  placeholder="https://… or paste copied image link"
+                  label={tr('pe.imageUrl')}
+                  placeholder={tr('pe.imageUrlPh')}
                   value={urlDraft}
                   onChange={(e) => setUrlDraft(e.target.value)}
                   onKeyDown={(e) => {
@@ -971,12 +977,11 @@ export function ProductForm() {
                   onClick={() => addImageUrl(urlDraft)}
                 >
                   <SiteIcon name="plus" size={14} />
-                  Add
+                  {tr('pe.add')}
                 </Button>
               </div>
               <p className="text-xs text-[var(--fg-muted)]">
-                Pasted photos are copied into your own storage when you save. Some shops (like joutech.ma) block
-                this; if the preview breaks, use <strong className="text-[var(--fg)]">From my gallery</strong> instead.
+                {tr('pe.pastedHint')} <strong className="text-[var(--fg)]">{tr('pe.fromGallery')}</strong>{tr('pe.pastedHintEnd')}
               </p>
             </div>
           )}
@@ -1018,19 +1023,19 @@ export function ProductForm() {
             dirty={isDirty}
           />
         ) : null}
-        <FormSection id="pf-description" title="Description (optional)" />
+        <FormSection id="pf-description" title={tr('pe.descOptional')} />
         <div className="sm:col-span-2">
           <Textarea
-            label="Short description"
+            label={tr('pe.shortDesc')}
             rows={2}
-            placeholder="One line shown under the name, e.g. i7 13th gen · 16 GB · 512 GB SSD · 14&quot; FHD"
+            placeholder={tr('pe.shortDescPh')}
             value={form.shortDescription}
             onChange={(e) => setForm({ ...form, shortDescription: e.target.value })}
           />
         </div>
         <div className="sm:col-span-2">
           <Textarea
-            label="Full description"
+            label={tr('pe.fullDesc')}
             rows={5}
             value={form.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
@@ -1050,13 +1055,13 @@ export function ProductForm() {
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
                 <span>
                   <span className="block text-sm font-semibold">
-                    {lang === 'fr' ? 'French description (optional)' : 'Arabic description (optional)'}
-                    {filled ? <span className="ms-2 text-xs font-medium text-[var(--brand-text)]">✓ Added</span> : null}
+                    {lang === 'fr' ? tr('pe.frDesc') : tr('pe.arDesc')}
+                    {filled ? <span className="ms-2 text-xs font-medium text-[var(--brand-text)]">✓ {tr('pe.added')}</span> : null}
                   </span>
                   <span className="block text-xs text-[var(--fg-muted)]">
                     {lang === 'fr'
-                      ? 'Shown on the French shop (/fr). Empty = the description above is shown.'
-                      : 'Shown on the Arabic shop (/ar). Empty = the description above is shown.'}
+                      ? tr('pe.frDescHint')
+                      : tr('pe.arDescHint')}
                   </span>
                 </span>
                 <SiteIcon name="chevron-down" size={16} className="shrink-0 text-[var(--fg-muted)] transition group-open:rotate-180" />
@@ -1082,8 +1087,8 @@ export function ProductForm() {
         <details className="group sm:col-span-2 rounded-2xl border border-[var(--border)] bg-[var(--bg-muted)]/30 open:bg-transparent">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
             <span>
-              <span className="block text-sm font-semibold">More settings (optional)</span>
-              <span className="block text-xs text-[var(--fg-muted)]">SKU, cost price, deposit, storage location, serial numbers, tags</span>
+              <span className="block text-sm font-semibold">{tr('pe.moreTitle')}</span>
+              <span className="block text-xs text-[var(--fg-muted)]">{tr('pe.moreDesc')}</span>
             </span>
             <SiteIcon name="chevron-down" size={16} className="shrink-0 text-[var(--fg-muted)] transition group-open:rotate-180" />
           </summary>
@@ -1093,18 +1098,18 @@ export function ProductForm() {
               label="SKU"
               value={form.sku}
               onChange={(e) => setForm({ ...form, sku: e.target.value })}
-              placeholder="Leave empty to create one"
+              placeholder={tr('pe.skuPh')}
             />
-              <p className="text-xs text-[var(--fg-muted)]">Your internal reference. Created from the name if empty.</p>
+              <p className="text-xs text-[var(--fg-muted)]">{tr('pe.skuHint')}</p>
             </div>
             <div className="min-w-0">
               <Input
-                label="Storage location"
+                label={tr('pe.location')}
                 list="product-inventory-locations"
                 maxLength={80}
                 value={form.inventoryLocation}
                 onChange={(e) => setForm({ ...form, inventoryLocation: e.target.value })}
-                placeholder={locationOptions.length ? 'Pick a location or type one' : 'e.g. Shelf A3'}
+                placeholder={locationOptions.length ? tr('pe.locationPick') : tr('pe.locationPh')}
               />
               <datalist id="product-inventory-locations">
                 {locationOptions.map((loc) => (
@@ -1115,32 +1120,31 @@ export function ProductForm() {
               <div className="sm:col-span-2 space-y-1.5">
               <div className="sm:max-w-[calc(50%-0.5rem)]">
                 <Input
-                  label="Cost price (DH) — private"
+                  label={tr('pe.costPrice')}
                   type="number"
                   inputMode="decimal"
                   min={0}
                   step="0.01"
                   value={form.costPrice}
                   onChange={(e) => setForm({ ...form, costPrice: e.target.value })}
-                  placeholder="What you paid for it"
+                  placeholder={tr('pe.costPh')}
                 />
               </div>
               <p className="text-xs text-[var(--fg-muted)]">
-                Never shown to customers. Used for profit reports, and recorded on each new order so
-                later cost changes don't rewrite past profit.
+                {tr('pe.costHint')}
               </p>
               {costNumber !== null && salePrice > 0 ? (
                 <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                   <span className="text-[var(--fg-muted)]">
-                    Margin:{' '}
+                    {tr('pe.margin')}{' '}
                     <span className="font-semibold tabular-nums text-[var(--fg)]">
                       {(((salePrice - costNumber) / salePrice) * 100).toFixed(1)}%
                     </span>{' '}
-                    ({(salePrice - costNumber).toLocaleString('fr-MA')} DH per unit)
+                    ({tr('pe.perUnit', { amount: (salePrice - costNumber).toLocaleString('fr-MA') })})
                   </span>
                   {costNumber >= salePrice ? (
                     <span className="font-medium text-[var(--warning)]">
-                      Cost is higher than the sale price
+                      {tr('pe.costHigher')}
                     </span>
                   ) : null}
                 </p>
@@ -1148,20 +1152,20 @@ export function ProductForm() {
             </div>
             <div className="sm:col-span-2 grid gap-4 sm:grid-cols-2">
             <Select
-              label="Deposit before confirmation"
+              label={tr('pe.deposit')}
               value={form.depositType}
               onChange={(e) =>
                 setForm({ ...form, depositType: e.target.value as typeof form.depositType })
               }
               options={[
-                { value: 'none', label: 'No deposit (standard cash on delivery)' },
-                { value: 'fixed', label: 'Fixed amount per unit (DH)' },
-                { value: 'percent', label: 'Percentage of the price (%)' },
+                { value: 'none', label: tr('pe.depositNone') },
+                { value: 'fixed', label: tr('pe.depositFixed') },
+                { value: 'percent', label: tr('pe.depositPercent') },
               ]}
             />
             {form.depositType !== 'none' ? (
               <Input
-                label={form.depositType === 'percent' ? 'Deposit (%)' : 'Deposit per unit (DH)'}
+                label={form.depositType === 'percent' ? tr('pe.depositPct') : tr('pe.depositPerUnit')}
                 type="number"
                 min={0}
                 max={form.depositType === 'percent' ? 100 : undefined}
@@ -1174,8 +1178,7 @@ export function ProductForm() {
               />
             ) : null}
             <p className="sm:col-span-2 text-xs text-[var(--fg-muted)]">
-              Customers see the deposit on the product page and at checkout, and pay the rest on delivery.
-              The order can only be confirmed once you mark the deposit as received.
+              {tr('pe.depositHint')}
             </p>
           </div>
               <label className="sm:col-span-2 flex cursor-pointer items-start gap-3">
@@ -1186,28 +1189,28 @@ export function ProductForm() {
                 onChange={(e) => setForm({ ...form, serialTracking: e.target.checked })}
               />
               <span>
-                <span className="block text-sm font-medium">Serial number tracking</span>
+                <span className="block text-sm font-medium">{tr('pe.serial')}</span>
                 <span className="mt-0.5 block text-xs text-[var(--fg-muted)]">
-                  Each unit is tracked by its serial number. Deliveries require serials.
+                  {tr('pe.serialHint')}
                 </span>
               </span>
             </label>
               <Input
-              label="Tags (comma separated)"
+              label={tr('pe.tags')}
               value={form.tags}
               onChange={(e) => setForm({ ...form, tags: e.target.value })}
             />
                 <p className="sm:col-span-2 text-xs text-[var(--fg-muted)]">
-              Refurbished and used listings only sell units of that condition. Create them from{' '}
+              {tr('pe.refurbHint')}{' '}
               <Link to="/admin/inventory" className="text-[var(--brand-text)] hover:underline">
-                Admin → Inventory
+                {tr('pe.refurbLink')}
               </Link>{' '}
-              → product → “Create refurbished/used listing”, so they stay linked to the new model.
+              {tr('pe.refurbHintEnd')}
               {canOpenSettings ? (
                 <>
-                  {' '}Storage locations are managed in{' '}
+                  {' '}{tr('pe.locationsManaged')}{' '}
                   <Link to="/admin/inventory/settings" className="text-[var(--brand-text)] hover:underline">
-                    Inventory → Settings
+                    {tr('pe.locationsLink')}
                   </Link>
                   .
                 </>
@@ -1215,7 +1218,7 @@ export function ProductForm() {
             </p>
             </div>
         </details>
-        <FormSection id="pf-visibility" title="Complete your setup & visibility" />
+        <FormSection id="pf-visibility" title={tr('pe.sec.visibilityFull')} />
         <SetupPreview
           draft={{
             productId: id,
@@ -1246,10 +1249,10 @@ export function ProductForm() {
           excludeId={id}
         />
         <div className="sm:col-span-2 rounded-2xl border border-[var(--border)] bg-[var(--bg-muted)]/30 p-4">
-          <p className="text-sm font-medium">Setups</p>
+          <p className="text-sm font-medium">{tr('pe.setups')}</p>
           <p className="mt-0.5 text-xs text-[var(--fg-muted)]">
-            Shown on the shop page “Pick your setup”. None ticked = by its category and its name / “Use” spec
-            {autoSetups.length ? ` (now: ${autoSetups.map((s) => SETUP_ADMIN_LABEL[s]).join(', ')})` : ' (now: none)'}.
+            {tr('pe.setupsHint')}
+            {autoSetups.length ? ` (${tr('pe.setupsNow', { list: autoSetups.map((s) => shopTexts.setups[s].name).join(', ') })})` : ` (${tr('pe.setupsNowNone')})`}.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {SETUP_IDS.map((s) => {
@@ -1270,7 +1273,7 @@ export function ProductForm() {
                     }
                   />
                   <SiteIcon name={SETUP_ICON[s]} size={14} />
-                  {SETUP_ADMIN_LABEL[s]}
+                  {shopTexts.setups[s].name}
                 </label>
               )
             })}
@@ -1285,9 +1288,9 @@ export function ProductForm() {
               onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })}
             />
             <span>
-              <span className="block text-sm font-medium">Home · Top picks (first)</span>
+              <span className="block text-sm font-medium">{tr('pe.topFirst')}</span>
               <span className="mt-0.5 block text-xs text-[var(--fg-muted)]">
-                First in “Our selection → Top picks” on the home page (4 at most). Also used for the deals banner when you have not chosen its deals.
+                {tr('pe.topFirstHint')}
               </span>
             </span>
           </label>
@@ -1299,9 +1302,9 @@ export function ProductForm() {
               onChange={(e) => setForm({ ...form, isCarousel: e.target.checked })}
             />
             <span>
-              <span className="block text-sm font-medium">Home · Top picks (then)</span>
+              <span className="block text-sm font-medium">{tr('pe.topThen')}</span>
               <span className="mt-0.5 block text-xs text-[var(--fg-muted)]">
-                Shown in “Our selection → Top picks” after the first ones.
+                {tr('pe.topThenHint')}
               </span>
             </span>
           </label>
@@ -1309,14 +1312,14 @@ export function ProductForm() {
         {/* Always reachable, even at the top of a long form on a phone */}
         <div className="sticky bottom-0 z-20 -mx-3 -mb-3 flex items-center justify-between gap-3 border-t border-[var(--border)] bg-[var(--bg-elevated)]/95 px-3 py-2.5 backdrop-blur sm:col-span-2 sm:-mx-6 sm:-mb-6 sm:px-6">
           <span className={cn('text-xs', isDirty ? 'text-[var(--warning)]' : 'text-[var(--fg-muted)]')}>
-            {isDirty ? '● Unsaved changes' : isEdit ? 'No changes' : 'New product'}
+            {isDirty ? `● ${tr('pe.unsaved')}` : isEdit ? tr('pe.noChanges') : tr('pe.newTitle')}
           </span>
           <div className="flex gap-2">
             <Link to="/admin/products" className="inline-flex h-9 items-center rounded-full px-3 text-sm text-[var(--fg-muted)] hover:text-[var(--fg)]">
-              Cancel
+              {tr('pe.cancel')}
             </Link>
             <Button type="submit" size="sm" className="h-9 px-4" loading={save.isPending}>
-              {isEdit ? 'Save changes' : 'Create product'}
+              {isEdit ? tr('pe.saveChanges') : tr('pe.createProduct')}
             </Button>
           </div>
         </div>

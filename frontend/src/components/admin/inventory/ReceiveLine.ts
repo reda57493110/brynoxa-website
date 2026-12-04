@@ -1,4 +1,5 @@
 import type { Product, ReceiptPayload } from '@/types'
+import { at } from '@/i18n/admin'
 
 export type UnitResult = 'available' | 'defective' | 'underRepair' | 'awaitingInspection'
 
@@ -32,11 +33,12 @@ export function newReceiveLine(): ReceiveLineState {
   }
 }
 
+// Labels read when shown, in the admin language
 export const UNIT_RESULT_OPTIONS: { value: UnitResult; label: string }[] = [
-  { value: 'available', label: 'Passed → available' },
-  { value: 'defective', label: 'Defective' },
-  { value: 'underRepair', label: 'Needs repair' },
-  { value: 'awaitingInspection', label: 'Not inspected' },
+  { value: 'available', get label() { return at('ops.unit.available') } },
+  { value: 'defective', get label() { return at('ops.unit.defective') } },
+  { value: 'underRepair', get label() { return at('ops.unit.underRepair') } },
+  { value: 'awaitingInspection', get label() { return at('ops.unit.awaitingInspection') } },
 ]
 
 const toInt = (v: string) => {
@@ -69,13 +71,13 @@ export function analyseLine(line: ReceiveLineState, requireInspection: boolean):
   const defaultResult: UnitResult = requireInspection ? 'awaitingInspection' : 'available'
   const errors: LineAnalysis['errors'] = {}
 
-  if (!line.product) errors.product = 'Pick a product'
-  if (!(qty > 0) || String(Math.floor(Number(line.qty))) !== line.qty.trim()) errors.qty = 'Whole number, at least 1'
+  if (!line.product) errors.product = at('ops.err.pickProduct')
+  if (!(qty > 0) || String(Math.floor(Number(line.qty))) !== line.qty.trim()) errors.qty = at('ops.err.qty')
 
   const dupes = serials.filter((s, i) => serials.indexOf(s) !== i)
-  if (dupes.length) errors.serials = `Duplicate serial: ${dupes[0]}`
-  else if (tracked && serials.length !== qty) errors.serials = `Serial-tracked: enter exactly ${qty} serial${qty === 1 ? '' : 's'} (${serials.length} now)`
-  else if (!tracked && serials.length && serials.length !== qty) errors.serials = `Enter ${qty} serials, or none`
+  if (dupes.length) errors.serials = at('ops.err.duplicateSerial', { serial: dupes[0] })
+  else if (tracked && serials.length !== qty) errors.serials = at(qty === 1 ? 'ops.err.trackedOne' : 'ops.err.trackedMany', { qty, now: serials.length })
+  else if (!tracked && serials.length && serials.length !== qty) errors.serials = at('ops.err.serialsOrNone', { qty })
 
   const counts: Record<UnitResult, number> = { available: 0, defective: 0, underRepair: 0, awaitingInspection: 0 }
   if (perSerial) {
@@ -89,14 +91,14 @@ export function analyseLine(line: ReceiveLineState, requireInspection: boolean):
     counts.defective = defective
     counts.underRepair = repair
     const sum = counts.available + defective + repair
-    if (sum > qty) errors.counts = `Results add up to ${sum}, more than the ${qty} received`
+    if (sum > qty) errors.counts = at('ops.err.countsTooMany', { sum, qty })
     counts.awaitingInspection = Math.max(0, qty - sum)
   }
 
   let total: number | null = null
   if (line.unitCost.trim() !== '') {
     const c = Number(line.unitCost)
-    if (!Number.isFinite(c) || c < 0) errors.cost = 'Enter 0 or more'
+    if (!Number.isFinite(c) || c < 0) errors.cost = at('ops.err.cost')
     else total = Math.round(c * qty * 100) / 100
   }
 

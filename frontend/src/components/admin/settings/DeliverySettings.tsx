@@ -11,6 +11,7 @@ import { deliveryAlwaysIncluded, resolveShippingFee, type ShippingSettingsLike }
 import type { StoreSettings } from '@/types'
 import { SaveBar, SettingsCard } from './SettingsUi'
 import { useReportDirty } from './dirty'
+import { useAdminT } from '@/store/adminLangStore'
 
 /** Suggestions while typing a city (the customer's city must be written the same way; accents and capitals do not matter) */
 const COMMON_CITIES = ['Casablanca', 'Rabat', 'Salé', 'Témara', 'Kénitra', 'Mohammedia', 'Marrakech', 'Fès', 'Meknès', 'Tanger', 'Tétouan', 'Agadir', 'Oujda', 'Nador', 'El Jadida', 'Safi', 'Béni Mellal', 'Khouribga', 'Settat', 'Laâyoune', 'Dakhla', 'Errachidia', 'Ouarzazate', 'Taza', 'Al Hoceïma', 'Larache', 'Ksar El Kébir', 'Berrechid', 'Essaouira', 'Guelmim']
@@ -27,6 +28,8 @@ const badMoney = (v: string) => v.trim() !== '' && (!Number.isFinite(Number(v)) 
  * amount (after the coupon), else the city's price, else the price for everywhere else.
  */
 export function DeliverySettings({ settings }: { settings?: StoreSettings }) {
+  const tr = useAdminT()
+  const priceErr = tr('set.dl.errPrice')
   const qc = useQueryClient()
   const [flat, setFlat] = useState('')
   const [freeFrom, setFreeFrom] = useState('')
@@ -41,9 +44,9 @@ export function DeliverySettings({ settings }: { settings?: StoreSettings }) {
 
   const cityKey = (c: string) => c.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase().replace(/\s+/g, ' ')
   const rowErrors = rows.map((r, i) => {
-    if (r.city.trim().length < 2) return 'Write the city'
-    if (rows.findIndex((o) => cityKey(o.city) === cityKey(r.city)) !== i) return 'Already in the list'
-    if (r.rate.trim() === '' || badMoney(r.rate)) return 'Price in DH (0 = free)'
+    if (r.city.trim().length < 2) return tr('set.dl.errCity')
+    if (rows.findIndex((o) => cityKey(o.city) === cityKey(r.city)) !== i) return tr('set.dl.errDup')
+    if (r.rate.trim() === '' || badMoney(r.rate)) return priceErr
     return undefined
   })
   const invalid = badMoney(flat) || badMoney(freeFrom) || rowErrors.some(Boolean)
@@ -66,7 +69,7 @@ export function DeliverySettings({ settings }: { settings?: StoreSettings }) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-settings'] })
       qc.invalidateQueries({ queryKey: ['settings'] })
-      toast.success('Delivery prices saved')
+      toast.success(tr('set.dl.saved'))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
@@ -74,49 +77,49 @@ export function DeliverySettings({ settings }: { settings?: StoreSettings }) {
   // A few examples of what the customer would pay, with the prices being typed
   const exampleCity = draft.shippingByCity?.[0]?.city
   const examples = [
-    { label: 'Order of 500 DH, another city', fee: resolveShippingFee(draft, 'another-city', 500) },
-    ...(exampleCity ? [{ label: `Order of 500 DH, ${exampleCity}`, fee: resolveShippingFee(draft, exampleCity, 500) }] : []),
-    ...(draft.freeShippingMin > 0 ? [{ label: `Order of ${formatCurrency(draft.freeShippingMin)} or more`, fee: 0 }] : []),
+    { label: tr('set.dl.exOther'), fee: resolveShippingFee(draft, 'another-city', 500) },
+    ...(exampleCity ? [{ label: tr('set.dl.exCity', { city: exampleCity }), fee: resolveShippingFee(draft, exampleCity, 500) }] : []),
+    ...(draft.freeShippingMin > 0 ? [{ label: tr('set.dl.exFree', { amount: formatCurrency(draft.freeShippingMin) }), fee: 0 }] : []),
   ]
   const allFree = deliveryAlwaysIncluded(draft)
 
   return (
     <SettingsCard
-      title="Delivery prices"
-      description="What the customer pays for delivery, added at checkout. Leave everything at 0 for free delivery everywhere (the shop then says delivery is included)."
-      footer={<SaveBar dirty={dirty} saving={save.isPending} invalid={invalid} error={invalid ? 'Fix the highlighted fields' : undefined} onReset={reset} onSave={() => save.mutate()} />}
+      title={tr('set.dl.title')}
+      description={tr('set.dl.desc')}
+      footer={<SaveBar dirty={dirty} saving={save.isPending} invalid={invalid} error={invalid ? tr('set.ct.fixFields') : undefined} onReset={reset} onSave={() => save.mutate()} />}
     >
       <div className="grid gap-3 sm:grid-cols-2">
         <Input
-          label="Delivery price, all cities (DH)"
+          label={tr('set.dl.flat')}
           type="number"
           min={0}
           step="any"
-          placeholder="0 = free"
+          placeholder={tr('set.dl.flatPh')}
           value={flat}
           onChange={(e) => setFlat(e.target.value)}
-          error={badMoney(flat) ? '0 or more' : undefined}
+          error={badMoney(flat) ? tr('set.dl.zeroOrMore') : undefined}
         />
         <Input
-          label="Free delivery from (DH, after coupon)"
+          label={tr('set.dl.freeFrom')}
           type="number"
           min={0}
           step="any"
-          placeholder="0 = never free"
+          placeholder={tr('set.dl.freeFromPh')}
           value={freeFrom}
           onChange={(e) => setFreeFrom(e.target.value)}
-          error={badMoney(freeFrom) ? '0 or more' : undefined}
+          error={badMoney(freeFrom) ? tr('set.dl.zeroOrMore') : undefined}
         />
       </div>
 
       <div className="mt-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-sm font-medium">Price by city</p>
-            <p className="text-[11px] text-[var(--fg-muted)]">A different price for some cities (e.g. cheaper in your city). Accents and capitals do not matter.</p>
+            <p className="text-sm font-medium">{tr('set.dl.byCity')}</p>
+            <p className="text-[11px] text-[var(--fg-muted)]">{tr('set.dl.byCityHint')}</p>
           </div>
           <Button size="sm" variant="outline" onClick={() => setRows((r) => [...r, { key: ++seq, city: '', rate: '' }])} disabled={rows.length >= 200}>
-            <SiteIcon name="plus" size={13} /> Add a city
+            <SiteIcon name="plus" size={13} /> {tr('set.dl.addCity')}
           </Button>
         </div>
         {rows.length ? (
@@ -125,31 +128,31 @@ export function DeliverySettings({ settings }: { settings?: StoreSettings }) {
               <li key={r.key} className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
                   <Input
-                    aria-label="City"
-                    placeholder="City"
+                    aria-label={tr('set.dl.city')}
+                    placeholder={tr('set.dl.city')}
                     list="delivery-cities"
                     value={r.city}
                     maxLength={80}
                     onChange={(e) => setRows((list) => list.map((x) => (x.key === r.key ? { ...x, city: e.target.value } : x)))}
-                    error={rowErrors[i] && rowErrors[i] !== 'Price in DH (0 = free)' ? rowErrors[i] : undefined}
+                    error={rowErrors[i] && rowErrors[i] !== priceErr ? rowErrors[i] : undefined}
                   />
                 </div>
                 <div className="w-28 shrink-0 sm:w-36">
                   <Input
-                    aria-label={`Price for ${r.city || 'this city'} (DH)`}
+                    aria-label={tr('set.dl.priceFor', { city: r.city || tr('set.dl.thisCity') })}
                     type="number"
                     min={0}
                     step="any"
                     placeholder="DH"
                     value={r.rate}
                     onChange={(e) => setRows((list) => list.map((x) => (x.key === r.key ? { ...x, rate: e.target.value } : x)))}
-                    error={rowErrors[i] === 'Price in DH (0 = free)' ? rowErrors[i] : undefined}
+                    error={rowErrors[i] === priceErr ? rowErrors[i] : undefined}
                   />
                 </div>
                 <button
                   type="button"
                   onClick={() => setRows((list) => list.filter((x) => x.key !== r.key))}
-                  aria-label={`Remove ${r.city || 'this city'}`}
+                  aria-label={tr('set.dl.remove', { city: r.city || tr('set.dl.thisCity') })}
                   className="mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--fg-muted)] hover:text-[var(--danger)]"
                 >
                   <SiteIcon name="trash" size={14} />
@@ -158,7 +161,7 @@ export function DeliverySettings({ settings }: { settings?: StoreSettings }) {
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-xs text-[var(--fg-muted)]">No city with its own price: every city pays the delivery price above.</p>
+          <p className="mt-2 text-xs text-[var(--fg-muted)]">{tr('set.dl.noCity')}</p>
         )}
         <datalist id="delivery-cities">
           {COMMON_CITIES.map((c) => (
@@ -168,15 +171,15 @@ export function DeliverySettings({ settings }: { settings?: StoreSettings }) {
       </div>
 
       <div className="mt-4 rounded-xl bg-[var(--bg-muted)] p-3 text-xs">
-        <p className="font-medium">What the customer pays</p>
+        <p className="font-medium">{tr('set.dl.pays')}</p>
         {allFree ? (
-          <p className="mt-1 text-[var(--fg-muted)]">Free delivery everywhere — the shop shows “delivery included”.</p>
+          <p className="mt-1 text-[var(--fg-muted)]">{tr('set.dl.allFree')}</p>
         ) : (
           <ul className="mt-1 space-y-0.5 text-[var(--fg-muted)]">
             {examples.map((x) => (
               <li key={x.label} className="flex justify-between gap-3">
                 <span className="min-w-0 truncate">{x.label}</span>
-                <span className="shrink-0 font-semibold tabular-nums text-[var(--fg)]">{x.fee > 0 ? formatCurrency(x.fee) : 'Free'}</span>
+                <span className="shrink-0 font-semibold tabular-nums text-[var(--fg)]">{x.fee > 0 ? formatCurrency(x.fee) : tr('set.dl.free')}</span>
               </li>
             ))}
           </ul>

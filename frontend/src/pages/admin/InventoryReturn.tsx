@@ -11,8 +11,10 @@ import { QueryErrorState } from '@/components/ui/QueryErrorState'
 import { SiteIcon } from '@/components/ui/SiteIcon'
 import { Spinner } from '@/components/ui/Spinner'
 import { formatDate, formatDateTime } from '@/lib/format'
+import { useAdminT } from '@/store/adminLangStore'
 
 export function InventoryReturn() {
+  const tr = useAdminT()
   const { id = '' } = useParams()
   const ret = useQuery({
     queryKey: ['admin-inventory', 'return', id],
@@ -27,21 +29,21 @@ export function InventoryReturn() {
       </div>
     )
   }
-  if (ret.isError) return <QueryErrorState title="Could not load this return" onRetry={() => ret.refetch()} />
+  if (ret.isError) return <QueryErrorState title={tr('ops.ret.loadError')} onRetry={() => ret.refetch()} />
   const r = ret.data
   const customer = typeof r.customer === 'string' ? null : r.customer
 
   return (
     <div className="min-w-0 space-y-4 sm:space-y-6">
       <Link to="/admin/inventory/returns" className="inline-flex items-center gap-1 text-sm text-[var(--fg-muted)] hover:text-[var(--fg)]">
-        <SiteIcon name="arrow-left" size={14} /> Returns
+        <SiteIcon name="arrow-left" size={14} /> {tr('ops.ret.title')}
       </Link>
-      <AdminHeader title={`Return · #${r.orderNumber}`} actions={<ReturnStatusBadge status={r.status} />} />
+      <AdminHeader title={tr('ops.ret.header', { number: r.orderNumber })} actions={<ReturnStatusBadge status={r.status} />} />
 
       <section className={`${invCard} p-3 sm:p-5`}>
         <dl className="grid min-w-0 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
           <div className="min-w-0">
-            <dt className="text-xs text-[var(--fg-muted)]">Order</dt>
+            <dt className="text-xs text-[var(--fg-muted)]">{tr('ops.col.order')}</dt>
             <dd>
               <Link to={`/admin/orders/${r.order}`} className="text-[var(--brand-text)] hover:underline">
                 #{r.orderNumber}
@@ -49,7 +51,7 @@ export function InventoryReturn() {
             </dd>
           </div>
           <div className="min-w-0">
-            <dt className="text-xs text-[var(--fg-muted)]">Customer</dt>
+            <dt className="text-xs text-[var(--fg-muted)]">{tr('ops.col.customer')}</dt>
             <dd className="break-words">
               {customer?._id ? (
                 <StaffLink to={`/admin/customers/${customer._id}`} className="hover:text-[var(--brand-text)]">
@@ -62,12 +64,12 @@ export function InventoryReturn() {
             </dd>
           </div>
           <div className="min-w-0">
-            <dt className="text-xs text-[var(--fg-muted)]">Returned</dt>
+            <dt className="text-xs text-[var(--fg-muted)]">{tr('ops.col.returned')}</dt>
             <dd>{formatDate(r.returnedAt)}</dd>
           </div>
         </dl>
         <p className="mt-3 rounded-lg bg-[var(--bg-muted)] px-3 py-2 text-xs text-[var(--fg-muted)]">
-          Returned units are not sellable until assessed. Refunds are recorded on the order and don't change stock.
+          {tr('ops.ret.info')}
         </p>
       </section>
 
@@ -82,25 +84,25 @@ export function InventoryReturn() {
                   {line.name}
                 </Link>
                 <p className="text-xs text-[var(--fg-muted)]">
-                  {line.sku} · {line.qty} returned
+                  {line.sku} · {tr('ops.ret.qtyReturned', { count: line.qty })}
                 </p>
               </div>
-              <Badge variant={remaining > 0 ? 'warning' : 'success'}>{remaining > 0 ? `${remaining} to assess` : 'Done'}</Badge>
+              <Badge variant={remaining > 0 ? 'warning' : 'success'}>{remaining > 0 ? tr('ops.ret.toAssess', { count: remaining }) : tr('ops.ret.done')}</Badge>
             </div>
             <dl className="mt-3 space-y-1 text-sm">
               <div className="flex gap-2">
-                <dt className="shrink-0 text-[var(--fg-muted)]">Reason:</dt>
+                <dt className="shrink-0 text-[var(--fg-muted)]">{tr('ops.ret.reason')}</dt>
                 <dd className="min-w-0 break-words">{line.reason}</dd>
               </div>
               {line.conditionNote ? (
                 <div className="flex gap-2">
-                  <dt className="shrink-0 text-[var(--fg-muted)]">Condition:</dt>
+                  <dt className="shrink-0 text-[var(--fg-muted)]">{tr('ops.ret.condition')}</dt>
                   <dd className="min-w-0 break-words">{line.conditionNote}</dd>
                 </div>
               ) : null}
               {line.serials.length ? (
                 <div className="flex gap-2">
-                  <dt className="shrink-0 text-[var(--fg-muted)]">Serials:</dt>
+                  <dt className="shrink-0 text-[var(--fg-muted)]">{tr('ops.ret.serials')}</dt>
                   <dd className="min-w-0 break-all font-mono text-xs leading-5">{line.serials.join(', ')}</dd>
                 </div>
               ) : null}
@@ -120,9 +122,9 @@ export function InventoryReturn() {
                       </div>
                       {t ? (
                         <p className="text-xs text-[var(--fg-muted)]">
-                          To{' '}
+                          {tr('ops.ret.to')}{' '}
                           <Link to={`/admin/inventory/products/${typeof t === 'string' ? t : t._id}`} className="text-[var(--brand-text)] hover:underline">
-                            {typeof t === 'string' ? 'listing' : `${t.name} (${t.sku})`}
+                            {typeof t === 'string' ? tr('ops.ret.listing') : `${t.name} (${t.sku})`}
                           </Link>
                         </p>
                       ) : null}

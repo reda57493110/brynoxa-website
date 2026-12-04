@@ -5,6 +5,7 @@ import { getErrorMessage } from '@/api/client'
 import { Button } from '@/components/ui/Button'
 import { Textarea } from '@/components/ui/Textarea'
 import { cn } from '@/lib/cn'
+import { useAdminT } from '@/store/adminLangStore'
 import { toast } from '@/store/toastStore'
 import type { RepairDetail } from '@/types'
 import { invalidateInventory, nativeSelect, useCanApprove } from './MovementLabels'
@@ -21,6 +22,7 @@ const radio = (active: boolean, disabled?: boolean) =>
 /** Quality check: closes the repair and moves the unit to its final status. */
 export function RepairQcForm({ repair }: { repair: RepairDetail }) {
   const qc = useQueryClient()
+  const tr = useAdminT()
   const canApprove = useCanApprove()
   const [result, setResult] = useState<'passed' | 'failed' | ''>('')
   const [final, setFinal] = useState<Final | ''>('')
@@ -38,7 +40,7 @@ export function RepairQcForm({ repair }: { repair: RepairDetail }) {
       qc.invalidateQueries({ queryKey: ['admin-inventory', 'repair', repair._id] })
       qc.invalidateQueries({ queryKey: ['admin-products'] })
       setTarget(p._id)
-      toast.success('Listing created (hidden — set its price and activate it)')
+      toast.success(tr('ops.qc.listingCreated'))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
@@ -55,7 +57,7 @@ export function RepairQcForm({ repair }: { repair: RepairDetail }) {
       ).data.data,
     onSuccess: () => {
       invalidateInventory(qc)
-      toast.success(result === 'passed' ? 'Repair passed QC' : 'Repair closed')
+      toast.success(result === 'passed' ? tr('ops.qc.passedToast') : tr('ops.qc.closedToast'))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
@@ -65,13 +67,13 @@ export function RepairQcForm({ repair }: { repair: RepairDetail }) {
   const ready = Boolean(result && final && (!targetCondition || target)) && !blocked
 
   const passedOptions: { value: Final; label: string; disabled?: boolean; hint?: string }[] = [
-    { value: 'new', label: 'Sell as New', disabled: productCondition !== 'new', hint: productCondition !== 'new' ? 'Only for New listings' : undefined },
-    { value: 'refurbished', label: 'Refurbished' },
-    { value: 'used', label: 'Used' },
+    { value: 'new', label: tr('ops.qc.sellNew'), disabled: productCondition !== 'new', hint: productCondition !== 'new' ? tr('ops.qc.onlyNew') : undefined },
+    { value: 'refurbished', label: tr('ops.cond.refurbished') },
+    { value: 'used', label: tr('ops.cond.used') },
   ]
   const failedOptions: { value: Final; label: string; disabled?: boolean; hint?: string }[] = [
-    { value: 'defective', label: 'Defective' },
-    { value: 'write-off', label: 'Write off', disabled: !canApprove, hint: !canApprove ? 'Needs approval rights' : undefined },
+    { value: 'defective', label: tr('ops.out.defective') },
+    { value: 'write-off', label: tr('ops.out.writeOff'), disabled: !canApprove, hint: !canApprove ? tr('ops.qc.needsRights') : undefined },
   ]
 
   return (
@@ -83,8 +85,8 @@ export function RepairQcForm({ repair }: { repair: RepairDetail }) {
         if (ready) complete.mutate()
       }}
     >
-      <h2 className="font-semibold">Quality check</h2>
-      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="QC result">
+      <h2 className="font-semibold">{tr('ops.qc.title')}</h2>
+      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={tr('ops.qc.resultGroup')}>
         {(['passed', 'failed'] as const).map((r) => (
           <label key={r} className={radio(result === r, r === 'passed' && !canApprove)}>
             <input
@@ -99,8 +101,8 @@ export function RepairQcForm({ repair }: { repair: RepairDetail }) {
               }}
             />
             <span className="min-w-0">
-              {r === 'passed' ? 'Passed' : 'Failed'}
-              {r === 'passed' && !canApprove ? <span className="block text-[11px] text-[var(--fg-muted)]">Needs approval rights</span> : null}
+              {r === 'passed' ? tr('ops.line.passed') : tr('ops.qc.failed')}
+              {r === 'passed' && !canApprove ? <span className="block text-[11px] text-[var(--fg-muted)]">{tr('ops.qc.needsRights')}</span> : null}
             </span>
           </label>
         ))}
@@ -108,7 +110,7 @@ export function RepairQcForm({ repair }: { repair: RepairDetail }) {
 
       {result ? (
         <fieldset className="space-y-2">
-          <legend className="mb-1 text-sm font-medium">{result === 'passed' ? 'Sell as' : 'Move to'}</legend>
+          <legend className="mb-1 text-sm font-medium">{result === 'passed' ? tr('ops.qc.sellAs') : tr('ops.qc.moveTo')}</legend>
           <div className="grid gap-2 sm:grid-cols-3">
             {(result === 'passed' ? passedOptions : failedOptions).map((o) => (
               <label key={o.value} className={radio(final === o.value, o.disabled)}>
@@ -135,9 +137,9 @@ export function RepairQcForm({ repair }: { repair: RepairDetail }) {
       {targetCondition ? (
         candidates.length ? (
           <label className="flex min-w-0 flex-col gap-1.5 text-sm">
-            <span className="font-medium">{targetCondition === 'used' ? 'Used' : 'Refurbished'} listing</span>
+            <span className="font-medium">{targetCondition === 'used' ? tr('ops.as.usedListing') : tr('ops.qc.refurbListing')}</span>
             <select className={nativeSelect} value={target} onChange={(e) => setTarget(e.target.value)}>
-              <option value="">Choose…</option>
+              <option value="">{tr('ops.choose')}</option>
               {candidates.map((l) => (
                 <option key={l._id} value={l._id}>
                   {l.name} ({l.sku})
@@ -147,23 +149,23 @@ export function RepairQcForm({ repair }: { repair: RepairDetail }) {
           </label>
         ) : (
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-[var(--fg-muted)]">No {targetCondition} listing for this model yet.</span>
+            <span className="text-[var(--fg-muted)]">{targetCondition === 'used' ? tr('ops.as.noUsed') : tr('ops.qc.noRefurb')}</span>
             <Button type="button" size="sm" variant="outline" loading={createListing.isPending} onClick={() => createListing.mutate(targetCondition)}>
-              Create {targetCondition === 'used' ? 'Used' : 'Refurbished'} listing
+              {targetCondition === 'used' ? tr('ops.as.createUsed') : tr('ops.qc.createRefurb')}
             </Button>
           </div>
         )
       ) : null}
 
-      <Textarea label="QC note" rows={2} className="min-h-16" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+      <Textarea label={tr('ops.qc.note')} rows={2} className="min-h-16" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
 
       {blocked ? (
         <p className="text-xs text-[var(--danger)]">
-          {result === 'passed' ? 'Approving a repaired unit for sale' : 'Writing off stock'} needs inventory approval rights.
+          {result === 'passed' ? tr('ops.qc.blockedPass') : tr('ops.qc.blockedWriteOff')}
         </p>
       ) : null}
       <Button type="submit" size="sm" loading={complete.isPending} disabled={!ready}>
-        Complete QC
+        {tr('ops.qc.complete')}
       </Button>
     </form>
   )

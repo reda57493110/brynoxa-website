@@ -11,12 +11,14 @@ import { toast } from '@/store/toastStore'
 import { formatDate } from '@/lib/format'
 import { SettingsCard } from './SettingsUi'
 import { useReportDirty } from './dirty'
+import { useAdminT } from '@/store/adminLangStore'
 
 /**
  * Settings → Customers & pricing → Blocked phone numbers: numbers that cannot order on the
  * website (fake orders, parcels refused). Also blocked / unblocked from an order's page.
  */
 export function BlockedPhonesSettings() {
+  const tr = useAdminT()
   const qc = useQueryClient()
   const [phone, setPhone] = useState('')
   const [reason, setReason] = useState('')
@@ -36,7 +38,7 @@ export function BlockedPhonesSettings() {
       refresh()
       setPhone('')
       setReason('')
-      toast.success(r.data.data.already ? 'This number was already blocked' : 'Number blocked')
+      toast.success(r.data.data.already ? tr('set.bp.already') : tr('set.bp.blocked'))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
@@ -44,15 +46,15 @@ export function BlockedPhonesSettings() {
     mutationFn: (id: string) => adminApi.phoneGuard.unblock(id),
     onSuccess: () => {
       refresh()
-      toast.success('Number unblocked')
+      toast.success(tr('set.bp.unblocked'))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
 
   return (
     <SettingsCard
-      title="Blocked phone numbers"
-      description="These numbers cannot order on the website (however the number is written); they are asked to contact you on WhatsApp. You can still enter an order for them in Orders → New order. Each order page also shows the number's history and a Block button."
+      title={tr('set.bp.title')}
+      description={tr('set.bp.desc')}
     >
       <form
         className="grid gap-2 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto] sm:items-start"
@@ -61,10 +63,10 @@ export function BlockedPhonesSettings() {
           if (digits.length >= 8) block.mutate()
         }}
       >
-        <Input aria-label="Phone number" inputMode="tel" placeholder="06 12 34 56 78" value={phone} maxLength={40} onChange={(e) => setPhone(e.target.value)} />
-        <Input aria-label="Why (optional)" placeholder="Why (optional, only staff see it)" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
+        <Input aria-label={tr('set.bp.phone')} inputMode="tel" placeholder="06 12 34 56 78" value={phone} maxLength={40} onChange={(e) => setPhone(e.target.value)} />
+        <Input aria-label={tr('set.bp.why')} placeholder={tr('set.bp.whyPh')} value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
         <Button type="submit" variant="danger" loading={block.isPending} disabled={digits.length < 8}>
-          <SiteIcon name="shield" size={14} /> Block
+          <SiteIcon name="shield" size={14} /> {tr('set.bp.block')}
         </Button>
       </form>
 
@@ -81,18 +83,18 @@ export function BlockedPhonesSettings() {
                   <p className="font-medium" dir="ltr">{b.phone}</p>
                   <p className="truncate text-[11px] text-[var(--fg-muted)]">
                     {formatDate(b.createdAt)}
-                    {b.by ? ` · by ${b.by}` : ''}
+                    {b.by ? ` · ${tr('set.bp.by', { name: b.by })}` : ''}
                     {b.reason ? ` · ${b.reason}` : ''}
                   </p>
                 </div>
                 <Button size="sm" variant="outline" disabled={unblock.isPending && unblock.variables === b._id} onClick={() => unblock.mutate(b._id)}>
-                  Unblock
+                  {tr('set.bp.unblock')}
                 </Button>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-xs text-[var(--fg-muted)]">No blocked number.</p>
+          <p className="text-xs text-[var(--fg-muted)]">{tr('set.bp.none')}</p>
         )}
       </div>
     </SettingsCard>

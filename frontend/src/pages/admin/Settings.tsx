@@ -18,16 +18,17 @@ import { DirtyContext } from '@/components/admin/settings/dirty'
 import { cn } from '@/lib/cn'
 import type { StoreSettings } from '@/types'
 import { useUnsavedGuard } from '@/hooks/useUnsavedGuard'
+import { useAdminT } from '@/store/adminLangStore'
 
 type SectionId = 'general' | 'contact' | 'delivery' | 'catalog' | 'tracking' | 'notifications'
 
-const SECTIONS: { id: SectionId; label: string; icon: SiteIconName; description: string }[] = [
-  { id: 'general', label: 'General', icon: 'settings', description: 'Store identity and storage' },
-  { id: 'contact', label: 'Contact & business', icon: 'phone', description: 'Numbers, social pages and legal details shown in the shop' },
-  { id: 'delivery', label: 'Delivery', icon: 'truck', description: 'What customers pay for delivery' },
-  { id: 'catalog', label: 'Catalog', icon: 'layers', description: 'Categories, spec types and brands' },
-  { id: 'tracking', label: 'Tracking codes', icon: 'megaphone', description: 'Meta Pixel, TikTok Pixel and Google Analytics for your ads' },
-  { id: 'notifications', label: 'Notifications', icon: 'mail', description: 'Automatic emails' },
+const SECTIONS: { id: SectionId; icon: SiteIconName }[] = [
+  { id: 'general', icon: 'settings' },
+  { id: 'contact', icon: 'phone' },
+  { id: 'delivery', icon: 'truck' },
+  { id: 'catalog', icon: 'layers' },
+  { id: 'tracking', icon: 'megaphone' },
+  { id: 'notifications', icon: 'mail' },
 ]
 
 /** Old Settings tabs that only repeated another page: their links open that page now */
@@ -68,6 +69,7 @@ function SectionBody({ id, settings }: { id: SectionId; settings?: StoreSettings
 }
 
 export function Settings() {
+  const tr = useAdminT()
   const [params, setParams] = useSearchParams()
   const requested = params.get('tab') as SectionId | null
   const moved = requested ? MOVED_SETTINGS_TABS[requested] : undefined
@@ -107,13 +109,13 @@ export function Settings() {
   return (
     <div className="min-w-0 space-y-4 sm:space-y-6">
       <div>
-        <h1 className="font-display text-lg font-semibold tracking-tight sm:text-xl">Settings</h1>
-        <p className="text-sm text-[var(--fg-muted)]">Store configuration, grouped by topic.</p>
+        <h1 className="font-display text-lg font-semibold tracking-tight sm:text-xl">{tr('set.title')}</h1>
+        <p className="text-sm text-[var(--fg-muted)]">{tr('set.desc')}</p>
       </div>
 
       <div className="grid min-w-0 gap-4 lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-6">
         {/* Section navigation: a scrollable row on mobile, a sidebar on desktop */}
-        <nav aria-label="Settings sections" className="min-w-0 lg:sticky lg:top-20 lg:self-start">
+        <nav aria-label={tr('set.sectionsAria')} className="min-w-0 lg:sticky lg:top-20 lg:self-start">
           <ul className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:px-0">
             {SECTIONS.map((s) => (
               <li key={s.id} className="shrink-0">
@@ -129,7 +131,7 @@ export function Settings() {
                   )}
                 >
                   <SiteIcon name={s.icon} size={16} className="shrink-0" />
-                  {s.label}
+                  {tr(`set.sec.${s.id}` as const)}
                 </button>
               </li>
             ))}
@@ -142,8 +144,8 @@ export function Settings() {
               <SiteIcon name={current.icon} size={18} />
             </span>
             <div className="min-w-0">
-              <h2 className="font-display text-base font-semibold sm:text-lg">{current.label}</h2>
-              <p className="text-xs text-[var(--fg-muted)]">{current.description}</p>
+              <h2 className="font-display text-base font-semibold sm:text-lg">{tr(`set.sec.${current.id}` as const)}</h2>
+              <p className="text-xs text-[var(--fg-muted)]">{tr(`set.sec.${current.id}.desc` as const)}</p>
             </div>
           </div>
 
@@ -163,9 +165,9 @@ export function Settings() {
 
       <ConfirmDialog
         open={Boolean(pendingTab)}
-        title="Discard unsaved changes?"
-        description="Changes in this section are not saved yet."
-        confirmLabel="Discard"
+        title={tr('set.discardTitle')}
+        description={tr('set.discardDesc')}
+        confirmLabel={tr('set.discard')}
         onClose={() => setPendingTab(null)}
         onConfirm={() => {
           if (pendingTab) go(pendingTab)

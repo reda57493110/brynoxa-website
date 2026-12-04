@@ -16,12 +16,14 @@ import { QueryErrorState } from '@/components/ui/QueryErrorState'
 import { Spinner } from '@/components/ui/Spinner'
 import { cn } from '@/lib/cn'
 import { formatCurrency, formatDate } from '@/lib/format'
+import type { AdminKey } from '@/i18n/admin'
+import { useAdminT } from '@/store/adminLangStore'
 import type { RepairStatus } from '@/types'
 
-const OPEN_FILTERS: { value: 'true' | 'false' | ''; label: string }[] = [
-  { value: 'true', label: 'Open' },
-  { value: 'false', label: 'Closed' },
-  { value: '', label: 'All' },
+const OPEN_FILTERS: { value: 'true' | 'false' | ''; label: AdminKey }[] = [
+  { value: 'true', label: 'ops.rep.open' },
+  { value: 'false', label: 'ops.rep.closed' },
+  { value: '', label: 'ops.all' },
 ]
 
 const chip = (active: boolean) =>
@@ -31,6 +33,7 @@ const chip = (active: boolean) =>
   )
 
 export function InventoryRepairs() {
+  const tr = useAdminT()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const page = Math.max(Number(params.get('page') || 1), 1)
@@ -61,10 +64,10 @@ export function InventoryRepairs() {
   return (
     <div className="min-w-0 space-y-4 sm:space-y-6">
       <InventoryNav />
-      <AdminHeader title="Repairs" description="Units only become sellable after passing QC with approval." />
+      <AdminHeader title={tr('ops.rep.title')} description={tr('ops.rep.desc')} />
 
       <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex gap-2" role="group" aria-label="Open or closed">
+        <div className="flex gap-2" role="group" aria-label={tr('ops.rep.openGroup')}>
           {OPEN_FILTERS.map((f) => (
             <button
               key={f.value || 'all'}
@@ -73,14 +76,14 @@ export function InventoryRepairs() {
               className={chip(open === f.value)}
               onClick={() => set({ open: f.value === 'true' ? undefined : f.value })}
             >
-              {f.label}
+              {tr(f.label)}
             </button>
           ))}
         </div>
         <label className="sm:w-56">
-          <span className="sr-only">Repair status</span>
+          <span className="sr-only">{tr('ops.rep.statusLabel')}</span>
           <select className={nativeSelect} value={status} onChange={(e) => set({ status: e.target.value || undefined })}>
-            <option value="">Any status</option>
+            <option value="">{tr('ops.rep.anyStatus')}</option>
             {(Object.keys(REPAIR_STATUS_LABELS) as RepairStatus[]).map((s) => (
               <option key={s} value={s}>
                 {REPAIR_STATUS_LABELS[s]}
@@ -97,7 +100,7 @@ export function InventoryRepairs() {
       ) : repairs.isError ? (
         <QueryErrorState onRetry={() => repairs.refetch()} />
       ) : !items.length ? (
-        <p className={`${invCard} px-4 py-10 text-center text-sm text-[var(--fg-muted)]`}>No repairs match these filters.</p>
+        <p className={`${invCard} px-4 py-10 text-center text-sm text-[var(--fg-muted)]`}>{tr('ops.rep.empty')}</p>
       ) : (
         <>
           <ul className="space-y-2.5 md:hidden">
@@ -108,7 +111,7 @@ export function InventoryRepairs() {
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">{r.name}</p>
                       <p className="truncate text-xs text-[var(--fg-muted)]">
-                        {r.serial ? <span className="font-mono">{r.serial}</span> : `${r.qty} unit${r.qty === 1 ? '' : 's'}`} ·{' '}
+                        {r.serial ? <span className="font-mono">{r.serial}</span> : tr(r.qty === 1 ? 'ops.units.one' : 'ops.units.many', { count: r.qty })} ·{' '}
                         {REPAIR_SOURCE_LABELS[r.source]}
                       </p>
                     </div>
@@ -129,15 +132,15 @@ export function InventoryRepairs() {
             <table className="w-full min-w-[980px] text-start text-sm">
               <thead className="bg-[var(--bg-muted)] text-xs text-[var(--fg-muted)]">
                 <tr>
-                  <th className="px-3 py-3 font-medium">Product</th>
-                  <th className="px-3 py-3 font-medium">Serial</th>
-                  <th className="px-3 py-3 text-right font-medium">Qty</th>
-                  <th className="px-3 py-3 font-medium">Source</th>
-                  <th className="px-3 py-3 font-medium">Fault</th>
-                  <th className="px-3 py-3 font-medium">Status</th>
-                  <th className="px-3 py-3 font-medium">Technician</th>
-                  <th className="px-3 py-3 text-right font-medium">Cost</th>
-                  <th className="px-3 py-3 font-medium">Updated</th>
+                  <th className="px-3 py-3 font-medium">{tr('ops.col.product')}</th>
+                  <th className="px-3 py-3 font-medium">{tr('ops.col.serial')}</th>
+                  <th className="px-3 py-3 text-right font-medium">{tr('ops.qty')}</th>
+                  <th className="px-3 py-3 font-medium">{tr('ops.col.source')}</th>
+                  <th className="px-3 py-3 font-medium">{tr('ops.col.fault')}</th>
+                  <th className="px-3 py-3 font-medium">{tr('ops.col.status')}</th>
+                  <th className="px-3 py-3 font-medium">{tr('ops.col.technician')}</th>
+                  <th className="px-3 py-3 text-right font-medium">{tr('ops.col.cost')}</th>
+                  <th className="px-3 py-3 font-medium">{tr('ops.col.updated')}</th>
                 </tr>
               </thead>
               <tbody>

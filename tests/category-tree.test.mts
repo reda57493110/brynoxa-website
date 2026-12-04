@@ -42,14 +42,14 @@ test('pages: home shows main categories; shop, filters and category page show th
   assert.match(src('components/layout/SearchBox.tsx'), / › /);
   const admin = src('components/admin/settings/CategoriesSettings.tsx');
   assert.match(admin, /parent: parent \|\| null/);
-  assert.match(admin, /Add suggested categories/);
+  assert.match(admin, /tr\('set\.cat\.addSuggested'\)/);
 });
 
 test('admin: each main category has its own "Add sub-category" row, which creates it inside', () => {
   const admin = fs.readFileSync(path.join(root, 'frontend/src/components/admin/settings/CategoriesSettings.tsx'), 'utf8');
   assert.match(admin, /\{endOfGroup && main \? <AddSubRow main=\{main\} onAdded=\{refresh\} \/> : null\}/);
   assert.match(admin, /adminApi\.categories\.create\(\{ name: name\.trim\(\), parent: main\._id \}\)/);
-  assert.match(admin, /Add sub-category in \{main\.name\}/);
+  assert.match(admin, /tr\('set\.cat\.addSub', \{ name: main\.name \}\)/);
 });
 
 test('category and filter clicks keep the scroll position; changing page still goes back up', () => {

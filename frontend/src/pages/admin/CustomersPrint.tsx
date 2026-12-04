@@ -5,12 +5,30 @@ import { adminApi } from '@/api/adminApi'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
 import { QueryErrorState } from '@/components/ui/QueryErrorState'
-import { formatCurrency } from '@/lib/format'
+import { formatCurrency, dateLocale } from '@/lib/format'
 import type { CustomerListParams } from '@/types'
 import { brandName } from '@/lib/brand'
+import { useAdminT } from '@/store/adminLangStore'
+import { at, type AdminKey } from '@/i18n/admin'
 
 /** Columns kept on paper (the spreadsheet has them all); widths fit a landscape A4 page. */
 const PRINTED = ['Customer ID', 'Name', 'Phone', 'Email', 'Type', 'Status', 'Registered', 'Orders', 'Amount paid', 'Net sales', 'Last order', 'To collect', 'Gross profit']
+/** The server sends English headers; shown in the admin language on paper. */
+const HEADER_KEY: Record<string, AdminKey> = {
+  'Customer ID': 'ppl.col.id',
+  Name: 'ppl.col.name',
+  Phone: 'ppl.col.phone',
+  Email: 'ppl.col.email',
+  Type: 'ppl.col.type',
+  Status: 'ppl.col.status',
+  Registered: 'ppl.col.registered',
+  Orders: 'ppl.col.orders',
+  'Amount paid': 'ppl.col.paid',
+  'Net sales': 'ppl.col.net',
+  'Last order': 'ppl.col.lastOrder',
+  'To collect': 'ppl.col.toCollect',
+  'Gross profit': 'ppl.col.profit',
+}
 
 function shown(value: unknown, type?: string) {
   if (value === null || value === undefined || value === '') return '—'
@@ -21,16 +39,16 @@ function shown(value: unknown, type?: string) {
 }
 
 const FILTER_LABEL: Record<string, string> = {
-  q: 'Search',
-  segment: 'Segment',
-  type: 'Type',
-  status: 'Status',
-  source: 'Source',
-  from: 'Orders from',
-  to: 'Orders to',
-  registeredFrom: 'Registered from',
-  registeredTo: 'Registered to',
-  activity: 'Activity',
+  get q() { return at('ppl.pf.q') },
+  get segment() { return at('ppl.pf.segment') },
+  get type() { return at('ppl.col.type') },
+  get status() { return at('ppl.col.status') },
+  get source() { return at('ppl.pf.source') },
+  get from() { return at('ppl.pf.from') },
+  get to() { return at('ppl.pf.to') },
+  get registeredFrom() { return at('cust.f.regFrom') },
+  get registeredTo() { return at('cust.f.regTo') },
+  get activity() { return at('ppl.pf.activity') },
 }
 
 /**
@@ -38,6 +56,7 @@ const FILTER_LABEL: Record<string, string> = {
  * "Save as PDF" in the print window). Opened in a new tab with the list's filters in the address.
  */
 export function CustomersPrint() {
+  const tr = useAdminT()
   const [params] = useSearchParams()
   const filters = Object.fromEntries([...params.entries()].filter(([, v]) => v)) as CustomerListParams
   const table = useQuery({
@@ -61,10 +80,10 @@ export function CustomersPrint() {
       <style>{'@page { size: A4 landscape; margin: 10mm } @media print { thead { display: table-header-group } tr { break-inside: avoid } }'}</style>
       <div className="mx-auto mb-3 flex max-w-6xl flex-wrap items-center justify-between gap-2 px-1 print:hidden">
         <Link to="/admin/customers" className="text-sm text-[var(--brand-text)] hover:underline">
-          ← Back to customers
+          ← {tr('ppl.backToCustomers')}
         </Link>
         <Button size="sm" onClick={() => window.print()} disabled={!table.data}>
-          Print / Save as PDF
+          {tr('ppl.printPdf')}
         </Button>
       </div>
 
@@ -80,18 +99,18 @@ export function CustomersPrint() {
             <div className="flex items-center gap-2">
               <img src="/brand/brynoxa-mark.png" alt="" className="size-9 rounded-md bg-[#080B0E]" />
               <div>
-                <h1 className="text-lg font-bold leading-tight text-black">Customers</h1>
-                <p className="text-xs text-black/60">{brandName()} · {new Date().toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</p>
+                <h1 className="text-lg font-bold leading-tight text-black">{tr('cust.title')}</h1>
+                <p className="text-xs text-black/60">{brandName()} · {new Date().toLocaleString(dateLocale(), { dateStyle: 'medium', timeStyle: 'short' })}</p>
               </div>
             </div>
             <div className="text-end text-xs">
               <p className="font-semibold">
-                {table.data.rows.length} customer{table.data.rows.length === 1 ? '' : 's'}
+                {table.data.rows.length === 1 ? tr('cust.countOne') : tr('cust.count', { count: table.data.rows.length })}
               </p>
               {active.length ? (
                 <p className="text-black/60">{active.map(([k, v]) => `${FILTER_LABEL[k]}: ${v}`).join(' · ')}</p>
               ) : (
-                <p className="text-black/60">All customers · lifetime figures</p>
+                <p className="text-black/60">{tr('ppl.printAll')}</p>
               )}
             </div>
           </header>
@@ -105,7 +124,7 @@ export function CustomersPrint() {
                       key={c.header}
                       className={`whitespace-nowrap px-1.5 py-1.5 font-semibold ${c.type === 'money' || c.type === 'number' ? 'text-end' : 'text-start'}`}
                     >
-                      {c.header}
+                      {HEADER_KEY[c.header] ? tr(HEADER_KEY[c.header]) : c.header}
                     </th>
                   ))}
                 </tr>
@@ -127,10 +146,10 @@ export function CustomersPrint() {
               </tbody>
             </table>
           ) : (
-            <p className="py-10 text-center text-sm text-black/60">No customers match these filters.</p>
+            <p className="py-10 text-center text-sm text-black/60">{tr('cust.noMatch')}</p>
           )}
           <p className="mt-3 text-[10px] text-black/50">
-            Amounts in DH. Every column (wholesale tier, average order, first order, margin…) is in the Excel export.
+            {tr('ppl.printNote')}
           </p>
         </article>
       )}

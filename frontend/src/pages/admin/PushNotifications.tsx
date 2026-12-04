@@ -13,6 +13,7 @@ import { SiteIcon } from '@/components/ui/SiteIcon'
 import { QueryErrorState } from '@/components/ui/QueryErrorState'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useToastStore } from '@/store/toastStore'
+import { useAdminT } from '@/store/adminLangStore'
 import { AdminHeader } from '@/components/admin/AdminHeader'
 import { Panel } from '@/components/admin/Panel'
 import { StatCard } from '@/components/admin/customers/shared'
@@ -40,6 +41,7 @@ const PRODUCT_COPY = {
 }
 
 export function PushNotifications() {
+  const tr = useAdminT()
   const qc = useQueryClient()
   const toast = useToastStore((s) => s.push)
   const [title, setTitle] = useState('')
@@ -86,7 +88,7 @@ export function PushNotifications() {
       qc.invalidateQueries({ queryKey: ['admin', 'push'] })
       setConfirmOpen(false)
       resetForm()
-      toast(`Sent to ${result.delivered} of ${result.targeted} subscribers`, 'success')
+      toast(tr('mkt.push.sent', { delivered: result.delivered, targeted: result.targeted }), 'success')
     },
     onError: (e) => {
       setConfirmOpen(false)
@@ -100,7 +102,7 @@ export function PushNotifications() {
       const result = res.data.data
       qc.invalidateQueries({ queryKey: ['admin', 'push'] })
       toast(
-        `Test sent to ${result.delivered} of your ${result.targeted} ${result.targeted === 1 ? 'device' : 'devices'}`,
+        tr(result.targeted === 1 ? 'mkt.push.testSent.one' : 'mkt.push.testSent.many', { delivered: result.delivered, targeted: result.targeted }),
         result.delivered ? 'success' : 'error'
       )
     },
@@ -153,8 +155,8 @@ export function PushNotifications() {
     <div className="flex gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3">
       <img src="/brand/icon-192.png" alt="" className="h-10 w-10 shrink-0 rounded-lg" />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold">{title || 'Notification title'}</p>
-        <p className="line-clamp-3 text-xs text-[var(--fg-muted)]">{body || 'Your message will appear here.'}</p>
+        <p className="truncate text-sm font-semibold">{title || tr('mkt.push.previewTitle')}</p>
+        <p className="line-clamp-3 text-xs text-[var(--fg-muted)]">{body || tr('mkt.push.previewBody')}</p>
         {image ? <img src={image} alt="" className="mt-2 max-h-40 w-full rounded-lg object-cover" /> : null}
       </div>
     </div>
@@ -162,31 +164,30 @@ export function PushNotifications() {
 
   return (
     <div className="min-w-0 space-y-4 sm:space-y-6">
-      <AdminHeader title="Push notifications" description="Send a message to shoppers who allowed notifications." />
+      <AdminHeader title={tr('mkt.push.title')} description={tr('mkt.push.desc')} />
 
       {!data?.configured ? (
         <p className="rounded-xl border border-[color-mix(in_srgb,var(--danger)_35%,var(--border))] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] px-4 py-3 text-sm">
-          Push notifications are not switched on for the shop yet. The owner turns them on once, in Vercel (the three
-          “VAPID” settings), then redeploys.
+          {tr('mkt.push.notConfigured')}
         </p>
       ) : null}
 
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
-        <StatCard label="Subscribers" value={subscribers} />
+        <StatCard label={tr('mkt.push.subscribers')} value={subscribers} />
         {(['fr', 'ar', 'en'] as const).map((locale) => (
-          <StatCard key={locale} label={`${locale.toUpperCase()} speakers`} value={data?.byLocale?.[locale] ?? 0} />
+          <StatCard key={locale} label={tr('mkt.push.speakers', { lang: locale.toUpperCase() })} value={data?.byLocale?.[locale] ?? 0} />
         ))}
       </div>
 
       <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
         <Panel
-          title="New notification"
-          description="Pick a product to fill the text, link and image automatically."
+          title={tr('mkt.push.newTitle')}
+          description={tr('mkt.push.newDesc')}
           footer={
             <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] bg-[var(--bg-muted)]/30 px-4 py-3 sm:px-5">
               <Button type="submit" form="push-form" disabled={!canSend} loading={send.isPending}>
                 <SiteIcon name="send" size={14} />
-                Send to {subscribers} {subscribers === 1 ? 'subscriber' : 'subscribers'}
+                {tr(subscribers === 1 ? 'mkt.push.sendTo.one' : 'mkt.push.sendTo.many', { count: subscribers })}
               </Button>
               <Button
                 type="button"
@@ -194,12 +195,12 @@ export function PushNotifications() {
                 disabled={!canTest}
                 loading={test.isPending}
                 onClick={() => test.mutate()}
-                title={data?.myDevices ? undefined : 'Turn on notifications on this device first'}
+                title={data?.myDevices ? undefined : tr('mkt.push.turnOnFirst')}
               >
-                Test on my devices
+                {tr('mkt.push.testMine')}
               </Button>
               {subscribers === 0 && data?.configured ? (
-                <span className="text-xs text-[var(--fg-muted)]">No subscribers yet.</span>
+                <span className="text-xs text-[var(--fg-muted)]">{tr('mkt.push.noSubscribers')}</span>
               ) : null}
             </div>
           }
@@ -213,40 +214,40 @@ export function PushNotifications() {
             }}
           >
             <Select
-              label="Announce a product (optional)"
+              label={tr('mkt.push.announce')}
               value={productId}
               onChange={(e) => pickProduct(e.target.value)}
-              placeholder={products.isLoading ? 'Loading products…' : 'Choose a product'}
+              placeholder={products.isLoading ? tr('mkt.push.loadingProducts') : tr('mkt.push.chooseProduct')}
               options={(products.data ?? []).map((p) => ({ value: p._id, label: p.name }))}
             />
             <Input
-              label={`Title (${title.length}/${TITLE_MAX})`}
+              label={tr('mkt.push.titleLabel', { n: title.length, max: TITLE_MAX })}
               value={title}
               maxLength={TITLE_MAX}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. New gaming laptops just arrived"
+              placeholder={tr('mkt.push.titlePh')}
               required
             />
             <Textarea
-              label={`Message (${body.length}/${BODY_MAX})`}
+              label={tr('mkt.push.messageLabel', { n: body.length, max: BODY_MAX })}
               value={body}
               maxLength={BODY_MAX}
               onChange={(e) => setBody(e.target.value)}
-              placeholder="e.g. RTX 4060 laptops from 9,990 DH — cash on delivery everywhere in Morocco."
+              placeholder={tr('mkt.push.messagePh')}
               className="min-h-24"
               required
             />
             <div className="grid gap-4 sm:grid-cols-2">
-              <Input label="Link when tapped" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="/shop or /product/…" />
-              <Input label="Big image (https)" value={image} onChange={(e) => setImage(e.target.value)} placeholder="https://…" />
+              <Input label={tr('mkt.push.link')} value={url} onChange={(e) => setUrl(e.target.value)} placeholder={tr('mkt.push.linkPh')} />
+              <Input label={tr('mkt.push.image')} value={image} onChange={(e) => setImage(e.target.value)} placeholder="https://…" />
             </div>
 
             <div className="space-y-3 border-t border-[var(--border)] pt-4">
               <Switch
                 checked={showLanguages}
                 onChange={setShowLanguages}
-                label="French and Arabic versions"
-                hint="Each shopper gets their site language; others get the main message."
+                label={tr('mkt.push.langs')}
+                hint={tr('mkt.push.langsHint')}
               />
               {showLanguages ? (
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -259,15 +260,15 @@ export function PushNotifications() {
                     <div key={lang} className="space-y-3" dir={dir}>
                       <p className="text-xs font-semibold uppercase tracking-wide text-[var(--fg-muted)]">{label}</p>
                       <Input
-                        aria-label={`${label} title`}
-                        placeholder="Title"
+                        aria-label={tr('mkt.push.langTitleAria', { lang: label })}
+                        placeholder={tr('mkt.push.titlePlain')}
                         value={translations[lang].title}
                         maxLength={TITLE_MAX}
                         onChange={(e) => setTranslation(lang, 'title', e.target.value)}
                       />
                       <Textarea
-                        aria-label={`${label} message`}
-                        placeholder="Message"
+                        aria-label={tr('mkt.push.langMessageAria', { lang: label })}
+                        placeholder={tr('mkt.push.messagePlain')}
                         value={translations[lang].body}
                         maxLength={BODY_MAX}
                         onChange={(e) => setTranslation(lang, 'body', e.target.value)}
@@ -282,12 +283,12 @@ export function PushNotifications() {
         </Panel>
 
         <div className="min-w-0 space-y-4 lg:sticky lg:top-20">
-          <Panel title="Preview">{preview}</Panel>
+          <Panel title={tr('mkt.push.preview')}>{preview}</Panel>
           {data?.configured ? <ThisDeviceCard data={data} /> : null}
         </div>
       </div>
 
-      <Panel title="History" description={data?.campaigns?.length ? `Last ${data.campaigns.length} sent` : undefined}>
+      <Panel title={tr('mkt.push.history')} description={data?.campaigns?.length ? tr('mkt.push.lastSent', { count: data.campaigns.length }) : undefined}>
         {data?.campaigns?.length ? (
           <ul className="-my-2 divide-y divide-[var(--border)]">
             {data.campaigns.map((c) => {
@@ -302,10 +303,10 @@ export function PushNotifications() {
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       <Badge variant={c.delivered > 0 ? 'success' : 'default'}>
-                        {c.delivered}/{c.targeted} delivered
+                        {tr('mkt.push.delivered', { delivered: c.delivered, targeted: c.targeted })}
                       </Badge>
                       <Badge variant={clicks > 0 ? 'brand' : 'default'}>
-                        {clicks} {clicks === 1 ? 'tap' : 'taps'}
+                        {tr(clicks === 1 ? 'mkt.push.taps.one' : 'mkt.push.taps.many', { count: clicks })}
                         {c.delivered ? ` · ${rate}%` : ''}
                       </Badge>
                     </div>
@@ -315,24 +316,22 @@ export function PushNotifications() {
                     {c.sentByName ? ` · ${c.sentByName}` : ''}
                     {c.url ? ` · ${c.url}` : ''}
                     {c.translations?.fr || c.translations?.ar ? ' · FR/AR' : ''}
-                    {c.removed ? ` · ${c.removed} expired removed` : ''}
+                    {c.removed ? tr('mkt.push.expiredRemoved', { count: c.removed }) : ''}
                   </p>
                 </li>
               )
             })}
           </ul>
         ) : (
-          <p className="text-sm text-[var(--fg-muted)]">No notifications sent yet.</p>
+          <p className="text-sm text-[var(--fg-muted)]">{tr('mkt.push.noneSent')}</p>
         )}
       </Panel>
 
       <ConfirmDialog
         open={confirmOpen}
-        title="Send this notification?"
-        description={`It will be delivered right away to ${subscribers} ${
-          subscribers === 1 ? 'subscriber' : 'subscribers'
-        }. This cannot be undone.`}
-        confirmLabel="Send now"
+        title={tr('mkt.push.confirmTitle')}
+        description={tr(subscribers === 1 ? 'mkt.push.confirmDesc.one' : 'mkt.push.confirmDesc.many', { count: subscribers })}
+        confirmLabel={tr('mkt.push.sendNow')}
         loading={send.isPending}
         onClose={() => setConfirmOpen(false)}
         onConfirm={() => send.mutate()}
@@ -343,6 +342,7 @@ export function PushNotifications() {
 
 /** Lets staff turn on push for the current browser so they get new-order alerts and test sends. */
 function ThisDeviceCard({ data }: { data: PushOverview }) {
+  const tr = useAdminT()
   const qc = useQueryClient()
   const { status, ready, busy, enable, disable } = usePush()
 
@@ -350,17 +350,17 @@ function ThisDeviceCard({ data }: { data: PushOverview }) {
   const linked = status === 'subscribed' && data.myDevices > 0
 
   let description: string
-  if (!ready) description = 'Checking this browser…'
+  if (!ready) description = tr('mkt.push.checking')
   else if (status === 'unsupported')
     description =
-      'This browser cannot receive notifications. On iPhone, add the site to your home screen first.'
+      tr('mkt.push.unsupported')
   else if (status === 'denied')
-    description = 'Notifications are blocked for this site in your browser settings.'
+    description = tr('mkt.push.denied')
   else if (linked)
-    description = `On — gets new-order alerts and test sends (${data.myDevices} ${data.myDevices === 1 ? 'device' : 'devices'} on your account).`
+    description = tr(data.myDevices === 1 ? 'mkt.push.linked.one' : 'mkt.push.linked.many', { count: data.myDevices })
   else if (status === 'subscribed')
-    description = 'Notifications are on, but this device is not linked to your account yet.'
-  else description = 'Turn on to get new-order alerts and test sends here.'
+    description = tr('mkt.push.notLinked')
+  else description = tr('mkt.push.turnOnHint')
 
   return (
     <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-4 sm:p-5">
@@ -369,7 +369,7 @@ function ThisDeviceCard({ data }: { data: PushOverview }) {
           <SiteIcon name="bell" size={18} />
         </span>
         <div className="min-w-0">
-          <p className="text-sm font-semibold">This device</p>
+          <p className="text-sm font-semibold">{tr('mkt.push.thisDevice')}</p>
           <p className="text-xs text-[var(--fg-muted)]">{description}</p>
         </div>
       </div>
@@ -381,11 +381,11 @@ function ThisDeviceCard({ data }: { data: PushOverview }) {
             loading={busy}
             onClick={() => void disable().then(refresh)}
           >
-            Turn off here
+            {tr('mkt.push.turnOffHere')}
           </Button>
         ) : (
           <Button size="sm" loading={busy} onClick={() => void enable().then(refresh)}>
-            {status === 'subscribed' ? 'Link to my account' : 'Turn on for this device'}
+            {status === 'subscribed' ? tr('mkt.push.link2') : tr('mkt.push.turnOnDevice')}
           </Button>
         )
       ) : null}

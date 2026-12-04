@@ -14,12 +14,14 @@ import { SiteIcon } from '@/components/ui/SiteIcon'
 import { Spinner } from '@/components/ui/Spinner'
 import { formatDateTime } from '@/lib/format'
 import type { MovementType } from '@/types'
+import { useAdminT } from '@/store/adminLangStore'
 
 function Qty({ qty }: { qty: number }) {
   return <span className="tabular-nums font-semibold">{qty}</span>
 }
 
 export function InventoryMovements() {
+  const tr = useAdminT()
   const [params, setParams] = useSearchParams()
   const get = (k: string) => params.get(k) || ''
   const page = Math.max(Number(params.get('page') || 1), 1)
@@ -54,13 +56,13 @@ export function InventoryMovements() {
   return (
     <div className="min-w-0 space-y-4 sm:space-y-6">
       <InventoryNav />
-      <AdminHeader title="Stock log" description="Every stock change, who made it and why." />
+      <AdminHeader title={tr('inv.navLog')} description={tr('inv.logDesc')} />
 
       <section className={`${invCard} grid min-w-0 gap-3 p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-4`}>
         <label className="flex min-w-0 flex-col gap-1.5 text-sm">
-          <span className="font-medium">Type</span>
+          <span className="font-medium">{tr('inv.type')}</span>
           <select className={nativeSelect} value={type} onChange={(e) => set({ type: e.target.value })}>
-            <option value="">All types</option>
+            <option value="">{tr('inv.allTypes')}</option>
             {(Object.keys(MOVEMENT_TYPE_LABELS) as MovementType[]).map((t) => (
               <option key={t} value={t}>
                 {MOVEMENT_TYPE_LABELS[t]}
@@ -68,16 +70,16 @@ export function InventoryMovements() {
             ))}
           </select>
         </label>
-        <Input label="From" type="date" value={from} max={to || undefined} onChange={(e) => set({ from: e.target.value })} />
-        <Input label="To" type="date" value={to} min={from || undefined} onChange={(e) => set({ to: e.target.value })} />
+        <Input label={tr('inv.from')} type="date" value={from} max={to || undefined} onChange={(e) => set({ from: e.target.value })} />
+        <Input label={tr('inv.to')} type="date" value={to} min={from || undefined} onChange={(e) => set({ to: e.target.value })} />
         {product ? (
           <div className="flex min-w-0 flex-col gap-1.5 text-sm">
-            <span className="font-medium">Product</span>
+            <span className="font-medium">{tr('inv.product')}</span>
             <div className="flex h-11 min-w-0 items-center gap-2 rounded-xl border border-[var(--border)] px-3">
-              <span className="min-w-0 flex-1 truncate">{productName || 'Selected product'}</span>
+              <span className="min-w-0 flex-1 truncate">{productName || tr('inv.selectedProduct')}</span>
               <button
                 type="button"
-                aria-label="Clear product filter"
+                aria-label={tr('inv.clearProductFilter')}
                 className="text-[var(--fg-muted)] hover:text-[var(--fg)]"
                 onClick={() => {
                   set({ product: undefined, productName: undefined })
@@ -103,7 +105,7 @@ export function InventoryMovements() {
                 setParams(new URLSearchParams(), { replace: true })
               }}
             >
-              Clear filters
+              {tr('inv.clearFilters')}
             </Button>
           </div>
         ) : null}
@@ -116,7 +118,7 @@ export function InventoryMovements() {
       ) : movements.isError ? (
         <QueryErrorState onRetry={() => movements.refetch()} />
       ) : !items.length ? (
-        <p className={`${invCard} px-4 py-10 text-center text-sm text-[var(--fg-muted)]`}>No stock changes found.</p>
+        <p className={`${invCard} px-4 py-10 text-center text-sm text-[var(--fg-muted)]`}>{tr('inv.noChanges')}</p>
       ) : (
         <>
           <ul className="space-y-2.5 md:hidden">
@@ -153,15 +155,15 @@ export function InventoryMovements() {
             <table className="w-full min-w-[1180px] text-start text-sm">
               <thead className="bg-[var(--bg-muted)] text-xs text-[var(--fg-muted)]">
                 <tr>
-                  <th className="px-3 py-3 font-medium">Date</th>
-                  <th className="px-3 py-3 font-medium">Product</th>
-                  <th className="px-3 py-3 font-medium">Type</th>
-                  <th className="px-3 py-3 text-right font-medium">Qty</th>
-                  <th className="px-3 py-3 font-medium">From → to (count after)</th>
-                  <th className="px-3 py-3 font-medium">Serials</th>
-                  <th className="px-3 py-3 font-medium">Reason</th>
-                  <th className="px-3 py-3 font-medium">Reference</th>
-                  <th className="px-3 py-3 font-medium">By</th>
+                  <th className="px-3 py-3 font-medium">{tr('inv.date')}</th>
+                  <th className="px-3 py-3 font-medium">{tr('inv.product')}</th>
+                  <th className="px-3 py-3 font-medium">{tr('inv.type')}</th>
+                  <th className="px-3 py-3 text-right font-medium">{tr('inv.qty')}</th>
+                  <th className="px-3 py-3 font-medium">{tr('inv.fromTo')}</th>
+                  <th className="px-3 py-3 font-medium">{tr('inv.serials')}</th>
+                  <th className="px-3 py-3 font-medium">{tr('inv.reason')}</th>
+                  <th className="px-3 py-3 font-medium">{tr('inv.reference')}</th>
+                  <th className="px-3 py-3 font-medium">{tr('inv.by')}</th>
                 </tr>
               </thead>
               <tbody>

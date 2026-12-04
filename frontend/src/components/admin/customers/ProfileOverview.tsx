@@ -17,28 +17,30 @@ import type {
 } from '@/types'
 import { KV, Section, StatusBadge, WholesaleStatusBadge } from './shared'
 import { TYPE_LABELS } from './utils'
+import { useAdminT } from '@/store/adminLangStore'
+import { at } from '@/i18n/admin'
 
 type Save = (payload: CustomerUpdatePayload, successMsg: string) => Promise<boolean>
 type Review = (payload: WholesaleReviewPayload, successMsg: string) => Promise<boolean>
 
 const BILLING_FIELDS: { key: keyof BillingAddress; label: string }[] = [
-  { key: 'fullName', label: 'Full name' },
-  { key: 'line1', label: 'Address line 1' },
-  { key: 'line2', label: 'Address line 2' },
-  { key: 'city', label: 'City' },
-  { key: 'state', label: 'Region' },
-  { key: 'postalCode', label: 'Postal code' },
-  { key: 'country', label: 'Country' },
-  { key: 'phone', label: 'Phone' },
+  { key: 'fullName', get label() { return at('ppl.ov.fullName') } },
+  { key: 'line1', get label() { return at('ppl.ov.line1') } },
+  { key: 'line2', get label() { return at('ppl.ov.line2') } },
+  { key: 'city', get label() { return at('ppl.ov.city') } },
+  { key: 'state', get label() { return at('ppl.ov.region') } },
+  { key: 'postalCode', get label() { return at('ppl.ov.postalCode') } },
+  { key: 'country', get label() { return at('ppl.ov.country') } },
+  { key: 'phone', get label() { return at('ppl.col.phone') } },
 ]
 
 const BUSINESS_FIELDS: { key: keyof BusinessInfo; label: string }[] = [
-  { key: 'companyName', label: 'Company name' },
-  { key: 'contactName', label: 'Contact name' },
-  { key: 'email', label: 'Business email' },
-  { key: 'phone', label: 'Business phone' },
-  { key: 'address', label: 'Address' },
-  { key: 'taxId', label: 'Tax ID (ICE / IF)' },
+  { key: 'companyName', get label() { return at('ppl.ov.company') } },
+  { key: 'contactName', get label() { return at('ppl.ov.contact') } },
+  { key: 'email', get label() { return at('ppl.ov.bizEmail') } },
+  { key: 'phone', get label() { return at('ppl.ov.bizPhone') } },
+  { key: 'address', get label() { return at('ppl.ov.address') } },
+  { key: 'taxId', get label() { return at('ppl.ov.taxId') } },
 ]
 
 function billingText(b?: BillingAddress) {
@@ -51,6 +53,7 @@ function billingText(b?: BillingAddress) {
 /* ---------- Personal info ---------- */
 
 function PersonalCard({ profile, save, busy, canEdit }: { profile: CustomerProfile; save: Save; busy: boolean; canEdit: boolean }) {
+  const tr = useAdminT()
   const c = profile.customer
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(c.name)
@@ -67,18 +70,18 @@ function PersonalCard({ profile, save, busy, canEdit }: { profile: CustomerProfi
     const hasBilling = Object.values(billing).some((v) => v && String(v).trim())
     const ok = await save(
       { name: name.trim(), phone: phone.trim(), billingAddress: hasBilling ? billing : null },
-      'Customer details saved'
+      tr('ppl.ov.detailsSaved')
     )
     if (ok) setEditing(false)
   }
 
   return (
     <Section
-      title="Personal information"
+      title={tr('ppl.ov.personal')}
       actions={
         editing || !canEdit ? null : (
           <Button size="sm" variant="outline" onClick={() => { reset(); setEditing(true) }}>
-            Edit
+            {tr('ppl.edit')}
           </Button>
         )
       }
@@ -91,10 +94,10 @@ function PersonalCard({ profile, save, busy, canEdit }: { profile: CustomerProfi
             void submit()
           }}
         >
-          <Input label="Name" value={name} required maxLength={80} onChange={(e) => setName(e.target.value)} />
-          <Input label="Phone" value={phone} maxLength={30} onChange={(e) => setPhone(e.target.value)} />
+          <Input label={tr('ppl.col.name')} value={name} required maxLength={80} onChange={(e) => setName(e.target.value)} />
+          <Input label={tr('ppl.col.phone')} value={phone} maxLength={30} onChange={(e) => setPhone(e.target.value)} />
           <fieldset className="space-y-3">
-            <legend className="mb-2 text-sm font-medium">Billing address</legend>
+            <legend className="mb-2 text-sm font-medium">{tr('ppl.ov.billing')}</legend>
             <div className="grid gap-3 sm:grid-cols-2">
               {BILLING_FIELDS.map((f) => (
                 <Input
@@ -108,38 +111,38 @@ function PersonalCard({ profile, save, busy, canEdit }: { profile: CustomerProfi
           </fieldset>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" size="sm" loading={busy} disabled={!name.trim()}>
-              Save
+              {tr('ppl.save')}
             </Button>
             <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>
-              Cancel
+              {tr('ppl.cancel')}
             </Button>
           </div>
         </form>
       ) : (
         <dl className="divide-y divide-[var(--border)]">
-          <KV label="Name">{c.name}</KV>
-          <KV label="Email">
+          <KV label={tr('ppl.col.name')}>{c.name}</KV>
+          <KV label={tr('ppl.col.email')}>
             <span className="inline-flex flex-wrap items-center justify-end gap-1.5">
               <span className="break-all">{shownEmail(c.email)}</span>
               <Badge variant={c.emailVerified === false ? 'warning' : 'success'}>
-                {c.emailVerified === false ? 'Unverified' : 'Verified'}
+                {c.emailVerified === false ? tr('cust.st.unverified') : tr('ppl.ov.verified')}
               </Badge>
             </span>
           </KV>
-          <KV label="Phone">{c.phone || '—'}</KV>
-          <KV label="Registered">{formatDate(c.createdAt)}</KV>
-          <KV label="Status">
+          <KV label={tr('ppl.col.phone')}>{c.phone || '—'}</KV>
+          <KV label={tr('ppl.col.registered')}>{formatDate(c.createdAt)}</KV>
+          <KV label={tr('ppl.col.status')}>
             <StatusBadge status={c.status} />
           </KV>
-          <KV label="Billing address">{billingText(c.billingAddress) || '—'}</KV>
+          <KV label={tr('ppl.ov.billing')}>{billingText(c.billingAddress) || '—'}</KV>
           <div className="py-2 text-sm">
-            <p className="text-[var(--fg-muted)]">Delivery addresses</p>
+            <p className="text-[var(--fg-muted)]">{tr('ppl.ov.deliveryAddresses')}</p>
             {c.addresses?.length ? (
               <ul className="mt-2 space-y-2">
                 {c.addresses.map((a, i) => (
                   <li key={a._id || i} className="rounded-xl bg-[var(--bg-muted)] px-3 py-2 text-xs leading-relaxed">
-                    <span className="font-medium">{a.label || 'Address'}</span>
-                    {a.isDefault ? <Badge variant="brand" className="ml-2">Default</Badge> : null}
+                    <span className="font-medium">{a.label || tr('ppl.ov.address')}</span>
+                    {a.isDefault ? <Badge variant="brand" className="ms-2">{tr('ppl.ov.default')}</Badge> : null}
                     <br />
                     {[a.fullName, a.line1, a.line2, a.city, a.state, a.postalCode, a.country, a.phone]
                       .filter(Boolean)
@@ -148,7 +151,7 @@ function PersonalCard({ profile, save, busy, canEdit }: { profile: CustomerProfi
                 ))}
               </ul>
             ) : (
-              <p className="mt-1">No saved addresses.</p>
+              <p className="mt-1">{tr('ppl.ov.noAddresses')}</p>
             )}
           </div>
         </dl>
@@ -160,25 +163,26 @@ function PersonalCard({ profile, save, busy, canEdit }: { profile: CustomerProfi
 /* ---------- Notes ---------- */
 
 function NotesCard({ profile, save, busy, canEdit }: { profile: CustomerProfile; save: Save; busy: boolean; canEdit: boolean }) {
+  const tr = useAdminT()
   const [notes, setNotes] = useState(profile.customer.adminNotes || '')
   useEffect(() => setNotes(profile.customer.adminNotes || ''), [profile.customer.adminNotes])
   const dirty = notes !== (profile.customer.adminNotes || '')
   return (
-    <Section title="Internal notes">
+    <Section title={tr('ppl.ov.notes')}>
       {!canEdit ? (
-        <p className="whitespace-pre-wrap text-sm">{profile.customer.adminNotes || <span className="text-[var(--fg-muted)]">No notes.</span>}</p>
+        <p className="whitespace-pre-wrap text-sm">{profile.customer.adminNotes || <span className="text-[var(--fg-muted)]">{tr('ppl.ov.noNotes')}</span>}</p>
       ) : (
       <>
       <Textarea
-        aria-label="Internal notes"
-        placeholder="Only visible to staff"
+        aria-label={tr('ppl.ov.notes')}
+        placeholder={tr('ppl.ov.notesPh')}
         maxLength={4000}
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
       />
       <div className="mt-3">
-        <Button size="sm" loading={busy} disabled={!dirty} onClick={() => void save({ adminNotes: notes }, 'Notes saved')}>
-          Save notes
+        <Button size="sm" loading={busy} disabled={!dirty} onClick={() => void save({ adminNotes: notes }, tr('ppl.ov.notesSaved'))}>
+          {tr('ppl.ov.saveNotes')}
         </Button>
       </div>
       </>
@@ -190,33 +194,33 @@ function NotesCard({ profile, save, busy, canEdit }: { profile: CustomerProfile;
 /* ---------- Customer type ---------- */
 
 function TypeCard({ profile, save, busy, canEdit }: { profile: CustomerProfile; save: Save; busy: boolean; canEdit: boolean }) {
+  const tr = useAdminT()
   const current = profile.customer.customerType || 'retail'
   const [type, setType] = useState<CustomerType>(current)
   useEffect(() => setType(current), [current])
   return (
-    <Section title="Customer type">
+    <Section title={tr('cust.f.type')}>
       {!canEdit ? (
         <p className="text-sm">{TYPE_LABELS[current]}</p>
       ) : (
       <>
       <Select
-        aria-label="Customer type"
+        aria-label={tr('cust.f.type')}
         value={type}
         onChange={(e) => setType(e.target.value as CustomerType)}
         options={(Object.keys(TYPE_LABELS) as CustomerType[]).map((k) => ({ value: k, label: TYPE_LABELS[k] }))}
       />
       <p className="mt-2 text-xs text-[var(--fg-muted)]">
-        Changing the type alone does not grant wholesale prices — approve a wholesale application with a tier for
-        that.
+        {tr('ppl.ov.typeHint')}
       </p>
       <div className="mt-3">
         <Button
           size="sm"
           loading={busy}
           disabled={type === current}
-          onClick={() => void save({ customerType: type }, 'Customer type updated')}
+          onClick={() => void save({ customerType: type }, tr('ppl.ov.typeSaved'))}
         >
-          Save type
+          {tr('ppl.ov.saveType')}
         </Button>
       </div>
       </>
@@ -228,16 +232,17 @@ function TypeCard({ profile, save, busy, canEdit }: { profile: CustomerProfile; 
 /* ---------- Business info ---------- */
 
 function BusinessCard({ profile, save, busy, canEdit }: { profile: CustomerProfile; save: Save; busy: boolean; canEdit: boolean }) {
+  const tr = useAdminT()
   const b = profile.customer.business || {}
   const [editing, setEditing] = useState(false)
   const [form, setForm] = useState<BusinessInfo>(b)
   return (
     <Section
-      title="Business information"
+      title={tr('ppl.ov.business')}
       actions={
         editing || !canEdit ? null : (
           <Button size="sm" variant="outline" onClick={() => { setForm(profile.customer.business || {}); setEditing(true) }}>
-            Edit
+            {tr('ppl.edit')}
           </Button>
         )
       }
@@ -247,7 +252,7 @@ function BusinessCard({ profile, save, busy, canEdit }: { profile: CustomerProfi
           className="space-y-3"
           onSubmit={async (e) => {
             e.preventDefault()
-            if (await save({ business: form }, 'Business details saved')) setEditing(false)
+            if (await save({ business: form }, tr('ppl.ov.businessSaved'))) setEditing(false)
           }}
         >
           <div className="grid gap-3 sm:grid-cols-2">
@@ -262,10 +267,10 @@ function BusinessCard({ profile, save, busy, canEdit }: { profile: CustomerProfi
           </div>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" size="sm" loading={busy}>
-              Save
+              {tr('ppl.save')}
             </Button>
             <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>
-              Cancel
+              {tr('ppl.cancel')}
             </Button>
           </div>
         </form>
@@ -297,6 +302,7 @@ function WholesaleCard({
   busy: boolean
   canEdit: boolean
 }) {
+  const tr = useAdminT()
   const c = profile.customer
   const w = c.wholesale || { status: 'none' as const }
   const tiers = profile.wholesaleTiers
@@ -316,35 +322,35 @@ function WholesaleCard({
   const tierOptions = tiers.map((t) => ({ value: t.id, label: `${t.name} (−${t.discountPercent}%)` }))
   const noTiers = (
     <p className="rounded-xl bg-[color-mix(in_srgb,var(--warning)_14%,transparent)] px-3 py-2 text-xs text-[var(--warning)]">
-      No wholesale tiers exist yet. Create tiers in Admin → Settings before approving.
+      {tr('ppl.ov.noTiers')}
     </p>
   )
 
   return (
-    <Section title="Wholesale account">
+    <Section title={tr('ppl.ov.wholesale')}>
       <dl className="divide-y divide-[var(--border)]">
-        <KV label="Status">
+        <KV label={tr('ppl.col.status')}>
           <WholesaleStatusBadge status={w.status} />
         </KV>
         {c.tier ? (
-          <KV label="Tier">
+          <KV label={tr('ppl.ov.tier')}>
             {c.tier.name} (−{c.tier.discountPercent}%)
           </KV>
         ) : null}
-        {w.requestedType ? <KV label="Requested type">{TYPE_LABELS[w.requestedType]}</KV> : null}
-        {w.requestedAt ? <KV label="Requested">{formatDateTime(w.requestedAt)}</KV> : null}
+        {w.requestedType ? <KV label={tr('ppl.ov.requestedType')}>{TYPE_LABELS[w.requestedType]}</KV> : null}
+        {w.requestedAt ? <KV label={tr('ppl.ov.requested')}>{formatDateTime(w.requestedAt)}</KV> : null}
         {w.reviewedAt ? (
-          <KV label="Reviewed">
+          <KV label={tr('ppl.ov.reviewed')}>
             {formatDateTime(w.reviewedAt)}
-            {reviewedBy ? ` by ${reviewedBy}` : ''}
+            {reviewedBy ? ` · ${tr('ppl.act.by', { name: reviewedBy })}` : ''}
           </KV>
         ) : null}
-        {w.paymentTerms ? <KV label="Payment terms">{w.paymentTerms}</KV> : null}
-        {w.status === 'rejected' && w.rejectionReason ? <KV label="Rejection reason">{w.rejectionReason}</KV> : null}
+        {w.paymentTerms ? <KV label={tr('ppl.ov.terms')}>{w.paymentTerms}</KV> : null}
+        {w.status === 'rejected' && w.rejectionReason ? <KV label={tr('ppl.ov.rejectReason')}>{w.rejectionReason}</KV> : null}
       </dl>
       {w.applicationMessage ? (
         <div className="mt-3 rounded-xl bg-[var(--bg-muted)] p-3 text-sm">
-          <p className="text-xs text-[var(--fg-muted)]">Application message</p>
+          <p className="text-xs text-[var(--fg-muted)]">{tr('ppl.ov.appMessage')}</p>
           <p className="mt-1 whitespace-pre-wrap">{w.applicationMessage}</p>
         </div>
       ) : null}
@@ -353,7 +359,7 @@ function WholesaleCard({
         <div className="mt-4 space-y-3 border-t border-[var(--border)] pt-4">
           {w.status !== 'pending' ? (
             <p className="text-xs text-[var(--fg-muted)]">
-              Retail customer. Choose a tier to give them wholesale or business prices — they see it in their account settings.
+              {tr('ppl.ov.retailHint')}
             </p>
           ) : null}
           {mode === 'reject' ? (
@@ -362,14 +368,14 @@ function WholesaleCard({
               onSubmit={async (e) => {
                 e.preventDefault()
                 if (!reason.trim()) return
-                if (await review({ action: 'reject', reason: reason.trim() }, 'Application rejected')) {
+                if (await review({ action: 'reject', reason: reason.trim() }, tr('ppl.ov.rejected'))) {
                   setMode('idle')
                   setReason('')
                 }
               }}
             >
               <Textarea
-                label="Reason for rejection (sent to the customer)"
+                label={tr('ppl.ov.rejectLabel')}
                 required
                 maxLength={500}
                 value={reason}
@@ -377,10 +383,10 @@ function WholesaleCard({
               />
               <div className="flex flex-wrap gap-2">
                 <Button type="submit" size="sm" variant="danger" loading={busy} disabled={!reason.trim()}>
-                  Reject application
+                  {tr('ppl.ov.rejectApp')}
                 </Button>
                 <Button type="button" size="sm" variant="ghost" onClick={() => setMode('idle')}>
-                  Cancel
+                  {tr('ppl.cancel')}
                 </Button>
               </div>
             </form>
@@ -388,20 +394,20 @@ function WholesaleCard({
             <>
               {tiers.length ? (
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <Select label="Tier" value={tierId} onChange={(e) => setTierId(e.target.value)} options={tierOptions} />
+                  <Select label={tr('ppl.ov.tier')} value={tierId} onChange={(e) => setTierId(e.target.value)} options={tierOptions} />
                   <Select
-                    label="Customer type"
+                    label={tr('cust.f.type')}
                     value={approveType}
                     onChange={(e) => setApproveType(e.target.value as 'wholesale' | 'business')}
                     options={[
-                      { value: 'wholesale', label: 'Wholesale' },
-                      { value: 'business', label: 'Business' },
+                      { value: 'wholesale', label: tr('cust.type.wholesale') },
+                      { value: 'business', label: tr('cust.type.business') },
                     ]}
                   />
                   <div className="sm:col-span-2">
                     <Input
-                      label="Payment terms (optional)"
-                      placeholder="e.g. 50% deposit, balance on delivery"
+                      label={tr('ppl.ov.termsOpt')}
+                      placeholder={tr('ppl.ov.termsPh')}
                       maxLength={200}
                       value={terms}
                       onChange={(e) => setTerms(e.target.value)}
@@ -424,15 +430,15 @@ function WholesaleCard({
                         customerType: approveType,
                         paymentTerms: terms.trim() || undefined,
                       },
-                      w.status === 'pending' ? 'Wholesale account approved' : 'Customer upgraded'
+                      w.status === 'pending' ? tr('ppl.ov.approved') : tr('ppl.ov.upgraded')
                     )
                   }
                 >
-                  {w.status === 'pending' ? 'Approve' : `Make ${approveType} customer`}
+                  {w.status === 'pending' ? tr('ppl.ov.approve') : approveType === 'business' ? tr('ppl.ov.makeBusiness') : tr('ppl.ov.makeWholesale')}
                 </Button>
                 {w.status === 'pending' ? (
                   <Button size="sm" variant="outline" onClick={() => setMode('reject')}>
-                    Reject
+                    {tr('ppl.ov.reject')}
                   </Button>
                 ) : null}
               </div>
@@ -446,7 +452,7 @@ function WholesaleCard({
           {tiers.length ? (
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
               <div className="min-w-0 flex-1">
-                <Select label="Change tier" value={tierId} onChange={(e) => setTierId(e.target.value)} options={tierOptions} />
+                <Select label={tr('ppl.ov.changeTier')} value={tierId} onChange={(e) => setTierId(e.target.value)} options={tierOptions} />
               </div>
               <Button
                 size="sm"
@@ -454,9 +460,9 @@ function WholesaleCard({
                 className="sm:mb-1"
                 loading={busy}
                 disabled={!tierId || tierId === w.tierId}
-                onClick={() => void save({ tierId }, 'Tier updated')}
+                onClick={() => void save({ tierId }, tr('ppl.ov.tierSaved'))}
               >
-                Save tier
+                {tr('ppl.ov.saveTier')}
               </Button>
             </div>
           ) : (
@@ -465,7 +471,7 @@ function WholesaleCard({
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
             <div className="min-w-0 flex-1">
               <Input
-                label="Payment terms"
+                label={tr('ppl.ov.terms')}
                 maxLength={200}
                 value={terms}
                 onChange={(e) => setTerms(e.target.value)}
@@ -477,26 +483,26 @@ function WholesaleCard({
               className="sm:mb-1"
               loading={busy}
               disabled={terms === (w.paymentTerms || '')}
-              onClick={() => void save({ paymentTerms: terms.trim() }, 'Payment terms updated')}
+              onClick={() => void save({ paymentTerms: terms.trim() }, tr('ppl.ov.termsSaved'))}
             >
-              Save terms
+              {tr('ppl.ov.saveTerms')}
             </Button>
           </div>
           <Button size="sm" variant="ghost" className="text-[var(--danger)]" onClick={() => setConfirmRevoke(true)}>
-            Revoke wholesale access
+            {tr('ppl.ov.revokeBtn')}
           </Button>
         </div>
       ) : null}
 
       <ConfirmDialog
         open={confirmRevoke}
-        title="Revoke wholesale access?"
-        description="The customer will lose wholesale prices on future orders. Existing orders keep the prices they were placed with."
-        confirmLabel="Revoke"
+        title={tr('ppl.ov.revokeTitle')}
+        description={tr('ppl.ov.revokeDesc')}
+        confirmLabel={tr('ppl.ov.revoke')}
         loading={busy}
         onClose={() => setConfirmRevoke(false)}
         onConfirm={async () => {
-          if (await review({ action: 'revoke' }, 'Wholesale access revoked')) setConfirmRevoke(false)
+          if (await review({ action: 'revoke' }, tr('ppl.ov.revoked'))) setConfirmRevoke(false)
         }}
       />
     </Section>

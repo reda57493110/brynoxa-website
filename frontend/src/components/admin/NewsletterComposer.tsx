@@ -15,13 +15,15 @@ import { Textarea } from '@/components/ui/Textarea'
 import { formatCurrency, formatDateTime } from '@/lib/format'
 import { sizedImageUrl } from '@/lib/image'
 import { toast } from '@/store/toastStore'
+import { useAdminT } from '@/store/adminLangStore'
+import { at } from '@/i18n/admin'
 import type { NewsletterCampaign, NewsletterDraft, NewsletterSendResult, Product } from '@/types'
 
 const photo = (p: Product) => p.images?.find((i) => i.isPrimary)?.url || p.images?.[0]?.url
 
 function sentToast(r: NewsletterSendResult) {
-  if (r.left) toast.success(`Sent to ${r.sentNow}. ${r.left} still waiting: click “Continue sending” (tomorrow if today’s email limit is reached).`)
-  else toast.success(`Newsletter sent to ${r.sent} subscriber${r.sent === 1 ? '' : 's'}`)
+  if (r.left) toast.success(at('mkt.nl.continued', { now: r.sentNow, left: r.left }))
+  else toast.success(at(r.sent === 1 ? 'mkt.nl.sent.one' : 'mkt.nl.sent.many', { count: r.sent }))
 }
 
 /**
@@ -31,6 +33,7 @@ function sentToast(r: NewsletterSendResult) {
  * is finished with "Continue sending". Server: services/newsletter.service.ts.
  */
 export function NewsletterComposer() {
+  const tr = useAdminT()
   const qc = useQueryClient()
   const [subject, setSubject] = useState('')
   const [message, setMessage] = useState('')
@@ -71,7 +74,7 @@ export function NewsletterComposer() {
   })
   const test = useMutation({
     mutationFn: async () => (await adminApi.newsletter.test(draft)).data.data,
-    onSuccess: (r) => toast.success(`Test sent to ${r.sentTo}`),
+    onSuccess: (r) => toast.success(tr('mkt.nl.testSent', { to: r.sentTo })),
     onError: (e) => toast.error(getErrorMessage(e)),
   })
   const send = useMutation({
@@ -114,19 +117,19 @@ export function NewsletterComposer() {
   return (
     <div className="space-y-4">
       <Panel
-        title="Write a newsletter"
-        description={`Sent to the ${subscribers} subscriber${subscribers === 1 ? '' : 's'} who signed up on the Contact page. Every email has an Unsubscribe link.`}
+        title={tr('mkt.nl.write')}
+        description={tr(subscribers === 1 ? 'mkt.nl.writeDesc.one' : 'mkt.nl.writeDesc.many', { count: subscribers })}
       >
         <div className="space-y-4">
           {o && !o.emailReady ? (
             <p className="rounded-xl border border-[var(--warning,#b7791f)] p-3 text-sm">
-              Email is not set up on the server yet (Resend key and sender address in Vercel), so nothing can be sent.
+              {tr('mkt.nl.noEmail')}
             </p>
           ) : null}
-          <Input label="Subject" placeholder="New RTX laptops just arrived" value={subject} maxLength={150} onChange={(e) => setSubject(e.target.value)} />
+          <Input label={tr('mkt.nl.subject')} placeholder={tr('mkt.nl.subjectPh')} value={subject} maxLength={150} onChange={(e) => setSubject(e.target.value)} />
           <Textarea
-            label="Message"
-            placeholder={'Hello,\n\nThis week we received…'}
+            label={tr('mkt.nl.message')}
+            placeholder={tr('mkt.nl.messagePh')}
             value={message}
             maxLength={5000}
             rows={6}
@@ -136,11 +139,11 @@ export function NewsletterComposer() {
           <div>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <p className="text-sm font-medium">
-                Products <span className="font-normal text-[var(--fg-muted)]">(optional, up to {max}: shown as cards with photo and price)</span>
+                {tr('mkt.nl.products')} <span className="font-normal text-[var(--fg-muted)]">{tr('mkt.nl.productsHint', { max })}</span>
               </p>
               {products.length < max ? (
                 <Button size="sm" variant="outline" onClick={() => setPicking(true)}>
-                  <SiteIcon name="plus" size={14} /> Add a product
+                  <SiteIcon name="plus" size={14} /> {tr('mkt.nl.addProduct')}
                 </Button>
               ) : null}
             </div>
@@ -157,7 +160,7 @@ export function NewsletterComposer() {
                     </span>
                     <button
                       type="button"
-                      aria-label={`Remove ${p.name}`}
+                      aria-label={tr('mkt.nl.remove', { name: p.name })}
                       onClick={() => setProducts((cur) => cur.filter((x) => x._id !== p._id))}
                       className="grid size-8 shrink-0 place-items-center rounded-lg text-[var(--fg-muted)] hover:text-[var(--danger)]"
                     >
@@ -171,24 +174,23 @@ export function NewsletterComposer() {
 
           <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-4">
             <Button variant="outline" disabled={!filled} loading={preview.isPending} onClick={() => preview.mutate()}>
-              <SiteIcon name="view-one" size={15} /> Preview
+              <SiteIcon name="view-one" size={15} /> {tr('mkt.nl.preview')}
             </Button>
             <Button variant="outline" disabled={!filled || !o?.emailReady} loading={test.isPending} onClick={() => test.mutate()}>
-              <SiteIcon name="mail" size={15} /> Send me a test
+              <SiteIcon name="mail" size={15} /> {tr('mkt.nl.test')}
             </Button>
             <Button disabled={!filled || !subscribers || !o?.emailReady} onClick={() => setConfirm(true)}>
-              <SiteIcon name="send" size={15} /> Send to {subscribers} subscriber{subscribers === 1 ? '' : 's'}
+              <SiteIcon name="send" size={15} /> {tr(subscribers === 1 ? 'mkt.nl.sendTo.one' : 'mkt.nl.sendTo.many', { count: subscribers })}
             </Button>
           </div>
           <p className="text-xs text-[var(--fg-muted)]">
-            Tip: send yourself a test first and open it on your phone. Sent {o?.batch ?? 100} at a time — the free email plan allows about 100 emails a day
-            (order emails included), so a longer list continues the next day with “Continue sending”. Nobody gets it twice.
+            {tr('mkt.nl.tip', { batch: o?.batch ?? 100 })}
           </p>
         </div>
       </Panel>
 
       {o?.campaigns.length ? (
-        <Panel title="Newsletters sent" description={o.unsubscribed ? `${o.unsubscribed} people unsubscribed so far.` : undefined}>
+        <Panel title={tr('mkt.nl.sentList')} description={o.unsubscribed ? tr('mkt.nl.unsubscribed', { count: o.unsubscribed }) : undefined}>
           <ul className="-my-2 divide-y divide-[var(--border)]">
             {o.campaigns.map((c: NewsletterCampaign) => (
               <li key={c._id} className="flex flex-wrap items-center justify-between gap-3 py-3">
@@ -196,16 +198,16 @@ export function NewsletterComposer() {
                   <span className="block truncate text-sm font-semibold">{c.subject}</span>
                   <span className="block text-xs text-[var(--fg-muted)]">
                     {formatDateTime(c.createdAt)}
-                    {c.sentBy ? ` · ${c.sentBy}` : ''} · sent to {c.sent}
-                    {c.left ? ` · ${c.left} waiting` : ''}
+                    {c.sentBy ? ` · ${c.sentBy}` : ''}{tr('mkt.nl.sentCount', { count: c.sent })}
+                    {c.left ? tr('mkt.nl.waiting', { count: c.left }) : ''}
                   </span>
                 </span>
                 {c.left && !c.finishedAt ? (
                   <Button size="sm" loading={resume.isPending && resume.variables === c._id} onClick={() => resume.mutate(c._id)}>
-                    Continue sending ({Math.min(c.left, o.batch)})
+                    {tr('mkt.nl.continue', { count: Math.min(c.left, o.batch) })}
                   </Button>
                 ) : (
-                  <span className="text-xs font-medium text-[var(--success)]">{c.left ? 'Stopped (a newer one was sent)' : 'Done'}</span>
+                  <span className="text-xs font-medium text-[var(--success)]">{c.left ? tr('mkt.nl.stopped') : tr('mkt.nl.done')}</span>
                 )}
               </li>
             ))}
@@ -213,25 +215,29 @@ export function NewsletterComposer() {
         </Panel>
       ) : null}
 
-      <Modal open={picking} onClose={() => setPicking(false)} title="Add a product to the newsletter" size="lg">
+      <Modal open={picking} onClose={() => setPicking(false)} title={tr('mkt.nl.pickTitle')} size="lg">
         <ProductSearch
           currentId=""
           chosenIds={products.map((p) => p._id)}
-          actionLabel="Add"
+          actionLabel={tr('mkt.nl.add')}
           saving={addProduct.isPending}
           onSelect={(id) => addProduct.mutate(id)}
         />
       </Modal>
 
-      <Modal open={Boolean(previewHtml)} onClose={() => setPreviewHtml('')} title="Preview" size="lg">
-        <iframe title="Newsletter preview" srcDoc={previewHtml} sandbox="" className="h-[70vh] w-full rounded-xl border border-[var(--border)] bg-white" />
+      <Modal open={Boolean(previewHtml)} onClose={() => setPreviewHtml('')} title={tr('mkt.nl.preview')} size="lg">
+        <iframe title={tr('mkt.nl.frameTitle')} srcDoc={previewHtml} sandbox="" className="h-[70vh] w-full rounded-xl border border-[var(--border)] bg-white" />
       </Modal>
 
       <ConfirmDialog
         open={confirm}
-        title={`Send to ${subscribers} subscriber${subscribers === 1 ? '' : 's'}?`}
-        description={`“${draft.subject}” will be emailed now${subscribers > (o?.batch ?? 100) ? ` to the first ${o?.batch ?? 100}; the rest with “Continue sending”` : ''}. This cannot be undone.`}
-        confirmLabel="Send now"
+        title={tr(subscribers === 1 ? 'mkt.nl.confirmTitle.one' : 'mkt.nl.confirmTitle.many', { count: subscribers })}
+        description={
+          subscribers > (o?.batch ?? 100)
+            ? tr('mkt.nl.confirmDescBatch', { subject: draft.subject, batch: o?.batch ?? 100 })
+            : tr('mkt.nl.confirmDesc', { subject: draft.subject })
+        }
+        confirmLabel={tr('mkt.nl.sendNow')}
         loading={send.isPending}
         onClose={() => setConfirm(false)}
         onConfirm={() => send.mutate()}

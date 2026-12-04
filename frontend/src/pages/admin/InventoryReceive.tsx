@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/Input'
 import { SiteIcon } from '@/components/ui/SiteIcon'
 import { Textarea } from '@/components/ui/Textarea'
 import { formatCurrency, formatDate } from '@/lib/format'
+import { useAdminT } from '@/store/adminLangStore'
 import { toast } from '@/store/toastStore'
 import type { ReceiptPayload, SupplierReceipt } from '@/types'
 
@@ -33,6 +34,7 @@ function isUrl(s: string) {
 
 export function InventoryReceive() {
   const qc = useQueryClient()
+  const tr = useAdminT()
   const [supplier, setSupplier] = useState('')
   const [reference, setReference] = useState('')
   const [receivedAt, setReceivedAt] = useState(todayInput())
@@ -56,8 +58,8 @@ export function InventoryReceive() {
     .split(/\r?\n/)
     .map((s) => s.trim())
     .filter(Boolean)
-  const supplierError = supplier.trim().length < 2 ? 'Enter the supplier' : undefined
-  const evidenceError = evidenceUrls.length > 10 ? 'At most 10 links' : evidenceUrls.find((u) => !isUrl(u)) ? 'Each line must be a full http(s) link' : undefined
+  const supplierError = supplier.trim().length < 2 ? tr('ops.rcv.supplierError') : undefined
+  const evidenceError = evidenceUrls.length > 10 ? tr('ops.rcv.evidenceMax') : evidenceUrls.find((u) => !isUrl(u)) ? tr('ops.rcv.evidenceUrl') : undefined
   const lineErrors = analyses.some((a) => Object.keys(a.errors).length > 0)
   const grandTotal = analyses.reduce((s, a) => s + (a.total ?? 0), 0)
   const grandQty = analyses.reduce((s, a) => s + a.qty, 0)
@@ -88,7 +90,7 @@ export function InventoryReceive() {
     },
     onSuccess: (receipt) => {
       invalidateInventory(qc)
-      toast.success('Delivery recorded')
+      toast.success(tr('ops.rcv.recorded'))
       setDone(receipt)
       window.scrollTo({ top: 0, behavior: 'smooth' })
     },
@@ -101,13 +103,13 @@ export function InventoryReceive() {
   return (
     <div className="min-w-0 space-y-4 sm:space-y-6">
       <InventoryNav />
-      <AdminHeader title="Receive delivery" description="Log supplier stock and its inspection results." />
+      <AdminHeader title={tr('ops.rcv.title')} description={tr('ops.rcv.desc')} />
 
       {done ? (
         <section className={`${invCard} space-y-3 p-3 sm:p-5`}>
           <div className="flex items-center gap-2">
             <SiteIcon name="package-check" size={18} className="text-[var(--success)]" />
-            <h2 className="font-semibold">Delivery recorded</h2>
+            <h2 className="font-semibold">{tr('ops.rcv.recorded')}</h2>
           </div>
           <p className="text-sm text-[var(--fg-muted)]">
             {done.supplier}
@@ -127,13 +129,13 @@ export function InventoryReceive() {
                   to={`/admin/inventory/products/${l.product}`}
                   className="inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-[var(--border)] px-3 text-sm hover:border-[var(--brand)]"
                 >
-                  View stock
+                  {tr('ops.rcv.viewStock')}
                 </Link>
               </li>
             ))}
           </ul>
           <Button onClick={reset}>
-            <SiteIcon name="plus" size={14} /> Record another
+            <SiteIcon name="plus" size={14} /> {tr('ops.rcv.another')}
           </Button>
         </section>
       ) : (
@@ -144,30 +146,30 @@ export function InventoryReceive() {
             e.preventDefault()
             setTouched(true)
             if (supplierError || evidenceError || lineErrors) {
-              toast.error('Check the highlighted fields')
+              toast.error(tr('ops.rcv.checkFields'))
               return
             }
             submit.mutate()
           }}
         >
           <section className={`${invCard} space-y-3 p-3 sm:p-5`}>
-            <h2 className="font-semibold">Delivery</h2>
+            <h2 className="font-semibold">{tr('ops.rcv.delivery')}</h2>
             <div className="grid min-w-0 gap-3 sm:grid-cols-2">
               <Input
-                label="Supplier"
+                label={tr('ops.rcv.supplier')}
                 maxLength={120}
                 value={supplier}
                 onChange={(e) => setSupplier(e.target.value)}
                 error={touched ? supplierError : undefined}
               />
-              <Input label="PO / invoice ref" maxLength={120} placeholder="Optional" value={reference} onChange={(e) => setReference(e.target.value)} />
-              <Input label="Date received" type="date" max={todayInput()} value={receivedAt} onChange={(e) => setReceivedAt(e.target.value)} />
+              <Input label={tr('ops.rcv.ref')} maxLength={120} placeholder={tr('ops.optional')} value={reference} onChange={(e) => setReference(e.target.value)} />
+              <Input label={tr('ops.rcv.date')} type="date" max={todayInput()} value={receivedAt} onChange={(e) => setReceivedAt(e.target.value)} />
               <div className="min-w-0">
                 <Input
-                  label="Storage location"
+                  label={tr('ops.rcv.location')}
                   list="inventory-locations"
                   maxLength={80}
-                  placeholder={locations.length ? 'Pick or type' : 'Optional'}
+                  placeholder={locations.length ? tr('ops.rcv.pickOrType') : tr('ops.optional')}
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
                 />
@@ -178,9 +180,9 @@ export function InventoryReceive() {
                 </datalist>
               </div>
             </div>
-            <Textarea label="Notes" rows={2} className="min-h-16" maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <Textarea label={tr('ops.notes')} rows={2} className="min-h-16" maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} />
             <Textarea
-              label="Evidence links (optional, one per line)"
+              label={tr('ops.rcv.evidence')}
               rows={2}
               className="min-h-16 text-xs"
               placeholder="https://…"
@@ -191,7 +193,7 @@ export function InventoryReceive() {
           </section>
 
           <section className={`${invCard} space-y-3 p-3 sm:p-5`}>
-            <h2 className="font-semibold">Products</h2>
+            <h2 className="font-semibold">{tr('ops.rcv.products')}</h2>
             {lines.map((line, i) => (
               <ReceiveLineEditor
                 key={line.key}
@@ -206,25 +208,25 @@ export function InventoryReceive() {
               />
             ))}
             <Button type="button" variant="outline" size="sm" disabled={lines.length >= 100} onClick={() => setLines((prev) => [...prev, newReceiveLine()])}>
-              <SiteIcon name="plus" size={14} /> Add product
+              <SiteIcon name="plus" size={14} /> {tr('ops.rcv.addProduct')}
             </Button>
 
             <div className="space-y-1 rounded-lg border border-dashed border-[var(--border)] p-3 text-xs text-[var(--fg-muted)]">
               <p>
                 {requireInspection
-                  ? 'Units without a result wait in "Awaiting inspection" and cannot be sold until inspected.'
-                  : 'Inspection is optional: with no results entered, all units become sellable.'}
+                  ? tr('ops.rcv.inspectRequired')
+                  : tr('ops.rcv.inspectOptional')}
               </p>
-              <p>Units marked "Needs repair" get a repair record automatically.</p>
+              <p>{tr('ops.rcv.repairAuto')}</p>
             </div>
 
             <div className="flex min-w-0 flex-col gap-3 border-t border-[var(--border)] pt-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-sm">
-                {grandQty} unit{grandQty === 1 ? '' : 's'}
+                {tr(grandQty === 1 ? 'ops.units.one' : 'ops.units.many', { count: grandQty })}
                 {grandTotal > 0 ? ` · ${formatCurrency(Math.round(grandTotal * 100) / 100)}` : ''}
               </p>
               <Button type="submit" loading={submit.isPending} className="w-full sm:w-auto">
-                Record delivery
+                {tr('ops.rcv.submit')}
               </Button>
             </div>
           </section>

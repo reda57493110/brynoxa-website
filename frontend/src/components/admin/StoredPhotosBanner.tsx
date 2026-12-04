@@ -7,6 +7,7 @@ import { SiteIcon } from '@/components/ui/SiteIcon'
 import { toast } from '@/store/toastStore'
 import { useAuthStore } from '@/store/authStore'
 import { hasPermission } from '@/lib/permissions'
+import { useAdminT } from '@/store/adminLangStore'
 
 /**
  * Admin → Products: photos uploaded before Cloudinary was set up are stored in the database and
@@ -15,6 +16,7 @@ import { hasPermission } from '@/lib/permissions'
  */
 export function StoredPhotosBanner() {
   const qc = useQueryClient()
+  const tr = useAdminT()
   // Connecting Cloudinary is the owner's job (in Vercel); other staff are told to ask them
   const isOwner = hasPermission(useAuthStore((s) => s.user?.role), 'settings')
   const [progress, setProgress] = useState<{ moved: number; failed: number } | null>(null)
@@ -44,8 +46,8 @@ export function StoredPhotosBanner() {
       qc.invalidateQueries({ queryKey: ['admin-products'] })
       qc.invalidateQueries({ queryKey: ['products'] })
       qc.invalidateQueries({ queryKey: ['categories'] })
-      if (failed) toast.info(`${moved} photo${moved === 1 ? '' : 's'} moved · ${failed} could not be moved (they still work, try again later)`)
-      else toast.success(`${moved} photo${moved === 1 ? '' : 's'} moved to Cloudinary`)
+      if (failed) toast.info(tr('pe.sp2.movedSome', { count: moved, failed }))
+      else toast.success(tr(moved === 1 ? 'pe.sp2.moved.one' : 'pe.sp2.moved.many', { count: moved }))
     } catch (e) {
       toast.error(getErrorMessage(e))
     } finally {
@@ -62,19 +64,19 @@ export function StoredPhotosBanner() {
       <SiteIcon name="refresh" size={16} className="shrink-0 text-[var(--brand-text)]" />
       <p className="min-w-0 flex-1">
         <span className="font-medium">
-          {n} photo{n === 1 ? '' : 's'} {n === 1 ? 'is' : 'are'} stored in your database.
+          {tr(n === 1 ? 'pe.sp2.count.one' : 'pe.sp2.count.many', { count: n })}
         </span>{' '}
         <span className="text-[var(--fg-muted)]">
           {ready
-            ? 'Move them to Cloudinary: lighter, resized photos on phones and more room in your database.'
+            ? tr('pe.sp2.ready')
             : isOwner
-              ? 'To move them to Cloudinary (lighter photos on phones), connect Cloudinary in Vercel first, then redeploy.'
-              : 'They can move to Cloudinary (lighter photos on phones) once the owner connects it.'}
+              ? tr('pe.sp2.owner')
+              : tr('pe.sp2.staff')}
         </span>
       </p>
       {ready ? (
         <Button size="sm" loading={Boolean(progress)} onClick={run}>
-          {progress ? `Moving… ${progress.moved}` : 'Move photos to Cloudinary'}
+          {progress ? tr('pe.sp2.moving', { count: progress.moved }) : tr('pe.sp2.move')}
         </Button>
       ) : null}
     </div>

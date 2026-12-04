@@ -1,27 +1,29 @@
 import { Link } from 'react-router-dom'
 import type { StockMovement } from '@/types'
 import { bucketLabel } from './MovementLabels'
+import { useAdminT } from '@/store/adminLangStore'
 
 export function MovementRefs({ m }: { m: StockMovement }) {
+  const tr = useAdminT()
   const refs = [
     m.order ? (
       <Link key="o" to={`/admin/orders/${m.order}`} className="text-[var(--brand-text)] hover:underline">
-        Order #{m.orderNumber || '…'}
+        {tr('inv.refOrder', { number: m.orderNumber || '…' })}
       </Link>
     ) : null,
     m.receipt ? (
       <Link key="d" to="/admin/inventory/receive" className="text-[var(--brand-text)] hover:underline">
-        Delivery
+        {tr('inv.mvDelivery')}
       </Link>
     ) : null,
     m.customerReturn ? (
       <Link key="r" to={`/admin/inventory/returns/${m.customerReturn}`} className="text-[var(--brand-text)] hover:underline">
-        Return
+        {tr('inv.src.return')}
       </Link>
     ) : null,
     m.repair ? (
       <Link key="p" to={`/admin/inventory/repairs/${m.repair}`} className="text-[var(--brand-text)] hover:underline">
-        Repair
+        {tr('inv.refRepair')}
       </Link>
     ) : null,
   ].filter(Boolean)

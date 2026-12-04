@@ -73,7 +73,7 @@ export function SalesChart({ series, metric }: { series: Day[]; metric: SalesMet
                   onMouseEnter={() => setActive(i)}
                   onFocus={() => setActive(i)}
                   onBlur={() => setActive(null)}
-                  aria-label={`${bucketLabel(b)}: ${formatCurrency(b.revenue)} revenue, ${b.sales} sales, ${b.orders} orders placed`}
+                  aria-label={at('money.chart.aria', { label: bucketLabel(b), revenue: formatCurrency(b.revenue), sales: b.sales, orders: b.orders })}
                   className="group relative flex h-full min-w-0 flex-1 items-end justify-center rounded-t outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]"
                 >
                   {active === i ? <span className="absolute inset-0 rounded-md bg-[var(--fg)]/[0.04]" aria-hidden /> : null}
@@ -135,20 +135,20 @@ export function SalesChart({ series, metric }: { series: Day[]; metric: SalesMet
               </p>
               <dl className="mt-1 space-y-0.5">
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[var(--fg-muted)]">Revenue</dt>
+                  <dt className="text-[var(--fg-muted)]">{at('money.an.revenue')}</dt>
                   <dd className="font-medium tabular-nums">{formatCurrency(point.revenue)}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[var(--fg-muted)]">Delivered sales</dt>
+                  <dt className="text-[var(--fg-muted)]">{at('money.an.delivered')}</dt>
                   <dd className="tabular-nums">{point.sales}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[var(--fg-muted)]">Orders placed</dt>
+                  <dt className="text-[var(--fg-muted)]">{at('money.an.placed')}</dt>
                   <dd className="tabular-nums">{point.orders}</dd>
                 </div>
                 {point.sales > 0 ? (
                   <div className="flex justify-between gap-2 border-t border-[var(--border)] pt-0.5">
-                    <dt className="text-[var(--fg-muted)]">Average sale</dt>
+                    <dt className="text-[var(--fg-muted)]">{at('money.an.avgSale')}</dt>
                     <dd className="tabular-nums">{formatCurrency(point.revenue / point.sales)}</dd>
                   </div>
                 ) : null}
@@ -162,10 +162,10 @@ export function SalesChart({ series, metric }: { series: Day[]; metric: SalesMet
           <span className="inline-flex items-center gap-1">
             <span className="w-3 border-t border-dashed border-[var(--warning)]" aria-hidden />
             {at('chart.average', { value: metric === 'revenue' ? `${compact(avg)} DH` : avg.toFixed(avg < 10 ? 1 : 0) })}
-            {weekly ? ' / week' : ' / day'}
+            {weekly ? at('money.chart.perWeek') : at('money.chart.perDay')}
           </span>
         ) : null}
-        {weekly ? <span>One bar per week</span> : null}
+        {weekly ? <span>{at('money.chart.oneBar')}</span> : null}
       </div>
     </div>
   )

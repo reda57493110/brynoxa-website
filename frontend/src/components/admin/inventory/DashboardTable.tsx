@@ -15,6 +15,8 @@ import { toast } from '@/store/toastStore'
 import { cn } from '@/lib/cn'
 import type { InventoryRow } from '@/types'
 import { ConditionBadge } from './ProductBadges'
+import { useAdminT } from '@/store/adminLangStore'
+import { at } from '@/i18n/admin'
 
 function Thumb({ src }: { src?: string }) {
   return (
@@ -31,11 +33,12 @@ function Thumb({ src }: { src?: string }) {
 }
 
 function Tags({ row }: { row: InventoryRow }) {
+  const tr = useAdminT()
   return (
     <div className="mt-1 flex flex-wrap items-center gap-1">
       <ConditionBadge condition={row.condition} />
       {row.category ? <span className="text-[11px] text-[var(--fg-muted)]">{row.category}</span> : null}
-      {row.serialTracking ? <Badge variant="muted">Serial</Badge> : null}
+      {row.serialTracking ? <Badge variant="muted">{tr('inv.serial')}</Badge> : null}
     </div>
   )
 }
@@ -50,11 +53,11 @@ function sellableClass(row: InventoryRow) {
 function heldTitle(row: InventoryRow) {
   const b = row.buckets
   return [
-    b.reserved && `${b.reserved} reserved`,
-    b.awaitingInspection && `${b.awaitingInspection} to inspect`,
-    b.returned && `${b.returned} returned`,
-    b.defective && `${b.defective} defective`,
-    b.underRepair && `${b.underRepair} in repair`,
+    b.reserved && at('inv.held.reserved', { count: b.reserved }),
+    b.awaitingInspection && at('inv.held.toInspect', { count: b.awaitingInspection }),
+    b.returned && at('inv.held.returned', { count: b.returned }),
+    b.defective && at('inv.held.defective', { count: b.defective }),
+    b.underRepair && at('inv.held.inRepair', { count: b.underRepair }),
   ]
     .filter(Boolean)
     .join(' · ')
@@ -62,6 +65,7 @@ function heldTitle(row: InventoryRow) {
 
 /** Inline low-stock alert editor (no reason needed). */
 function ThresholdEdit({ row }: { row: InventoryRow }) {
+  const tr = useAdminT()
   const qc = useQueryClient()
   const [editing, setEditing] = useState(false)
   const [value, setValue] = useState(String(row.lowStockThreshold))
@@ -69,7 +73,7 @@ function ThresholdEdit({ row }: { row: InventoryRow }) {
     mutationFn: (n: number) => adminApi.products.inventory(row._id, { lowStockThreshold: n }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-inventory'] })
-      toast.success('Alert level saved')
+      toast.success(tr('inv.alertSaved'))
       setEditing(false)
     },
     onError: (e) => toast.error(getErrorMessage(e)),
@@ -86,9 +90,9 @@ function ThresholdEdit({ row }: { row: InventoryRow }) {
           setEditing(true)
         }}
         className="inline-flex items-center gap-1 text-[11px] text-[var(--fg-muted)] hover:text-[var(--brand-text)]"
-        aria-label={`Edit low-stock alert for ${row.name}`}
+        aria-label={tr('inv.editAlertFor', { name: row.name })}
       >
-        Alert ≤ {row.lowStockThreshold} <SiteIcon name="pencil" size={11} />
+        {tr('inv.alertLe', { count: row.lowStockThreshold })} <SiteIcon name="pencil" size={11} />
       </button>
     )
   }
@@ -108,13 +112,13 @@ function ThresholdEdit({ row }: { row: InventoryRow }) {
         value={value}
         onChange={(e) => setValue(e.target.value)}
         className="h-7 w-14 rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-1.5 text-xs"
-        aria-label="Low-stock alert level"
+        aria-label={tr('inv.alertLevel')}
       />
       <button
         type="submit"
         disabled={save.isPending}
         className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--brand)] text-[var(--brand-fg)] disabled:opacity-50"
-        aria-label="Save alert level"
+        aria-label={tr('inv.saveAlert')}
       >
         <SiteIcon name="check" size={12} />
       </button>
@@ -122,7 +126,7 @@ function ThresholdEdit({ row }: { row: InventoryRow }) {
         type="button"
         onClick={() => setEditing(false)}
         className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--border)]"
-        aria-label="Cancel"
+        aria-label={tr('inv.cancel')}
       >
         <SiteIcon name="close" size={12} />
       </button>
@@ -131,6 +135,7 @@ function ThresholdEdit({ row }: { row: InventoryRow }) {
 }
 
 function AddStockButton({ row, onAddStock, block }: { row: InventoryRow; onAddStock: (row: InventoryRow) => void; block?: boolean }) {
+  const tr = useAdminT()
   return (
     <Button
       size="sm"
@@ -142,19 +147,20 @@ function AddStockButton({ row, onAddStock, block }: { row: InventoryRow; onAddSt
       }}
     >
       <SiteIcon name="plus" size={14} />
-      Add stock
+      {tr('inv.addStock')}
     </Button>
   )
 }
 
 export function DashboardTable({ rows, onAddStock }: { rows: InventoryRow[]; onAddStock: (row: InventoryRow) => void }) {
+  const tr = useAdminT()
   const navigate = useNavigate()
   const open = (id: string) => navigate(`/admin/inventory/products/${id}`)
 
   if (!rows.length) {
     return (
       <p className={`${cardClass} px-4 py-10 text-center text-sm text-[var(--fg-muted)]`}>
-        No products match these filters.
+        {tr('inv.noMatch')}
       </p>
     )
   }
@@ -176,14 +182,14 @@ export function DashboardTable({ rows, onAddStock }: { rows: InventoryRow[]; onA
               </div>
               <div className="shrink-0 text-end">
                 <p className={cn('font-display text-lg font-semibold', sellableClass(r))}>{r.sellable}</p>
-                <p className="text-[11px] text-[var(--fg-muted)]">In stock</p>
+                <p className="text-[11px] text-[var(--fg-muted)]">{tr('inv.inStock')}</p>
               </div>
             </Link>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
               <ThresholdEdit row={r} />
               {r.nonSellable ? (
                 <span className="text-[var(--fg-muted)]" title={heldTitle(r)}>
-                  +{r.nonSellable} not sellable
+                  {tr('inv.plusNotSellable', { count: r.nonSellable })}
                 </span>
               ) : null}
             </div>
@@ -200,13 +206,13 @@ export function DashboardTable({ rows, onAddStock }: { rows: InventoryRow[]; onA
         <table className="w-full min-w-[860px] text-start text-sm">
           <thead className="bg-[var(--bg-muted)] text-xs text-[var(--fg-muted)]">
             <tr>
-              <th className="px-3 py-3 text-start font-medium">Product</th>
-              <th className="px-3 py-3 text-end font-medium">Price</th>
-              <th className="px-3 py-3 text-end font-medium">In stock</th>
-              <th className="px-3 py-3 text-end font-medium">Not sellable</th>
-              <th className="px-3 py-3 text-start font-medium">Status</th>
+              <th className="px-3 py-3 text-start font-medium">{tr('inv.product')}</th>
+              <th className="px-3 py-3 text-end font-medium">{tr('inv.price')}</th>
+              <th className="px-3 py-3 text-end font-medium">{tr('inv.inStock')}</th>
+              <th className="px-3 py-3 text-end font-medium">{tr('inv.notSellable')}</th>
+              <th className="px-3 py-3 text-start font-medium">{tr('inv.status')}</th>
               <th className="px-3 py-3 text-end font-medium">
-                <span className="sr-only">Actions</span>
+                <span className="sr-only">{tr('inv.actions')}</span>
               </th>
             </tr>
           </thead>

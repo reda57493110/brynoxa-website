@@ -20,6 +20,7 @@ import { cn } from '@/lib/cn'
 import type { Category } from '@/types'
 import { SettingsCard } from './SettingsUi'
 import { useReportDirty } from './dirty'
+import { useAdminLangStore, useAdminT } from '@/store/adminLangStore'
 
 /** Uploads one photo (made safe for the server first) and returns its address. */
 async function uploadPhoto(file: File) {
@@ -48,6 +49,7 @@ function CategoryPhotoPicker({
   onReset?: () => void
   className?: string
 }) {
+  const tr = useAdminT()
   const fileRef = useRef<HTMLInputElement>(null)
   return (
     <div className={cn('flex flex-col gap-2', className)}>
@@ -56,14 +58,14 @@ function CategoryPhotoPicker({
         onClick={() => fileRef.current?.click()}
         disabled={uploading}
         className="group relative aspect-[16/10] w-full overflow-hidden rounded-[1.35rem] border border-[var(--border)] bg-[var(--bg-muted)] text-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]"
-        aria-label={photo ? 'Change photo' : 'Add photo'}
+        aria-label={photo ? tr('set.cat.changePhoto') : tr('set.cat.addPhoto')}
       >
         {photo ? (
           <img src={photo} alt="" className="absolute inset-0 h-full w-full rounded-[calc(1.35rem-1px)] object-cover" />
         ) : (
           <span className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-xs text-[var(--fg-muted)]">
             <SiteIcon name="plus" size={18} />
-            Add photo
+            {tr('set.cat.addPhoto')}
           </span>
         )}
         <span
@@ -72,7 +74,7 @@ function CategoryPhotoPicker({
             uploading && 'opacity-100'
           )}
         >
-          {uploading ? <Spinner /> : photo ? 'Change photo' : 'Add photo'}
+          {uploading ? <Spinner /> : photo ? tr('set.cat.changePhoto') : tr('set.cat.addPhoto')}
         </span>
       </button>
       <input
@@ -92,7 +94,7 @@ function CategoryPhotoPicker({
           onClick={onReset}
           className="self-start text-[11px] text-[var(--fg-muted)] underline-offset-2 hover:text-[var(--danger)] hover:underline"
         >
-          {hasBuiltIn ? 'Use the built-in photo' : 'Remove photo'}
+          {hasBuiltIn ? tr('set.cat.builtInPhoto') : tr('set.cat.removePhoto')}
         </button>
       ) : null}
     </div>
@@ -104,6 +106,8 @@ function CategoryPhotoPicker({
  * spec type and delete. Saved right away. Two levels: Components › RAM, Storage…
  */
 export function CategoriesSettings() {
+  const tr = useAdminT()
+  const lang = useAdminLangStore((s) => s.lang)
   const qc = useQueryClient()
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
@@ -134,7 +138,7 @@ export function CategoriesSettings() {
       setDescription('')
       setParent('')
       setNewPhoto('')
-      toast.success('Category added')
+      toast.success(tr('set.cat.added'))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
@@ -143,7 +147,7 @@ export function CategoriesSettings() {
     mutationFn: (v: { id: string; patch: Partial<Category> }) => adminApi.categories.update(v.id, v.patch),
     onSuccess: () => {
       refresh()
-      toast.success('Category updated')
+      toast.success(tr('set.cat.updated'))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
@@ -155,8 +159,8 @@ export function CategoriesSettings() {
       refresh()
       toast.success(
         r.created || r.moved
-          ? [r.created ? `${r.created} added` : '', r.moved ? `${r.moved} moved inside Accessories` : ''].filter(Boolean).join(', ')
-          : 'All suggested categories are already there'
+          ? [r.created ? tr('set.cat.sugAdded', { count: r.created }) : '', r.moved ? tr('set.cat.sugMoved', { count: r.moved }) : ''].filter(Boolean).join(', ')
+          : tr('set.cat.sugNone')
       )
     },
     onError: (e) => toast.error(getErrorMessage(e)),
@@ -168,7 +172,7 @@ export function CategoriesSettings() {
       refresh()
       qc.invalidateQueries({ queryKey: ['products'] })
       setDeleting(null)
-      toast.success('Category deleted')
+      toast.success(tr('set.cat.deleted'))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
@@ -203,8 +207,8 @@ export function CategoriesSettings() {
 
   return (
     <SettingsCard
-      title="Categories"
-      description="Changes apply immediately."
+      title={tr('set.cat.title')}
+      description={tr('set.cat.desc')}
     >
       <form
         className="grid gap-4 rounded-xl border border-[var(--border)] p-3 sm:grid-cols-[13rem_1fr] sm:p-4"
@@ -223,25 +227,25 @@ export function CategoriesSettings() {
           onReset={() => setNewPhoto('')}
         />
         <div className="flex min-w-0 flex-col gap-3">
-          <Input label="New category" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Laptops" maxLength={60} />
-          <Input label="Description (optional)" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={200} />
+          <Input label={tr('set.cat.new')} value={name} onChange={(e) => setName(e.target.value)} placeholder={tr('set.cat.newPh')} maxLength={60} />
+          <Input label={tr('set.cat.descOpt')} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={200} />
           <label className="flex flex-col gap-1.5 text-sm">
-            <span className="font-medium">Inside</span>
+            <span className="font-medium">{tr('set.cat.inside')}</span>
             <select
               value={parent}
               onChange={(e) => setParent(e.target.value)}
               className="h-11 rounded-xl border border-[var(--border)] bg-[var(--bg-input)] px-3 text-sm"
             >
-              <option value="">— Main category (shown on its own)</option>
+              <option value="">{tr('set.cat.mainOwn')}</option>
               {mains.map((m) => (
                 <option key={m._id} value={m._id}>
-                  Inside {m.name}
+                  {tr('set.cat.insideOf', { name: m.name })}
                 </option>
               ))}
             </select>
           </label>
           <Button type="submit" className="self-start" loading={create.isPending} disabled={name.trim().length < 2 || newUploading}>
-            <SiteIcon name="plus" size={14} /> Add category
+            <SiteIcon name="plus" size={14} /> {tr('set.cat.add')}
           </Button>
         </div>
       </form>
@@ -288,33 +292,33 @@ export function CategoriesSettings() {
                     <p className="truncate text-sm font-medium">
                       {depth === 1 ? <span className="me-1 text-[var(--fg-muted)]" aria-hidden="true">↳</span> : null}
                       {c.name}
-                      {!c.isActive ? <span className="ms-2 text-xs font-normal text-[var(--fg-muted)]">hidden</span> : null}
+                      {!c.isActive ? <span className="ms-2 text-xs font-normal text-[var(--fg-muted)]">{tr('set.cat.hidden')}</span> : null}
                     </p>
                     <p className="truncate text-[11px] text-[var(--fg-muted)]">
-                      /{c.slug} · {count} product{count === 1 ? '' : 's'}
+                      /{c.slug} · {tr(count === 1 ? 'set.br.products.one' : 'set.br.products.many', { count })}
                     </p>
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <select
-                    aria-label={`Where ${c.name} is`}
-                    title={hasChildren ? 'Has sub-categories: stays a main category' : 'Main category, or inside another one'}
+                    aria-label={tr('set.cat.whereIs', { name: c.name })}
+                    title={hasChildren ? tr('set.cat.hasSubs') : tr('set.cat.mainOrIn')}
                     value={parentIdOf(c) ?? ''}
                     disabled={pending(c._id) || hasChildren}
                     onChange={(e) => update.mutate({ id: c._id, patch: { parent: e.target.value || null } })}
                     className="h-8 min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-2 text-xs sm:max-w-[10rem] sm:flex-none"
                   >
-                    <option value="">Main category</option>
+                    <option value="">{tr('set.cat.main')}</option>
                     {mains
                       .filter((m) => m._id !== c._id)
                       .map((m) => (
                         <option key={m._id} value={m._id}>
-                          In {m.name}
+                          {tr('set.cat.in', { name: m.name })}
                         </option>
                       ))}
                   </select>
                   <select
-                    aria-label={`Spec type for ${c.name}`}
+                    aria-label={tr('set.cat.specFor', { name: c.name })}
                     value={isTemplateId(c.specTemplate) ? c.specTemplate : ''}
                     disabled={pending(c._id)}
                     onChange={(e) =>
@@ -325,10 +329,10 @@ export function CategoriesSettings() {
                     }
                     className="h-8 min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-2 text-xs sm:max-w-[11rem] sm:flex-none"
                   >
-                    <option value="">{getTemplate(templateForCategory({ ...c, specTemplate: undefined }, list)).label.en} (auto)</option>
+                    <option value="">{tr('set.cat.auto', { name: getTemplate(templateForCategory({ ...c, specTemplate: undefined }, list)).label[lang] })}</option>
                     {SPEC_TEMPLATES.map((t) => (
                       <option key={t.id} value={t.id}>
-                        {t.label.en}
+                        {t.label[lang]}
                       </option>
                     ))}
                   </select>
@@ -344,13 +348,13 @@ export function CategoriesSettings() {
                       })
                     }
                   >
-                    {c.isActive ? 'Hide' : 'Show'}
+                    {c.isActive ? tr('set.br.hide') : tr('set.br.show')}
                   </Button>
                   <button
                     type="button"
                     onClick={() => setDeleting(c)}
                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--fg-muted)] hover:text-[var(--danger)]"
-                    aria-label={`Delete ${c.name}`}
+                    aria-label={tr('set.br.deleteOf', { name: c.name })}
                   >
                     <SiteIcon name="trash" size={14} />
                   </button>
@@ -362,26 +366,26 @@ export function CategoriesSettings() {
           })}
         </ul>
       ) : (
-        <p className="text-sm text-[var(--fg-muted)]">No categories yet — add your first above.</p>
+        <p className="text-sm text-[var(--fg-muted)]">{tr('set.cat.none')}</p>
       )}
       <div className="flex justify-end">
         <Button type="button" size="sm" variant="outline" className="shrink-0" loading={suggested.isPending} onClick={() => suggested.mutate()}>
-          <SiteIcon name="plus" size={13} /> Add suggested categories
+          <SiteIcon name="plus" size={13} /> {tr('set.cat.addSuggested')}
         </Button>
       </div>
 
-      <Modal open={Boolean(deleting)} onClose={() => setDeleting(null)} title={`Delete “${deleting?.name ?? ''}”?`} size="sm">
+      <Modal open={Boolean(deleting)} onClose={() => setDeleting(null)} title={tr('set.br.delTitle', { name: deleting?.name ?? '' })} size="sm">
         <p className="text-sm leading-relaxed text-[var(--fg-muted)]">
           {deletingCount
-            ? `Its ${deletingCount} product${deletingCount === 1 ? ' is' : 's are'} deleted too. Past orders are not affected. This cannot be undone.`
-            : 'This cannot be undone.'}
+            ? tr(deletingCount === 1 ? 'set.cat.delProducts.one' : 'set.cat.delProducts.many', { count: deletingCount })
+            : tr('set.cat.cannotUndo')}
         </p>
         <div className="mt-5 flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={() => setDeleting(null)}>
-            Cancel
+            {tr('set.cat.cancel')}
           </Button>
           <Button type="button" variant="danger" loading={remove.isPending} onClick={() => deleting && remove.mutate(deleting._id)}>
-            Delete
+            {tr('set.br.delete')}
           </Button>
         </div>
       </Modal>
@@ -391,6 +395,7 @@ export function CategoriesSettings() {
 
 /** Row under each main category: add a sub-category inside it (name, then Add). */
 function AddSubRow({ main, onAdded }: { main: Category; onAdded: () => void }) {
+  const tr = useAdminT()
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
   const add = useMutation({
@@ -399,7 +404,7 @@ function AddSubRow({ main, onAdded }: { main: Category; onAdded: () => void }) {
       onAdded()
       setName('')
       setOpen(false)
-      toast.success(`Sub-category added in ${main.name}`)
+      toast.success(tr('set.cat.subAdded', { name: main.name }))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
@@ -418,15 +423,15 @@ function AddSubRow({ main, onAdded }: { main: Category; onAdded: () => void }) {
             value={name}
             maxLength={60}
             onChange={(e) => setName(e.target.value)}
-            placeholder={`New sub-category in ${main.name}`}
-            aria-label={`New sub-category in ${main.name}`}
+            placeholder={tr('set.cat.newSub', { name: main.name })}
+            aria-label={tr('set.cat.newSub', { name: main.name })}
             className="h-9 min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-3 text-sm outline-none ring-brand sm:max-w-sm"
           />
           <Button type="submit" size="sm" loading={add.isPending} disabled={name.trim().length < 2}>
-            Add
+            {tr('set.br.add')}
           </Button>
           <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>
-            Cancel
+            {tr('set.cat.cancel')}
           </Button>
         </form>
       ) : (
@@ -435,7 +440,7 @@ function AddSubRow({ main, onAdded }: { main: Category; onAdded: () => void }) {
           onClick={() => setOpen(true)}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--brand-text)] hover:underline"
         >
-          <SiteIcon name="plus" size={14} /> Add sub-category in {main.name}
+          <SiteIcon name="plus" size={14} /> {tr('set.cat.addSub', { name: main.name })}
         </button>
       )}
     </li>

@@ -25,11 +25,13 @@ import { optimizedImageUrl } from '@/lib/image'
 import { hasPermission } from '@/lib/permissions'
 import { useAuthStore } from '@/store/authStore'
 import { cn } from '@/lib/cn'
+import { useAdminT } from '@/store/adminLangStore'
 
 const linkBtn =
   'inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--border)] px-3 text-sm hover:border-[var(--brand)] hover:text-[var(--brand-text)]'
 
 export function InventoryProduct() {
+  const tr = useAdminT()
   const { id = '' } = useParams()
   const qc = useQueryClient()
   const role = useAuthStore((s) => s.user?.role)
@@ -42,7 +44,7 @@ export function InventoryProduct() {
   const remove = useMutation({
     mutationFn: (reason: string) => adminApi.products.remove(id, { reason }),
     onSuccess: () => {
-      toast.success('Product deleted')
+      toast.success(tr('inv.productDeleted'))
       qc.invalidateQueries({ queryKey: ['admin-inventory'] })
       qc.invalidateQueries({ queryKey: ['admin-products'] })
       qc.invalidateQueries({ queryKey: ['admin-dashboard'] })
@@ -93,13 +95,13 @@ export function InventoryProduct() {
 
   // Only statuses that actually hold units
   const held: { label: string; value: number; tone?: 'danger' }[] = [
-    { label: 'Reserved', value: b.reserved },
-    { label: 'To inspect', value: b.awaitingInspection },
-    { label: 'Returns', value: b.returned },
-    { label: 'Defective', value: b.defective, tone: 'danger' as const },
-    { label: 'In repair', value: b.underRepair },
+    { label: tr('inv.bk.reserved'), value: b.reserved },
+    { label: tr('inv.pb.awaitingInspection'), value: b.awaitingInspection },
+    { label: tr('inv.pb.returned'), value: b.returned },
+    { label: tr('inv.bk.defective'), value: b.defective, tone: 'danger' as const },
+    { label: tr('inv.rs.inRepair'), value: b.underRepair },
     ...Object.entries(d.custom).map(([cid, n]) => ({
-      label: statuses.find((s) => s.id === cid)?.name || 'Custom status',
+      label: statuses.find((s) => s.id === cid)?.name || tr('inv.customStatus'),
       value: n,
     })),
   ].filter((c) => c.value > 0)
@@ -113,7 +115,7 @@ export function InventoryProduct() {
           to="/admin/inventory"
           className="inline-flex items-center gap-1 text-sm text-[var(--fg-muted)] hover:text-[var(--fg)]"
         >
-          <SiteIcon name="arrow-left" size={14} /> Inventory
+          <SiteIcon name="arrow-left" size={14} /> {tr('inv.title')}
         </Link>
         <div className="mt-2 flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center">
           <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -135,7 +137,7 @@ export function InventoryProduct() {
               <h1 className="truncate font-display text-base font-semibold tracking-tight sm:text-xl">{p.name}</h1>
               <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[var(--fg-muted)]">
                 <ConditionBadge condition={p.condition} />
-                {p.serialTracking ? <Badge variant="muted">Serial</Badge> : null}
+                {p.serialTracking ? <Badge variant="muted">{tr('inv.serial')}</Badge> : null}
                 <span className="truncate">
                   {p.sku}
                   {p.location ? ` · ${p.location}` : ''}
@@ -145,23 +147,23 @@ export function InventoryProduct() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" onClick={() => setAddingStock(true)}>
-              <SiteIcon name="plus" size={14} /> Add stock
+              <SiteIcon name="plus" size={14} /> {tr('inv.addStock')}
             </Button>
             <ActiveToggle product={p} size="sm" />
             <Link to={`/admin/products/${p._id}/edit`} className={linkBtn}>
-              <SiteIcon name="pencil" size={14} /> Edit
+              <SiteIcon name="pencil" size={14} /> {tr('inv.edit')}
             </Link>
-            <a href={`/product/${p.slug}`} target="_blank" rel="noreferrer" className={linkBtn} aria-label="View in store">
-              <SiteIcon name="external" size={14} /> <span className="hidden sm:inline">Store</span>
+            <a href={`/product/${p.slug}`} target="_blank" rel="noreferrer" className={linkBtn} aria-label={tr('inv.viewInStore')}>
+              <SiteIcon name="external" size={14} /> <span className="hidden sm:inline">{tr('inv.store')}</span>
             </a>
             {canDelete ? (
               <button
                 type="button"
                 onClick={() => setConfirmDelete(true)}
-                aria-label="Delete product"
+                aria-label={tr('inv.deleteProduct')}
                 className={cn(linkBtn, 'text-[var(--danger)] hover:border-[var(--danger)] hover:text-[var(--danger)]')}
               >
-                <SiteIcon name="trash" size={14} /> <span className="hidden sm:inline">Delete</span>
+                <SiteIcon name="trash" size={14} /> <span className="hidden sm:inline">{tr('inv.delete')}</span>
               </button>
             ) : null}
           </div>
@@ -171,7 +173,7 @@ export function InventoryProduct() {
       <section className={cn(cardClass, 'min-w-0 p-3 sm:p-4')}>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
           <div>
-            <dt className="text-[11px] text-[var(--fg-muted)]">Sellable</dt>
+            <dt className="text-[11px] text-[var(--fg-muted)]">{tr('inv.pb.available')}</dt>
             <dd
               className={cn(
                 'font-display text-lg font-semibold tabular-nums',
@@ -182,20 +184,20 @@ export function InventoryProduct() {
             </dd>
           </div>
           <div>
-            <dt className="text-[11px] text-[var(--fg-muted)]">Total in stock</dt>
+            <dt className="text-[11px] text-[var(--fg-muted)]">{tr('inv.totalInStock')}</dt>
             <dd className="font-display text-lg font-semibold tabular-nums">{d.physical}</dd>
           </div>
           <div>
-            <dt className="text-[11px] text-[var(--fg-muted)]">Stock value</dt>
+            <dt className="text-[11px] text-[var(--fg-muted)]">{tr('inv.stockValue')}</dt>
             <dd className="text-sm font-semibold">
               <ValueText value={d.value} />
               {d.unitCost !== null ? (
-                <span className="block text-[11px] font-normal text-[var(--fg-muted)]">{formatCurrency(d.unitCost)} / unit</span>
+                <span className="block text-[11px] font-normal text-[var(--fg-muted)]">{tr('inv.perUnit', { price: formatCurrency(d.unitCost) })}</span>
               ) : null}
             </dd>
           </div>
           <div>
-            <dt className="text-[11px] text-[var(--fg-muted)]">Price</dt>
+            <dt className="text-[11px] text-[var(--fg-muted)]">{tr('inv.price')}</dt>
             <dd className="text-sm font-semibold">{formatCurrency(p.price)}</dd>
           </div>
         </dl>
@@ -208,7 +210,7 @@ export function InventoryProduct() {
           <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
             {low ? (
               <Badge variant={d.sellable <= 0 ? 'danger' : 'warning'}>
-                {d.sellable <= 0 ? 'Out of stock' : 'Low stock'} · alert ≤ {p.lowStockThreshold}
+                {d.sellable <= 0 ? tr('inv.outOfStock') : tr('inv.lowStock')} · {tr('inv.alertLeLower', { count: p.lowStockThreshold })}
               </Badge>
             ) : null}
             {held.map((c) => (
@@ -224,13 +226,13 @@ export function InventoryProduct() {
             ))}
             {b.writtenOff ? (
               <span className="rounded-full border border-[var(--border)] px-2 py-0.5 text-[var(--fg-muted)]">
-                Written off <strong className="tabular-nums">{b.writtenOff}</strong>
+                {tr('inv.bk.writtenOff')} <strong className="tabular-nums">{b.writtenOff}</strong>
               </span>
             ) : null}
             {p.serialTracking && d.untrackedUnits > 0 ? (
-              <Badge variant="warning">{d.untrackedUnits} without serial</Badge>
+              <Badge variant="warning">{tr('inv.withoutSerial', { count: d.untrackedUnits })}</Badge>
             ) : null}
-            {d.uncostedUnits > 0 ? <Badge variant="warning">{d.uncostedUnits} without cost</Badge> : null}
+            {d.uncostedUnits > 0 ? <Badge variant="warning">{tr('inv.withoutCost', { count: d.uncostedUnits })}</Badge> : null}
           </div>
         ) : null}
       </section>
@@ -250,11 +252,11 @@ export function InventoryProduct() {
       />
       <DeleteWithReason
         open={confirmDelete}
-        title={`Delete ${p.name}?`}
-        description={`This permanently removes the product and its images from the catalog${
-          d.sellable + d.nonSellable > 0 ? ` (${d.sellable + d.nonSellable} units still recorded in stock)` : ''
-        }. To just hide it from the shop, set it to Inactive instead.`}
-        confirmLabel="Delete permanently"
+        title={tr('inv.deleteTitle', { name: p.name })}
+        description={tr(d.sellable + d.nonSellable > 0 ? 'inv.deleteDescUnits' : 'inv.deleteDesc', {
+          count: d.sellable + d.nonSellable,
+        })}
+        confirmLabel={tr('inv.deletePermanently')}
         loading={remove.isPending}
         onClose={() => setConfirmDelete(false)}
         onConfirm={(reason) => remove.mutate(reason)}

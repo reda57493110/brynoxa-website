@@ -7,17 +7,19 @@ import { useToastStore } from '@/store/toastStore'
 import type { EmailEvent, EmailMessageEvent, StoreSettings } from '@/types'
 import { SaveBar, SettingsCard, Switch } from './settings/SettingsUi'
 import { useReportDirty } from './settings/dirty'
+import type { AdminKey } from '@/i18n/admin'
+import { useAdminT } from '@/store/adminLangStore'
 
-const EMAILS: { key: EmailEvent; label: string; when: string; customer: boolean }[] = [
-  { key: 'orderPlaced', label: 'Order received', when: 'After checkout, with deposit details if needed.', customer: true },
-  { key: 'orderConfirmed', label: 'Order confirmed', when: 'Status set to Confirmed.', customer: true },
-  { key: 'orderShipped', label: 'Order shipped', when: 'Status set to Shipped, with the cash to prepare.', customer: true },
-  { key: 'orderDelivered', label: 'Delivered & paid', when: 'Status set to Delivered; starts the warranty.', customer: true },
-  { key: 'orderCancelled', label: 'Order cancelled', when: 'Cancelled by you or the customer.', customer: true },
-  { key: 'depositRequested', label: 'Deposit needed', when: 'A deposit is added or changed on a pending order.', customer: true },
-  { key: 'depositReceived', label: 'Deposit received', when: 'You mark a deposit as received.', customer: true },
-  { key: 'staffNewOrder', label: 'New order alert', when: 'Sent to the store email (ADMIN_EMAIL).', customer: false },
-  { key: 'securityAlerts', label: 'Security alerts', when: 'Password or two-step sign-in changes.', customer: false },
+const EMAILS: { key: EmailEvent; label: AdminKey; when: AdminKey; customer: boolean }[] = [
+  { key: 'orderPlaced', label: 'set.em.orderPlaced', when: 'set.em.orderPlaced.when', customer: true },
+  { key: 'orderConfirmed', label: 'set.em.orderConfirmed', when: 'set.em.orderConfirmed.when', customer: true },
+  { key: 'orderShipped', label: 'set.em.orderShipped', when: 'set.em.orderShipped.when', customer: true },
+  { key: 'orderDelivered', label: 'set.em.orderDelivered', when: 'set.em.orderDelivered.when', customer: true },
+  { key: 'orderCancelled', label: 'set.em.orderCancelled', when: 'set.em.orderCancelled.when', customer: true },
+  { key: 'depositRequested', label: 'set.em.depositRequested', when: 'set.em.depositRequested.when', customer: true },
+  { key: 'depositReceived', label: 'set.em.depositReceived', when: 'set.em.depositReceived.when', customer: true },
+  { key: 'staffNewOrder', label: 'set.em.staffNewOrder', when: 'set.em.staffNewOrder.when', customer: false },
+  { key: 'securityAlerts', label: 'set.em.securityAlerts', when: 'set.em.securityAlerts.when', customer: false },
 ]
 
 const isMessageEvent = (key: EmailEvent): key is EmailMessageEvent =>
@@ -25,6 +27,7 @@ const isMessageEvent = (key: EmailEvent): key is EmailMessageEvent =>
 
 /** Admin: switch automatic emails on/off, add a custom message, and send yourself a test. */
 export function EmailNotificationsSettings({ settings }: { settings?: StoreSettings }) {
+  const tr = useAdminT()
   const qc = useQueryClient()
   const toast = useToastStore((s) => s.push)
   const [enabled, setEnabled] = useState<Partial<Record<EmailEvent, boolean>>>({})
@@ -47,14 +50,14 @@ export function EmailNotificationsSettings({ settings }: { settings?: StoreSetti
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-settings'] })
       qc.invalidateQueries({ queryKey: ['settings'] })
-      toast('Email settings saved', 'success')
+      toast(tr('set.em.saved'), 'success')
     },
     onError: (e) => toast(getErrorMessage(e), 'error'),
   })
 
   const test = useMutation({
     mutationFn: (type: EmailMessageEvent) => adminApi.emailTest(type),
-    onSuccess: (res) => toast(`Test email sent to ${res.data.data.sentTo}`, 'success'),
+    onSuccess: (res) => toast(tr('set.em.testSent', { to: res.data.data.sentTo }), 'success'),
     onError: (e) => toast(getErrorMessage(e), 'error'),
   })
 
@@ -72,7 +75,7 @@ export function EmailNotificationsSettings({ settings }: { settings?: StoreSetti
         const messageKey = isMessageEvent(key) ? key : null
         return (
           <li key={key} className="py-3 first:pt-0 last:pb-0">
-            <Switch checked={enabled[key] !== false} onChange={(v) => setEnabled({ ...enabled, [key]: v })} label={label} hint={when} />
+            <Switch checked={enabled[key] !== false} onChange={(v) => setEnabled({ ...enabled, [key]: v })} label={tr(label)} hint={tr(when)} />
             {messageKey ? (
               <div className="mt-1.5 flex flex-wrap gap-3 text-xs">
                 <button
@@ -80,28 +83,28 @@ export function EmailNotificationsSettings({ settings }: { settings?: StoreSetti
                   onClick={() => setOpen(open === messageKey ? null : messageKey)}
                   className="font-medium text-[var(--brand-text)] hover:underline"
                 >
-                  {messages[messageKey]?.trim() ? 'Edit extra message' : 'Add extra message'}
+                  {messages[messageKey]?.trim() ? tr('set.em.editMsg') : tr('set.em.addMsg')}
                 </button>
                 <button
                   type="button"
                   disabled={!savedEnabled(key) || test.isPending}
-                  title={savedEnabled(key) ? 'Emails a sample to you' : 'Turn it on and save first'}
+                  title={savedEnabled(key) ? tr('set.em.testHint') : tr('set.em.turnOn')}
                   onClick={() => test.mutate(messageKey)}
                   className="font-medium text-[var(--fg-muted)] hover:text-[var(--fg)] disabled:opacity-40"
                 >
-                  {test.isPending && test.variables === messageKey ? 'Sending…' : 'Send test'}
+                  {test.isPending && test.variables === messageKey ? tr('set.em.sending') : tr('set.em.sendTest')}
                 </button>
               </div>
             ) : null}
             {messageKey && open === messageKey ? (
               <div className="mt-2">
                 <Textarea
-                  aria-label={`Extra message for ${label}`}
+                  aria-label={tr('set.em.msgFor', { name: tr(label) })}
                   value={messages[messageKey] ?? ''}
                   onChange={(e) => setMessages({ ...messages, [messageKey]: e.target.value })}
                   rows={3}
                   maxLength={1000}
-                  placeholder="Shown in a “A note from Brynoxa” box in this email."
+                  placeholder={tr('set.em.msgPh')}
                 />
               </div>
             ) : null}
@@ -113,14 +116,14 @@ export function EmailNotificationsSettings({ settings }: { settings?: StoreSetti
 
   return (
     <SettingsCard
-      title="Automatic emails"
-      description="Verification and password-reset emails are always sent."
+      title={tr('set.em.title')}
+      description={tr('set.em.desc')}
       footer={<SaveBar dirty={dirty} saving={save.isPending} onReset={reset} onSave={() => save.mutate()} />}
     >
-      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--fg-muted)]">To customers</p>
+      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--fg-muted)]">{tr('set.em.toCustomers')}</p>
       {group(true)}
       <p className="border-t border-[var(--border)] pt-4 text-xs font-semibold uppercase tracking-wide text-[var(--fg-muted)]">
-        To the store
+        {tr('set.em.toStore')}
       </p>
       {group(false)}
     </SettingsCard>

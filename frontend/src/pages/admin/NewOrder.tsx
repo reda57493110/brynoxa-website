@@ -12,18 +12,20 @@ import { SiteIcon } from '@/components/ui/SiteIcon'
 import { SocialGlyph } from '@/components/contact/BrandIcons'
 import { Spinner } from '@/components/ui/Spinner'
 import { formatCurrency } from '@/lib/format'
-import { MANUAL_ORDER_ORIGINS, ORDER_ORIGIN_LABEL, guestLabel, type OrderOrigin } from '@/lib/orderOrigin'
+import { MANUAL_ORDER_ORIGINS, guestLabel, type OrderOrigin } from '@/lib/orderOrigin'
 import { cn } from '@/lib/cn'
 import { toast } from '@/store/toastStore'
+import { useAdminT } from '@/store/adminLangStore'
+import type { AdminKey } from '@/i18n/admin'
 import type { Product } from '@/types'
 
 type Line = { product: Product; qty: number; price: string }
 type StartStatus = 'pending' | 'confirmed' | 'delivered'
 
-const STATUSES: { id: StartStatus; title: string; body: string }[] = [
-  { id: 'pending', title: 'New — to confirm', body: 'Like a website order: confirm it later' },
-  { id: 'confirmed', title: 'Confirmed', body: 'Agreed with the customer; stock is reserved' },
-  { id: 'delivered', title: 'Sold & paid', body: 'Already handed over and paid (e.g. in the shop)' },
+const STATUSES: { id: StartStatus; title: AdminKey; body: AdminKey }[] = [
+  { id: 'pending', title: 'mkt.no.stPendingTitle', body: 'mkt.no.stPendingBody' },
+  { id: 'confirmed', title: 'mkt.no.stConfirmedTitle', body: 'mkt.no.stConfirmedBody' },
+  { id: 'delivered', title: 'mkt.no.stDeliveredTitle', body: 'mkt.no.stDeliveredBody' },
 ]
 
 const ORIGIN_ICON: Record<Exclude<OrderOrigin, 'website'>, Parameters<typeof SiteIcon>[0]['name']> = {
@@ -50,6 +52,8 @@ const productImage = (p: Product) => (p.images?.find((i) => i.isPrimary) || p.im
  * It becomes a normal order: same stock, profit, delivery slip and history as a website order.
  */
 export function NewOrder() {
+  const tr = useAdminT()
+  const originLabel = (o: OrderOrigin) => tr(`orders.origin.${o}` as const)
   const navigate = useNavigate()
   const qc = useQueryClient()
   const [origin, setOrigin] = useState<Exclude<OrderOrigin, 'website'>>('instagram')
@@ -78,13 +82,13 @@ export function NewOrder() {
   const total = Math.max(0, subtotal - (Number.isFinite(discountN) ? discountN : 0)) + (Number.isFinite(shippingN) ? shippingN : 0)
 
   const errors = {
-    lines: !lines.length ? 'Add at least one product' : undefined,
-    fullName: customer.fullName.trim().length === 1 ? 'Enter the full name, or leave it empty' : undefined,
-    phone: customer.phone.replace(/\D/g, '').length < 8 ? 'Enter a phone number' : undefined,
-    city: !inStore && customer.city.trim().length < 2 ? 'Enter the city' : undefined,
-    email: customer.email.trim() && !/^\S+@\S+\.\S+$/.test(customer.email.trim()) ? 'Check the email' : undefined,
+    lines: !lines.length ? tr('mkt.no.errLines') : undefined,
+    fullName: customer.fullName.trim().length === 1 ? tr('mkt.no.errName') : undefined,
+    phone: customer.phone.replace(/\D/g, '').length < 8 ? tr('mkt.no.errPhone') : undefined,
+    city: !inStore && customer.city.trim().length < 2 ? tr('mkt.no.errCity') : undefined,
+    email: customer.email.trim() && !/^\S+@\S+\.\S+$/.test(customer.email.trim()) ? tr('mkt.no.errEmail') : undefined,
     money: [shipping, discount, deliveryCost, ...lines.map((l) => l.price)].some((v) => Number.isNaN(amount(v)))
-      ? 'Amounts: numbers only, e.g. 1500 or 35.50'
+      ? tr('mkt.no.errMoney')
       : undefined,
     stock: lines.find((l) => l.qty > l.product.stock)?.product.name,
   }
@@ -113,7 +117,7 @@ export function NewOrder() {
       qc.invalidateQueries({ queryKey: ['admin-dashboard'] })
       qc.invalidateQueries({ queryKey: ['admin-inventory'] })
       qc.invalidateQueries({ queryKey: ['admin-products'] })
-      toast.success(`Order #${res.data.data.orderNumber} added`)
+      toast.success(tr('mkt.no.added', { number: res.data.data.orderNumber }))
       navigate(`/admin/orders/${res.data.data._id}`)
     },
     onError: (e) => toast.error(getErrorMessage(e)),
@@ -139,14 +143,14 @@ export function NewOrder() {
   return (
     <div className="min-w-0 space-y-4">
       <Link to="/admin/orders" className="inline-flex items-center gap-1 text-xs text-[var(--fg-muted)] hover:text-[var(--fg)]">
-        <SiteIcon name="chevron-left" size={14} className="rtl:rotate-180" /> Orders
+        <SiteIcon name="chevron-left" size={14} className="rtl:rotate-180" /> {tr('mkt.no.back')}
       </Link>
       <AdminHeader
-        title="New order"
-        description="A sale from Facebook, Instagram, WhatsApp, a call or the shop. It is counted in stock, orders and profit like a website order. The customer gets no message."
+        title={tr('mkt.no.title')}
+        description={tr('mkt.no.desc')}
       />
 
-      <Panel title="Where did this order come from?">
+      <Panel title={tr('mkt.no.whereFrom')}>
         <div className="flex flex-wrap gap-2">
           {MANUAL_ORDER_ORIGINS.map((o) => (
             <button
@@ -165,21 +169,21 @@ export function NewOrder() {
               )}
             >
               {o === 'facebook' || o === 'instagram' || o === 'whatsapp' ? <SocialGlyph id={o} size={14} /> : <SiteIcon name={ORIGIN_ICON[o]} size={14} />}{' '}
-              {ORDER_ORIGIN_LABEL[o]}
+              {originLabel(o)}
             </button>
           ))}
         </div>
       </Panel>
 
-      <Panel title="Products" description="Search by name or SKU. Change the price if you agreed another one with the customer.">
+      <Panel title={tr('mkt.no.products')} description={tr('mkt.no.productsDesc')}>
         <div className="relative">
           <SiteIcon name="search" size={15} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-[var(--fg-muted)]" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Find a product…"
-            aria-label="Find a product"
+            placeholder={tr('mkt.no.findProduct')}
+            aria-label={tr('mkt.no.findProductAria')}
             className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-input)] ps-9 pe-3 text-sm outline-none ring-brand"
           />
           {q.length >= 2 ? (
@@ -205,8 +209,8 @@ export function NewOrder() {
                             {p.variantLabel ? ` (${p.variantLabel})` : ''}
                           </span>
                           <span className="block text-xs text-[var(--fg-muted)]">
-                            {p.sku} · {p.stock > 0 ? `${p.stock} in stock` : 'out of stock'}
-                            {!p.isActive ? ' · hidden in the shop' : ''}
+                            {p.sku} · {p.stock > 0 ? tr('mkt.no.inStock', { count: p.stock }) : tr('mkt.no.outOfStock')}
+                            {!p.isActive ? tr('mkt.no.hidden') : ''}
                           </span>
                         </span>
                         <span className="shrink-0 text-sm font-semibold tabular-nums">{formatCurrency(p.price)}</span>
@@ -215,7 +219,7 @@ export function NewOrder() {
                   ))}
                 </ul>
               ) : (
-                <p className="px-3 py-3 text-sm text-[var(--fg-muted)]">No product found.</p>
+                <p className="px-3 py-3 text-sm text-[var(--fg-muted)]">{tr('mkt.no.noProduct')}</p>
               )}
             </div>
           ) : null}
@@ -229,11 +233,11 @@ export function NewOrder() {
                 <div className="min-w-0 flex-1 basis-40">
                   <p className="truncate text-sm font-medium">{l.product.name}</p>
                   <p className={cn('text-xs', l.qty > l.product.stock ? 'text-[var(--danger)]' : 'text-[var(--fg-muted)]')}>
-                    {l.product.stock} in stock · shop price {formatCurrency(l.product.price)}
+                    {tr('mkt.no.lineStock', { count: l.product.stock, price: formatCurrency(l.product.price) })}
                   </p>
                 </div>
                 <label className="flex items-center gap-1.5 text-xs text-[var(--fg-muted)]">
-                  Qty
+                  {tr('mkt.no.qty')}
                   <input
                     type="number"
                     min={1}
@@ -244,7 +248,7 @@ export function NewOrder() {
                   />
                 </label>
                 <label className="flex items-center gap-1.5 text-xs text-[var(--fg-muted)]">
-                  Price
+                  {tr('mkt.no.price')}
                   <input
                     inputMode="decimal"
                     value={l.price}
@@ -259,7 +263,7 @@ export function NewOrder() {
                 <button
                   type="button"
                   onClick={() => setLines((prev) => prev.filter((x) => x.product._id !== l.product._id))}
-                  aria-label={`Remove ${l.product.name}`}
+                  aria-label={tr('mkt.no.remove', { name: l.product.name })}
                   className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--fg-muted)] hover:text-[var(--danger)]"
                 >
                   <SiteIcon name="trash" size={14} />
@@ -270,23 +274,23 @@ export function NewOrder() {
         ) : tried && errors.lines ? (
           <p className="mt-2 text-xs text-[var(--danger)]">{errors.lines}</p>
         ) : null}
-        {errors.stock ? <p className="mt-2 text-xs text-[var(--danger)]">Not enough stock for {errors.stock}.</p> : null}
+        {errors.stock ? <p className="mt-2 text-xs text-[var(--danger)]">{tr('mkt.no.notEnough', { name: errors.stock })}</p> : null}
       </Panel>
 
       <Panel
-        title="Customer"
-        description={`Saved in Customers as “${customer.fullName.trim() ? `${customer.fullName.trim()} / ` : ''}${guestLabel(origin)}” with all their orders. If this phone or email already bought from you, the order goes to that customer.`}
+        title={tr('mkt.no.customer')}
+        description={tr('mkt.no.customerDesc', { label: `${customer.fullName.trim() ? `${customer.fullName.trim()} / ` : ''}${guestLabel(origin)}` })}
       >
         <div className="grid gap-3 sm:grid-cols-2">
-          <Input label="Name (optional)" {...field('fullName')} placeholder={guestLabel(origin)} maxLength={100} error={tried ? errors.fullName : undefined} />
-          <Input label="Phone" type="tel" {...field('phone')} maxLength={30} error={tried ? errors.phone : undefined} />
-          <Input label={inStore ? 'City (optional)' : 'City'} {...field('city')} maxLength={80} error={tried ? errors.city : undefined} />
-          <Input label="Address (optional)" {...field('line1')} maxLength={200} />
-          <Input label="Email (optional)" type="email" {...field('email')} maxLength={160} error={tried ? errors.email : undefined} />
+          <Input label={tr('mkt.no.nameOpt')} {...field('fullName')} placeholder={guestLabel(origin)} maxLength={100} error={tried ? errors.fullName : undefined} />
+          <Input label={tr('mkt.no.phone')} type="tel" {...field('phone')} maxLength={30} error={tried ? errors.phone : undefined} />
+          <Input label={inStore ? tr('mkt.no.cityOpt') : tr('mkt.no.city')} {...field('city')} maxLength={80} error={tried ? errors.city : undefined} />
+          <Input label={tr('mkt.no.addressOpt')} {...field('line1')} maxLength={200} />
+          <Input label={tr('mkt.no.emailOpt')} type="email" {...field('email')} maxLength={160} error={tried ? errors.email : undefined} />
         </div>
       </Panel>
 
-      <Panel title="Status and money">
+      <Panel title={tr('mkt.no.statusMoney')}>
         <div className="grid gap-2 sm:grid-cols-3">
           {STATUSES.map((s) => (
             <button
@@ -303,31 +307,31 @@ export function NewOrder() {
             >
               <span className="flex items-center gap-1.5 text-sm font-semibold">
                 {status === s.id ? <SiteIcon name="check" size={14} className="text-[var(--brand-text)]" /> : null}
-                {s.title}
+                {tr(s.title)}
               </span>
-              <span className="mt-0.5 block text-xs text-[var(--fg-muted)]">{s.body}</span>
+              <span className="mt-0.5 block text-xs text-[var(--fg-muted)]">{tr(s.body)}</span>
             </button>
           ))}
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
-          <Input label="Delivery paid by the customer (DH)" inputMode="decimal" value={shipping} onChange={(e) => setShipping(e.target.value)} placeholder="0" />
-          <Input label="Discount (DH)" inputMode="decimal" value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder="0" />
+          <Input label={tr('mkt.no.shipping')} inputMode="decimal" value={shipping} onChange={(e) => setShipping(e.target.value)} placeholder="0" />
+          <Input label={tr('mkt.no.discount')} inputMode="decimal" value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder="0" />
           <Input
-            label="Courier cost for you (DH)"
+            label={tr('mkt.no.courier')}
             inputMode="decimal"
             value={deliveryCost}
             onChange={(e) => setDeliveryCost(e.target.value)}
-            placeholder={inStore ? '0' : 'Default price'}
+            placeholder={inStore ? '0' : tr('mkt.no.defaultPrice')}
           />
         </div>
         <label className="mt-3 flex flex-col gap-1.5 text-sm">
-          <span className="font-medium">Internal note (optional)</span>
+          <span className="font-medium">{tr('mkt.no.note')}</span>
           <textarea
             value={note}
             onChange={(e) => setNote(e.target.value)}
             maxLength={2000}
             rows={2}
-            placeholder="e.g. Instagram DM from @username"
+            placeholder={tr('mkt.no.notePh')}
             className="rounded-xl border border-[var(--border)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm outline-none ring-brand"
           />
         </label>
@@ -336,10 +340,10 @@ export function NewOrder() {
 
       <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 shadow-soft-lg">
         <div className="text-sm">
-          <span className="text-[var(--fg-muted)]">Total </span>
+          <span className="text-[var(--fg-muted)]">{tr('mkt.no.total')}</span>
           <span className="font-display text-lg font-semibold tabular-nums">{formatCurrency(total)}</span>
           <span className="ms-2 text-xs text-[var(--fg-muted)]">
-            {ORDER_ORIGIN_LABEL[origin]} · {STATUSES.find((s) => s.id === status)?.title}
+            {originLabel(origin)} · {tr(STATUSES.find((s) => s.id === status)?.title ?? 'mkt.no.stPendingTitle')}
           </span>
         </div>
         <Button
@@ -348,10 +352,10 @@ export function NewOrder() {
           onClick={() => {
             setTried(true)
             if (!invalid) create.mutate()
-            else toast.error('Check the highlighted fields')
+            else toast.error(tr('mkt.no.checkFields'))
           }}
         >
-          <SiteIcon name="check" size={14} /> Add order
+          <SiteIcon name="check" size={14} /> {tr('mkt.no.add')}
         </Button>
       </div>
     </div>

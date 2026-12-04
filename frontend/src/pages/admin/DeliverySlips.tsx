@@ -12,6 +12,7 @@ import { cn } from '@/lib/cn'
 import type { Order } from '@/types'
 import { useSiteContactSync } from '@/hooks/useSiteContactSync'
 import { brandName } from '@/lib/brand'
+import { useAdminT } from '@/store/adminLangStore'
 
 type Lang = 'fr' | 'ar' | 'en'
 
@@ -21,7 +22,7 @@ function slipDate(iso: string, lang: Lang) {
   return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Casablanca' }).format(new Date(iso))
 }
 
-/** Customer copy texts (the shop copy stays in English like the rest of admin). */
+/** Customer copy texts, in the language picked above the slips (the buttons around them follow the admin language). */
 const T: Record<Lang, Record<string, string>> = {
   fr: {
     copy: 'Exemplaire client',
@@ -260,6 +261,7 @@ function Sheet({ order, lang }: { order: Order; lang: Lang }) {
  * Opened from Orders (bulk) or an order's page; prints automatically once loaded.
  */
 export function DeliverySlips() {
+  const tr = useAdminT()
   useSiteContactSync()
   const [params] = useSearchParams()
   const ids = (params.get('ids') || '').split(',').filter((id) => /^[a-f0-9]{24}$/i.test(id)).slice(0, 50)
@@ -298,10 +300,10 @@ export function DeliverySlips() {
       <style>{'@page { size: A5; margin: 0 } @media print { .sheet { break-after: page; break-inside: avoid } .sheet:last-child { break-after: auto } }'}</style>
       <div className="mx-auto mb-3 flex max-w-[148mm] flex-wrap items-center justify-between gap-2 px-1 sm:mb-4 sm:px-0 print:hidden">
         <Link to="/admin/orders" className="text-sm text-[var(--brand-text)] hover:underline">
-          ← Back to orders
+          {tr('mkt.slip.back')}
         </Link>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-[var(--fg-muted)]">Language</span>
+          <span className="text-xs text-[var(--fg-muted)]">{tr('mkt.slip.language')}</span>
           {(['fr', 'ar', 'en'] as Lang[]).map((l) => (
             <button
               key={l}
@@ -316,12 +318,12 @@ export function DeliverySlips() {
             </button>
           ))}
           <Button size="sm" onClick={() => window.print()} disabled={!orders.data?.length}>
-            Print {ids.length > 1 ? `${ids.length} slips` : 'slip'}
+            {ids.length > 1 ? tr('mkt.slip.print.many', { count: ids.length }) : tr('mkt.slip.print.one')}
           </Button>
         </div>
       </div>
       {!ids.length ? (
-        <p className="text-center text-sm text-[var(--fg-muted)]">No orders selected.</p>
+        <p className="text-center text-sm text-[var(--fg-muted)]">{tr('mkt.slip.none')}</p>
       ) : orders.isPending ? (
         <div className="flex justify-center py-24">
           <Spinner size="lg" />

@@ -4,20 +4,23 @@ import { adminApi } from '@/api/adminApi'
 import { Badge } from '@/components/ui/Badge'
 import { Input } from '@/components/ui/Input'
 import { Spinner } from '@/components/ui/Spinner'
+import type { AdminKey } from '@/i18n/admin'
+import { useAdminT } from '@/store/adminLangStore'
 import type { Product } from '@/types'
 
-const CONDITION_LABEL: Record<string, string> = { new: 'New', refurbished: 'Refurbished', used: 'Used' }
+const CONDITION_KEY: Record<string, AdminKey> = { new: 'ops.cond.new', refurbished: 'ops.cond.refurbished', used: 'ops.cond.used' }
 
 /** Search box that lists matching products and returns the picked one. */
 export function ReceiveProductPicker({
   onPick,
   error,
-  label = 'Product',
+  label,
 }: {
   onPick: (p: Product) => void
   error?: string
   label?: string
 }) {
+  const tr = useAdminT()
   const [text, setText] = useState('')
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
@@ -37,9 +40,9 @@ export function ReceiveProductPicker({
   return (
     <div className="relative min-w-0">
       <Input
-        label={label}
+        label={label ?? tr('ops.pick.product')}
         type="search"
-        placeholder="Search name or SKU"
+        placeholder={tr('ops.pick.search')}
         value={text}
         onChange={(e) => {
           setText(e.target.value)
@@ -74,17 +77,17 @@ export function ReceiveProductPicker({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{p.name}</span>
                       <span className="block truncate text-xs text-[var(--fg-muted)]">
-                        {p.sku} · {p.stock} in stock
+                        {p.sku} · {tr('ops.pick.inStock', { count: p.stock })}
                       </span>
                     </span>
-                    {p.condition && p.condition !== 'new' ? <Badge variant="warning">{CONDITION_LABEL[p.condition] ?? p.condition}</Badge> : null}
-                    {p.serialTracking ? <Badge variant="brand">Serials</Badge> : null}
+                    {p.condition && p.condition !== 'new' ? <Badge variant="warning">{CONDITION_KEY[p.condition] ? tr(CONDITION_KEY[p.condition]) : p.condition}</Badge> : null}
+                    {p.serialTracking ? <Badge variant="brand">{tr('ops.pick.serials')}</Badge> : null}
                   </button>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="px-3 py-3 text-sm text-[var(--fg-muted)]">No products found.</p>
+            <p className="px-3 py-3 text-sm text-[var(--fg-muted)]">{tr('ops.pick.none')}</p>
           )}
         </div>
       ) : null}

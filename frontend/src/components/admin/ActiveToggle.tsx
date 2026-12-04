@@ -5,6 +5,7 @@ import { getErrorMessage } from '@/api/client'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { toast } from '@/store/toastStore'
 import { cn } from '@/lib/cn'
+import { useAdminT } from '@/store/adminLangStore'
 
 /**
  * Active / Inactive switch for a product. Only `isActive` is sent, so stock, price, images,
@@ -18,11 +19,12 @@ export function ActiveToggle({
   size?: 'sm' | 'md'
 }) {
   const qc = useQueryClient()
+  const tr = useAdminT()
   const [confirm, setConfirm] = useState(false)
   const toggle = useMutation({
     mutationFn: () => adminApi.products.update(product._id, { isActive: !product.isActive }),
     onSuccess: () => {
-      toast.success(product.isActive ? `${product.name} is now inactive` : `${product.name} is active again`)
+      toast.success(product.isActive ? tr('pe.at.nowInactive', { name: product.name }) : tr('pe.at.activeAgain', { name: product.name }))
       qc.invalidateQueries({ queryKey: ['admin-inventory'] })
       qc.invalidateQueries({ queryKey: ['admin-products'] })
       qc.invalidateQueries({ queryKey: ['admin-product'] })
@@ -37,7 +39,7 @@ export function ActiveToggle({
         type="button"
         role="switch"
         aria-checked={product.isActive}
-        aria-label={`${product.isActive ? 'Deactivate' : 'Activate'} ${product.name}`}
+        aria-label={product.isActive ? tr('pe.at.deactivateName', { name: product.name }) : tr('pe.at.activateName', { name: product.name })}
         disabled={toggle.isPending}
         onClick={(e) => {
           e.stopPropagation()
@@ -63,13 +65,13 @@ export function ActiveToggle({
         >
           <span className={cn('rounded-full bg-white', size === 'sm' ? 'h-2.5 w-2.5' : 'h-3 w-3')} />
         </span>
-        {product.isActive ? 'Active' : 'Inactive'}
+        {product.isActive ? tr('pe.active') : tr('pe.inactive')}
       </button>
       <ConfirmDialog
         open={confirm}
-        title={`Deactivate ${product.name}?`}
-        description="It will be hidden from the shop. Stock, price, images and all other details are kept, and you can reactivate it any time."
-        confirmLabel="Deactivate"
+        title={tr('pe.at.confirmTitle', { name: product.name })}
+        description={tr('pe.at.confirmDesc')}
+        confirmLabel={tr('pe.at.deactivate')}
         loading={toggle.isPending}
         onClose={() => setConfirm(false)}
         onConfirm={() => toggle.mutate()}

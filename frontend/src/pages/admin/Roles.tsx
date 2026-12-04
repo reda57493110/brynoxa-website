@@ -16,7 +16,9 @@ import { QueryErrorState } from '@/components/ui/QueryErrorState'
 import { SiteIcon } from '@/components/ui/SiteIcon'
 import { formatDate } from '@/lib/format'
 import { cn } from '@/lib/cn'
-import { STAFF_ROLE_LABELS, hasPermission, type Permission, type StaffRole } from '@/lib/permissions'
+import { hasPermission, type Permission, type StaffRole } from '@/lib/permissions'
+import { useAdminT } from '@/store/adminLangStore'
+import { at, type AdminKey } from '@/i18n/admin'
 import { toast } from '@/store/toastStore'
 import { useAuthStore } from '@/store/authStore'
 import type { User } from '@/types'
@@ -28,9 +30,12 @@ const ASSIGNABLE_ROLES: AssignableRole[] = ['orders', 'catalog', 'support', 'mar
 // Same minimum as the server for staff accounts
 const STAFF_PASSWORD_MIN = 12
 
+/** Role name in the admin language (role.* keys of i18n/admin.ts). */
+const roleText = (role: string) => at(`role.${role}` as AdminKey)
+
 const ROLE_OPTIONS = ASSIGNABLE_ROLES.map((value) => ({
   value,
-  label: STAFF_ROLE_LABELS[value],
+  get label() { return roleText(value) },
 }))
 
 /**
@@ -38,13 +43,13 @@ const ROLE_OPTIONS = ASSIGNABLE_ROLES.map((value) => ({
  * (lib/permissions.ts, mirrored on the server), so this list never drifts from the real rules.
  */
 const AREAS: { label: string; view: Permission; edit?: Permission; extra?: { perm: Permission; text: string } }[] = [
-  { label: 'Orders', view: 'orders:read', edit: 'orders:write' },
-  { label: 'Customers', view: 'customers:read', edit: 'customers:write' },
-  { label: 'Products', view: 'products:read', edit: 'products:write', extra: { perm: 'products:delete', text: 'delete' } },
-  { label: 'Inventory', view: 'inventory:write', edit: 'inventory:write', extra: { perm: 'inventory:approve', text: 'approvals' } },
-  { label: 'Inbox & emails', view: 'messages', edit: 'messages' },
-  { label: 'Coupons', view: 'coupons', edit: 'coupons' },
-  { label: 'Push notifications', view: 'push', edit: 'push' },
+  { get label() { return at('ppl.area.orders') }, view: 'orders:read', edit: 'orders:write' },
+  { get label() { return at('ppl.area.customers') }, view: 'customers:read', edit: 'customers:write' },
+  { get label() { return at('ppl.area.products') }, view: 'products:read', edit: 'products:write', extra: { perm: 'products:delete', get text() { return at('ppl.area.delete') } } },
+  { get label() { return at('ppl.area.inventory') }, view: 'inventory:write', edit: 'inventory:write', extra: { perm: 'inventory:approve', get text() { return at('ppl.area.approvals') } } },
+  { get label() { return at('ppl.area.inbox') }, view: 'messages', edit: 'messages' },
+  { get label() { return at('ppl.area.coupons') }, view: 'coupons', edit: 'coupons' },
+  { get label() { return at('ppl.area.push') }, view: 'push', edit: 'push' },
 ]
 
 function roleAccess(role: AssignableRole) {
@@ -64,7 +69,7 @@ function AccessChips({ role, className }: { role: AssignableRole; className?: st
           className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] px-1.5 py-0.5 text-[11px] leading-none"
         >
           {a.label}
-          {a.viewOnly ? <span className="text-[var(--fg-muted)]">· view</span> : null}
+          {a.viewOnly ? <span className="text-[var(--fg-muted)]">· {at('ppl.area.view')}</span> : null}
           {a.extra ? <span className="text-[var(--fg-muted)]">· {a.extra}</span> : null}
         </span>
       ))}
@@ -79,6 +84,7 @@ function initials(name?: string, email?: string) {
 }
 
 export function Roles() {
+  const tr = useAdminT()
   const qc = useQueryClient()
   const me = useAuthStore((s) => s.user)
   const [page, setPage] = useState(1)
@@ -110,7 +116,7 @@ export function Roles() {
     mutationFn: async () => {
       const token = useAuthStore.getState().accessToken ?? (await restoreSession(true))
       if (!token) {
-        throw new Error('Session expired — please sign in again')
+        throw new Error(tr('ppl.roles.sessionExpired'))
       }
       return adminApi.users.create({
         name: form.name.trim() || undefined,
@@ -125,15 +131,15 @@ export function Roles() {
       qc.invalidateQueries({ queryKey: ['admin-customers'] })
       qc.invalidateQueries({ queryKey: ['admin-dashboard'] })
       const created = res.data.data
-      const label = STAFF_ROLE_LABELS[created.role as StaffRole] ?? 'Staff'
+      const label = roleText(created.role)
       if (created.emailVerified === false) {
         toast.success(
           created.verificationSent
-            ? `${label} account created. A verification email was sent to ${created.email} — they must click it before signing in (check spam too).`
-            : `${label} account created, but the verification email could not be sent. Use "Mark as verified" in the staff list.`
+            ? tr('ppl.roles.createdVerify', { role: label, email: created.email })
+            : tr('ppl.roles.createdNoEmail', { role: label })
         )
       } else {
-        toast.success(`${label} account created — they can sign in now`)
+        toast.success(tr('ppl.roles.created', { role: label }))
       }
       setForm({ name: '', email: '', password: '', role: 'orders' })
       setShowPassword(false)
@@ -165,7 +171,7 @@ export function Roles() {
       qc.invalidateQueries({ queryKey: ['team-activity'] })
       setExistingAccount(null)
       setForm({ name: '', email: '', password: '', role: 'orders' })
-      toast.success(`${v.user.email} is ${STAFF_ROLE_LABELS[v.role as StaffRole] ?? 'staff'} again. They sign in with their own password (or "Forgot password").`)
+      toast.success(tr('ppl.roles.roleGiven', { email: v.user.email, role: roleText(v.role) }))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
@@ -174,7 +180,7 @@ export function Roles() {
     mutationFn: ({ id, role }: { id: string; role: AssignableRole }) => adminApi.users.setRole(id, role),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-users'] })
-      toast.success('Role updated')
+      toast.success(tr('ppl.roles.updated'))
       setRoleChange(null)
     },
     onError: (e) => toast.error(getErrorMessage(e)),
@@ -187,7 +193,7 @@ export function Roles() {
   const setPassword = useMutation({
     mutationFn: (v: { id: string; password: string }) => adminApi.users.setPassword(v.id, v.password),
     onSuccess: () => {
-      toast.success(`New password saved for ${passwordFor?.name || passwordFor?.email}. Give it to them; they are signed out everywhere.`)
+      toast.success(tr('ppl.roles.pwSaved', { name: passwordFor?.name || passwordFor?.email || '' }))
       setPasswordFor(null)
       setNewPassword('')
     },
@@ -199,7 +205,7 @@ export function Roles() {
     mutationFn: (v: { id: string; action: 'resend' | 'mark' }) => adminApi.users.verifyEmail(v.id, v.action),
     onSuccess: (res, v) => {
       qc.invalidateQueries({ queryKey: ['admin-users'] })
-      toast.success(v.action === 'mark' ? `${res.data.data.email} can sign in now` : `Verification email sent again to ${res.data.data.email}`)
+      toast.success(v.action === 'mark' ? tr('ppl.roles.canSignIn', { email: res.data.data.email }) : tr('ppl.roles.resent', { email: res.data.data.email }))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
@@ -211,7 +217,7 @@ export function Roles() {
       qc.invalidateQueries({ queryKey: ['team-activity'] })
       qc.invalidateQueries({ queryKey: ['admin-customers'] })
       qc.invalidateQueries({ queryKey: ['admin-dashboard'] })
-      toast.success('Staff access removed')
+      toast.success(tr('ppl.roles.removed'))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
@@ -228,11 +234,11 @@ export function Roles() {
   const onCreate = (e: FormEvent) => {
     e.preventDefault()
     if (!form.email.trim() || !form.email.includes('@')) {
-      toast.error('Enter a valid email')
+      toast.error(tr('ppl.roles.badEmail'))
       return
     }
     if (form.password.length < STAFF_PASSWORD_MIN) {
-      toast.error(`Password must be at least ${STAFF_PASSWORD_MIN} characters`)
+      toast.error(tr('ppl.roles.pwMin', { min: STAFF_PASSWORD_MIN }))
       return
     }
     createUser.mutate()
@@ -240,11 +246,11 @@ export function Roles() {
 
   const removeStaff = (user: User) => {
     if (user.role === 'admin') {
-      toast.error('Owner account cannot be removed')
+      toast.error(tr('ppl.roles.ownerFixed'))
       return
     }
     if (String(me?._id) === String(user._id)) {
-      toast.error('You cannot remove your own staff access')
+      toast.error(tr('ppl.roles.notSelf'))
       return
     }
     setRemoveTarget(user)
@@ -254,11 +260,11 @@ export function Roles() {
     if (role !== user.role) setRoleChange({ user, role })
   }
 
-  const roleLabel = (role: string) => STAFF_ROLE_LABELS[role as StaffRole] ?? role
+  const roleLabel = (role: string) => roleText(role)
 
   const RoleSelect = ({ u, isMe }: { u: User; isMe: boolean }) => (
     <Select
-      aria-label={`Role of ${u.name || u.email}`}
+      aria-label={tr('ppl.roles.roleOf', { name: u.name || u.email })}
       className="h-9 rounded-lg px-2.5 text-sm"
       value={u.role}
       disabled={isMe || changeRole.isPending}
@@ -275,7 +281,7 @@ export function Roles() {
       <div className="min-w-0">
         <p className="truncate text-sm font-medium">
           {u.name || '—'}
-          {isMe ? <span className="ms-1 text-xs font-normal text-[var(--fg-muted)]">(you)</span> : null}
+          {isMe ? <span className="ms-1 text-xs font-normal text-[var(--fg-muted)]">{tr('ppl.roles.you')}</span> : null}
         </p>
         <p className="truncate text-xs text-[var(--fg-muted)]">{u.email}</p>
         {u.role !== 'admin' ? (
@@ -288,19 +294,19 @@ export function Roles() {
               setShowNewPassword(false)
             }}
           >
-            Set password
+            {tr('ppl.roles.setPassword')}
           </button>
         ) : null}
         {u.emailVerified === false ? (
           <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
-            <span className="font-medium text-[var(--warning)]">Email not verified — cannot sign in yet</span>
+            <span className="font-medium text-[var(--warning)]">{tr('ppl.roles.notVerified')}</span>
             <button
               type="button"
               className="font-medium text-[var(--brand-text)] hover:underline disabled:opacity-50"
               disabled={verifyEmail.isPending}
               onClick={() => verifyEmail.mutate({ id: u._id, action: 'resend' })}
             >
-              Resend email
+              {tr('ppl.roles.resend')}
             </button>
             <button
               type="button"
@@ -308,7 +314,7 @@ export function Roles() {
               disabled={verifyEmail.isPending}
               onClick={() => verifyEmail.mutate({ id: u._id, action: 'mark' })}
             >
-              Mark as verified
+              {tr('ppl.roles.markVerified')}
             </button>
           </p>
         ) : null}
@@ -318,20 +324,20 @@ export function Roles() {
 
   return (
     <div className="min-w-0 space-y-4">
-      <h1 className="font-display text-lg font-semibold tracking-tight sm:text-xl">Roles</h1>
+      <h1 className="font-display text-lg font-semibold tracking-tight sm:text-xl">{tr('ppl.roles.title')}</h1>
 
       <TeamActivity />
 
       <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
-        <Panel title="Roles and access" description="Click a role to filter the staff list.">
+        <Panel title={tr('ppl.roles.accessTitle')} description={tr('ppl.roles.accessDesc')}>
           <ul className="-my-1 divide-y divide-[var(--border)]">
             <li className="flex items-center justify-between gap-3 py-2">
               <span className="flex items-center gap-2 text-sm font-medium">
                 <SiteIcon name="shield" size={14} className="text-[var(--brand)]" />
-                Owner
+                {tr('role.admin')}
               </span>
               <span className="text-end text-xs text-[var(--fg-muted)]">
-                Everything, incl. settings, roles and reports{owners ? ` · ${owners}` : ''}
+                {tr('ppl.roles.ownerAccess')}{owners ? ` · ${owners}` : ''}
               </span>
             </li>
             {ASSIGNABLE_ROLES.map((r) => {
@@ -348,7 +354,7 @@ export function Roles() {
                     )}
                   >
                     <span className="flex shrink-0 items-center gap-2 text-sm font-medium">
-                      {STAFF_ROLE_LABELS[r]}
+                      {roleText(r)}
                       <span className="rounded-full bg-[var(--bg-muted)] px-1.5 text-[11px] font-normal tabular-nums text-[var(--fg-muted)]">
                         {countFor(r)}
                       </span>
@@ -361,23 +367,23 @@ export function Roles() {
           </ul>
         </Panel>
 
-        <Panel title="New staff account" description="They sign in at /login and only see their role's pages.">
+        <Panel title={tr('ppl.roles.newTitle')} description={tr('ppl.roles.newDesc')}>
           <form onSubmit={onCreate} className="grid min-w-0 gap-3 sm:grid-cols-2">
             <Input
-              label="Name (optional)"
-              placeholder="Full name"
+              label={tr('ppl.roles.nameOpt')}
+              placeholder={tr('ppl.roles.fullName')}
               value={form.name}
               onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
               autoComplete="off"
             />
             <Select
-              label="Role"
+              label={tr('ppl.roles.role')}
               value={form.role}
               onChange={(e) => setForm((f) => ({ ...f, role: e.target.value as AssignableRole }))}
               options={ROLE_OPTIONS}
             />
             <Input
-              label="Email"
+              label={tr('ppl.col.email')}
               type="email"
               name="staff-email"
               placeholder="name@example.com"
@@ -388,12 +394,12 @@ export function Roles() {
             />
             <div className="relative">
               <Input
-                label="Password"
+                label={tr('ppl.roles.password')}
                 type={showPassword ? 'text' : 'password'}
                 name="staff-password"
-                placeholder={`At least ${STAFF_PASSWORD_MIN} characters`}
+                placeholder={tr('ppl.roles.atLeast', { min: STAFF_PASSWORD_MIN })}
                 minLength={STAFF_PASSWORD_MIN}
-                error={form.password && form.password.length < STAFF_PASSWORD_MIN ? `At least ${STAFF_PASSWORD_MIN} characters` : undefined}
+                error={form.password && form.password.length < STAFF_PASSWORD_MIN ? tr('ppl.roles.atLeast', { min: STAFF_PASSWORD_MIN }) : undefined}
                 value={form.password}
                 onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
                 required
@@ -404,14 +410,14 @@ export function Roles() {
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
                 className="absolute end-2 top-[2.1rem] rounded px-1.5 py-1 text-xs text-[var(--fg-muted)] hover:text-[var(--fg)]"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-label={showPassword ? tr('ppl.roles.hidePw') : tr('ppl.roles.showPw')}
               >
-                {showPassword ? 'Hide' : 'Show'}
+                {showPassword ? tr('ppl.roles.hide') : tr('ppl.roles.show')}
               </button>
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:col-span-2">
               <Button type="submit" className="w-full sm:w-auto" loading={createUser.isPending}>
-                <SiteIcon name="plus" size={16} /> Create account
+                <SiteIcon name="plus" size={16} /> {tr('ppl.roles.create')}
               </Button>
               <AccessChips role={form.role} className="text-[var(--fg-muted)]" />
             </div>
@@ -422,13 +428,13 @@ export function Roles() {
       <section className="min-w-0 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-sm font-semibold">
-            Staff
+            {tr('ppl.roles.staff')}
             <span className="text-xs font-normal text-[var(--fg-muted)]">
-              {roleFilter ? `${items.length} ${STAFF_ROLE_LABELS[roleFilter].toLowerCase()}` : `${allStaff.length} total`}
+              {roleFilter ? `${items.length} ${roleText(roleFilter).toLowerCase()}` : tr('ppl.roles.total', { count: allStaff.length })}
             </span>
             {roleFilter ? (
               <button type="button" className="text-xs font-normal text-[var(--brand-text)] hover:underline" onClick={() => setRoleFilter('')}>
-                Show all
+                {tr('ppl.roles.showAll')}
               </button>
             ) : null}
           </h2>
@@ -437,8 +443,8 @@ export function Roles() {
               <SiteIcon name="search" size={14} className="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-[var(--fg-muted)]" />
               <input
                 type="search"
-                aria-label="Search staff"
-                placeholder="Name or email"
+                aria-label={tr('ppl.roles.searchAria')}
+                placeholder={tr('ppl.roles.searchPh')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="h-9 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-input)] ps-8 pe-2.5 text-sm text-[var(--fg)] outline-none ring-brand"
@@ -479,16 +485,16 @@ export function Roles() {
                         loading={removeRole.isPending && removeRole.variables === u._id}
                         onClick={() => removeStaff(u)}
                       >
-                        Remove
+                        {tr('ppl.roles.remove')}
                       </Button>
                     </div>
-                    <p className="text-[11px] text-[var(--fg-muted)]">Joined {u.createdAt ? formatDate(u.createdAt) : '—'}</p>
+                    <p className="text-[11px] text-[var(--fg-muted)]">{tr('ppl.roles.joinedOn', { date: u.createdAt ? formatDate(u.createdAt) : '—' })}</p>
                   </li>
                 )
               })}
               {!items.length ? (
                 <li className="px-4 py-6 text-center text-sm text-[var(--fg-muted)]">
-                  {allStaff.length ? 'No staff match.' : 'No staff accounts yet.'}
+                  {allStaff.length ? tr('ppl.roles.noMatch') : tr('ppl.roles.none')}
                 </li>
               ) : null}
             </ul>
@@ -498,10 +504,10 @@ export function Roles() {
               <table className="w-full min-w-[680px] text-start text-sm">
                 <thead className="border-b border-[var(--border)] text-xs text-[var(--fg-muted)]">
                   <tr>
-                    <th className="px-3 py-2 font-medium">Staff</th>
-                    <th className="w-44 px-3 py-2 font-medium">Role</th>
-                    <th className="px-3 py-2 font-medium">Can open</th>
-                    <th className="px-3 py-2 font-medium">Joined</th>
+                    <th className="px-3 py-2 font-medium">{tr('ppl.roles.staff')}</th>
+                    <th className="w-44 px-3 py-2 font-medium">{tr('ppl.roles.role')}</th>
+                    <th className="px-3 py-2 font-medium">{tr('ppl.roles.canOpen')}</th>
+                    <th className="px-3 py-2 font-medium">{tr('ppl.roles.joined')}</th>
                     <th className="px-3 py-2" />
                   </tr>
                 </thead>
@@ -520,7 +526,7 @@ export function Roles() {
                           {(ASSIGNABLE_ROLES as string[]).includes(u.role) ? <AccessChips role={u.role as AssignableRole} /> : null}
                         </td>
                         <td className="whitespace-nowrap px-3 py-2 text-[var(--fg-muted)]">{u.createdAt ? formatDate(u.createdAt) : '—'}</td>
-                        <td className="px-3 py-2 text-right">
+                        <td className="px-3 py-2 text-end">
                           <Button
                             size="sm"
                             variant="ghost"
@@ -529,7 +535,7 @@ export function Roles() {
                             loading={removeRole.isPending && removeRole.variables === u._id}
                             onClick={() => removeStaff(u)}
                           >
-                            Remove
+                            {tr('ppl.roles.remove')}
                           </Button>
                         </td>
                       </tr>
@@ -538,7 +544,7 @@ export function Roles() {
                   {!items.length ? (
                     <tr>
                       <td colSpan={5} className="px-4 py-6 text-center text-sm text-[var(--fg-muted)]">
-                        {allStaff.length ? 'No staff match.' : 'No staff accounts yet.'}
+                        {allStaff.length ? tr('ppl.roles.noMatch') : tr('ppl.roles.none')}
                       </td>
                     </tr>
                   ) : null}
@@ -553,21 +559,23 @@ export function Roles() {
 
       <ConfirmDialog
         open={Boolean(roleChange)}
-        title={roleChange ? `Change ${roleChange.user.name || roleChange.user.email} to ${STAFF_ROLE_LABELS[roleChange.role]}?` : ''}
+        title={roleChange ? tr('ppl.roles.changeTitle', { name: roleChange.user.name || roleChange.user.email, role: roleText(roleChange.role) }) : ''}
         description={
           roleChange
-            ? `They will be able to open: ${roleAccess(roleChange.role)
-                .map((a) => `${a.label}${a.viewOnly ? ' (view only)' : ''}`)
-                .join(', ')}. Pages of their current role close for them on their next page load.`
+            ? tr('ppl.roles.changeDesc', {
+                areas: roleAccess(roleChange.role)
+                  .map((a) => `${a.label}${a.viewOnly ? ` (${tr('ppl.roles.viewOnly')})` : ''}`)
+                  .join(', '),
+              })
             : ''
         }
-        confirmLabel="Change role"
+        confirmLabel={tr('ppl.roles.changeRole')}
         loading={changeRole.isPending}
         onClose={() => setRoleChange(null)}
         onConfirm={() => roleChange && changeRole.mutate({ id: roleChange.user._id, role: roleChange.role })}
       />
 
-      <Modal open={Boolean(passwordFor)} onClose={() => setPasswordFor(null)} title={`New password for ${passwordFor?.name || passwordFor?.email || ''}`} size="sm">
+      <Modal open={Boolean(passwordFor)} onClose={() => setPasswordFor(null)} title={tr('ppl.roles.pwTitle', { name: passwordFor?.name || passwordFor?.email || '' })} size="sm">
         <form
           className="space-y-3"
           onSubmit={(e) => {
@@ -576,10 +584,10 @@ export function Roles() {
           }}
         >
           <p className="text-sm text-[var(--fg-muted)]">
-            Staff cannot change their own password. Choose a new one (at least {STAFF_PASSWORD_MIN} characters) and give it to them; they are signed out and use it from their next sign-in.
+            {tr('ppl.roles.pwHelp', { min: STAFF_PASSWORD_MIN })}
           </p>
           <label className="flex flex-col gap-1.5 text-sm">
-            <span className="font-medium">New password</span>
+            <span className="font-medium">{tr('ppl.roles.newPw')}</span>
             <span className="relative">
               <input
                 type={showNewPassword ? 'text' : 'password'}
@@ -595,41 +603,41 @@ export function Roles() {
                 onClick={() => setShowNewPassword((v) => !v)}
                 className="absolute end-2 top-1/2 -translate-y-1/2 px-2 text-xs text-[var(--fg-muted)] hover:text-[var(--fg)]"
               >
-                {showNewPassword ? 'Hide' : 'Show'}
+                {showNewPassword ? tr('ppl.roles.hide') : tr('ppl.roles.show')}
               </button>
             </span>
             {newPassword && newPassword.length < STAFF_PASSWORD_MIN ? (
-              <span className="text-xs text-[var(--danger)]">{STAFF_PASSWORD_MIN - newPassword.length} more characters</span>
+              <span className="text-xs text-[var(--danger)]">{tr('ppl.roles.moreChars', { count: STAFF_PASSWORD_MIN - newPassword.length })}</span>
             ) : null}
           </label>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setPasswordFor(null)}>
-              Cancel
+              {tr('ppl.cancel')}
             </Button>
             <Button type="submit" loading={setPassword.isPending} disabled={newPassword.length < STAFF_PASSWORD_MIN}>
-              Save password
+              {tr('ppl.roles.savePw')}
             </Button>
           </div>
         </form>
       </Modal>
       <ConfirmDialog
         open={Boolean(existingAccount)}
-        title="This email already has an account"
+        title={tr('ppl.roles.existsTitle')}
         description={
           existingAccount
-            ? `${existingAccount.user.name || existingAccount.user.email} already has an account (a customer, or staff you removed). Give it the ${STAFF_ROLE_LABELS[existingAccount.role as StaffRole] ?? existingAccount.role} role? They keep their own password; if they forgot it they can use "Forgot password" at sign-in.`
+            ? tr('ppl.roles.existsDesc', { name: existingAccount.user.name || existingAccount.user.email, role: roleText(existingAccount.role) })
             : ''
         }
-        confirmLabel="Give the role"
+        confirmLabel={tr('ppl.roles.giveRole')}
         loading={giveRole.isPending}
         onClose={() => setExistingAccount(null)}
         onConfirm={() => existingAccount && giveRole.mutate(existingAccount)}
       />
       <ConfirmDialog
         open={Boolean(removeTarget)}
-        title="Remove staff access?"
-        description={removeTarget ? `${removeTarget.name || removeTarget.email} loses admin access. The account stays as a normal customer account; to bring them back, create the account again with the same email and you will be offered to give it the role.` : ''}
-        confirmLabel="Remove access"
+        title={tr('ppl.roles.removeTitle')}
+        description={removeTarget ? tr('ppl.roles.removeDesc', { name: removeTarget.name || removeTarget.email }) : ''}
+        confirmLabel={tr('ppl.roles.removeAccess')}
         loading={removeRole.isPending}
         onClose={() => setRemoveTarget(null)}
         onConfirm={() => {

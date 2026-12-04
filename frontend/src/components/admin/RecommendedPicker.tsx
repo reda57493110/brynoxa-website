@@ -6,6 +6,7 @@ import { SafeImage } from '@/components/ui/SafeImage'
 import { SiteIcon } from '@/components/ui/SiteIcon'
 import { formatCurrency } from '@/lib/format'
 import { toPicked, type PickedProduct } from '@/lib/recommended'
+import { useAdminT } from '@/store/adminLangStore'
 
 const MAX_PICKS = 12
 
@@ -26,6 +27,7 @@ export function RecommendedPicker({
   onOnlyChange: (next: boolean) => void
   excludeId?: string
 }) {
+  const tr = useAdminT()
   const [query, setQuery] = useState('')
   const q = useDeferredValue(query.trim())
   const full = value.length >= MAX_PICKS
@@ -48,10 +50,9 @@ export function RecommendedPicker({
   return (
     <div className="sm:col-span-2 space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-muted)]/30 p-4">
       <div>
-        <p className="text-sm font-medium">Complete your setup — your picks</p>
+        <p className="text-sm font-medium">{tr('pe.rp.title')}</p>
         <p className="mt-0.5 text-xs text-[var(--fg-muted)]">
-          Shown first on this product's page, in this order. Automatic suggestions fill the remaining spots
-          (8 in total) unless you turn them off below. Hidden or out-of-category products are skipped.
+          {tr('pe.rp.desc')}
         </p>
       </div>
 
@@ -68,10 +69,10 @@ export function RecommendedPicker({
                 <span className="block truncate text-sm font-medium">{p.name}</span>
                 <span className="block truncate text-xs text-[var(--fg-muted)]">
                   {p.sku} · {formatCurrency(p.price)}
-                  {!p.isActive ? ' · hidden (not shown)' : p.stock <= 0 ? ' · out of stock' : ''}
+                  {!p.isActive ? ` · ${tr('pe.rp.hiddenNotShown')}` : p.stock <= 0 ? ` · ${tr('pe.rp.outOfStock')}` : ''}
                 </span>
               </span>
-              <button type="button" className={iconBtn} disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move up">
+              <button type="button" className={iconBtn} disabled={i === 0} onClick={() => move(i, -1)} aria-label={tr('pe.cs.moveUp')}>
                 <SiteIcon name="chevron" size={15} />
               </button>
               <button
@@ -79,7 +80,7 @@ export function RecommendedPicker({
                 className={iconBtn}
                 disabled={i === value.length - 1}
                 onClick={() => move(i, 1)}
-                aria-label="Move down"
+                aria-label={tr('pe.cs.moveDown')}
               >
                 <SiteIcon name="chevron-down" size={15} />
               </button>
@@ -87,7 +88,7 @@ export function RecommendedPicker({
                 type="button"
                 className={iconBtn}
                 onClick={() => onChange(value.filter((x) => x._id !== p._id))}
-                aria-label={`Remove ${p.name}`}
+                aria-label={tr('pe.cs.removeItem', { name: p.name })}
               >
                 <SiteIcon name="close" size={15} />
               </button>
@@ -95,13 +96,13 @@ export function RecommendedPicker({
           ))}
         </ol>
       ) : (
-        <p className="text-xs text-[var(--fg-muted)]">No picks yet — suggestions are chosen automatically.</p>
+        <p className="text-xs text-[var(--fg-muted)]">{tr('pe.rp.noPicks')}</p>
       )}
 
       <div>
         <Input
-          label={full ? `Maximum ${MAX_PICKS} picks reached` : 'Add a product'}
-          placeholder="Search by name or SKU…"
+          label={full ? tr('pe.rp.max', { max: MAX_PICKS }) : tr('pe.rp.addProduct')}
+          placeholder={tr('pe.rp.searchPh')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           disabled={full}
@@ -109,7 +110,7 @@ export function RecommendedPicker({
         {q.length >= 2 && !full ? (
           <ul className="mt-2 max-h-72 space-y-1 overflow-y-auto">
             {results.isLoading ? (
-              <li className="px-2 py-1.5 text-xs text-[var(--fg-muted)]">Searching…</li>
+              <li className="px-2 py-1.5 text-xs text-[var(--fg-muted)]">{tr('pe.vp.searching')}</li>
             ) : options.length ? (
               options.map((p) => (
                 <li key={p._id}>
@@ -133,7 +134,7 @@ export function RecommendedPicker({
                 </li>
               ))
             ) : (
-              <li className="px-2 py-1.5 text-xs text-[var(--fg-muted)]">No matching products.</li>
+              <li className="px-2 py-1.5 text-xs text-[var(--fg-muted)]">{tr('pe.rp.noMatch')}</li>
             )}
           </ul>
         ) : null}
@@ -142,9 +143,9 @@ export function RecommendedPicker({
       <label className="flex cursor-pointer items-start gap-3">
         <input type="checkbox" className="mt-1" checked={only} onChange={(e) => onOnlyChange(e.target.checked)} />
         <span>
-          <span className="block text-sm font-medium">Show only my picks</span>
+          <span className="block text-sm font-medium">{tr('pe.rp.onlyMine')}</span>
           <span className="mt-0.5 block text-xs text-[var(--fg-muted)]">
-            No automatic suggestions for this product. With no picks, the section is hidden.
+            {tr('pe.rp.onlyMineHint')}
           </span>
         </span>
       </label>

@@ -19,6 +19,7 @@ import { BUILT_IN_SOCIAL } from '@/lib/site'
 import type { StoreSettings } from '@/types'
 import { SaveBar, SettingsCard } from './SettingsUi'
 import { useReportDirty } from './dirty'
+import { useAdminT } from '@/store/adminLangStore'
 
 const formOf = (s?: StoreSettings): SiteContact => {
   const saved = { ...EMPTY_SITE_CONTACT, ...(s?.siteContact ?? {}) }
@@ -46,6 +47,7 @@ const cleaned = (f: SiteContact): SiteContact => ({
  * Contact, Help, WhatsApp buttons, delivery slips) and the business details of the legal pages.
  */
 export function ContactSettings({ settings }: { settings?: StoreSettings }) {
+  const tr = useAdminT()
   const qc = useQueryClient()
   const [form, setForm] = useState<SiteContact>(() => formOf(settings))
   const reset = useCallback(() => setForm(formOf(settings)), [settings])
@@ -54,12 +56,12 @@ export function ContactSettings({ settings }: { settings?: StoreSettings }) {
 
   const errors: Partial<Record<keyof SiteContact, string>> = {}
   for (const k of ['whatsapp', 'phone'] as const) {
-    if (form[k].trim() && !normalizePhone(form[k])) errors[k] = 'A full number, e.g. 06 12 34 56 78'
+    if (form[k].trim() && !normalizePhone(form[k])) errors[k] = tr('set.ct.errPhone')
   }
   for (const k of SOCIAL_KEYS) {
-    if (form[k].trim() && !normalizeSocialUrl(k, form[k])) errors[k] = `An address on ${SOCIAL_HOSTS[k][0]}`
+    if (form[k].trim() && !normalizeSocialUrl(k, form[k])) errors[k] = tr('set.ct.errSocial', { host: SOCIAL_HOSTS[k][0] })
   }
-  if (form.ice.trim() && !/^\d{9,20}$/.test(form.ice.replace(/\s/g, ''))) errors.ice = 'Digits only (15 digits)'
+  if (form.ice.trim() && !/^\d{9,20}$/.test(form.ice.replace(/\s/g, ''))) errors.ice = tr('set.ct.errIce')
   const invalid = Object.values(errors).some(Boolean)
 
   const saved = cleaned(formOf(settings))
@@ -72,27 +74,27 @@ export function ContactSettings({ settings }: { settings?: StoreSettings }) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-settings'] })
       qc.invalidateQueries({ queryKey: ['settings'] })
-      toast.success('Contact details saved — the shop shows them now')
+      toast.success(tr('set.ct.saved'))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
 
-  const footer = <SaveBar dirty={dirty} saving={save.isPending} invalid={invalid} error={invalid ? 'Fix the highlighted fields' : undefined} onReset={reset} onSave={() => save.mutate()} />
+  const footer = <SaveBar dirty={dirty} saving={save.isPending} invalid={invalid} error={invalid ? tr('set.ct.fixFields') : undefined} onReset={reset} onSave={() => save.mutate()} />
 
   return (
     <>
       <SettingsCard
-        title="How customers reach you"
-        description="Shown in the footer, Contact, Help, the WhatsApp buttons and on delivery slips. Empty = the built-in number. The email shown is General → Support email."
+        title={tr('set.ct.reachTitle')}
+        description={tr('set.ct.reachDesc')}
         footer={footer}
       >
         <div className="grid gap-3 sm:grid-cols-2">
-          <Input label="WhatsApp number" inputMode="tel" placeholder="07 79 31 80 61" value={form.whatsapp} maxLength={30} onChange={(e) => set('whatsapp', e.target.value)} error={errors.whatsapp} />
-          <Input label="Phone (calls)" inputMode="tel" placeholder="Same as WhatsApp" value={form.phone} maxLength={30} onChange={(e) => set('phone', e.target.value)} error={errors.phone} />
+          <Input label={tr('set.ct.whatsapp')} inputMode="tel" placeholder="07 79 31 80 61" value={form.whatsapp} maxLength={30} onChange={(e) => set('whatsapp', e.target.value)} error={errors.whatsapp} />
+          <Input label={tr('set.ct.phone')} inputMode="tel" placeholder={tr('set.ct.phonePh')} value={form.phone} maxLength={30} onChange={(e) => set('phone', e.target.value)} error={errors.phone} />
         </div>
         <div className="mt-4">
-          <p className="text-sm font-medium">Social pages</p>
-          <p className="text-[11px] text-[var(--fg-muted)]">Paste the address of your page. Empty = no icon for it. Shown in the footer and on Contact.</p>
+          <p className="text-sm font-medium">{tr('set.ct.social')}</p>
+          <p className="text-[11px] text-[var(--fg-muted)]">{tr('set.ct.socialHint')}</p>
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
             {SOCIAL_KEYS.map((k) => (
               <div key={k} className="flex items-start gap-2">
@@ -117,15 +119,15 @@ export function ContactSettings({ settings }: { settings?: StoreSettings }) {
       </SettingsCard>
 
       <SettingsCard
-        title="Business details"
-        description="Shown on the Terms of Sale and Privacy Policy pages. Empty fields are hidden — fill them in once the business is registered."
+        title={tr('set.ct.bizTitle')}
+        description={tr('set.ct.bizDesc')}
         footer={footer}
       >
         <div className="grid gap-3 sm:grid-cols-2">
-          <Input label="Business name" placeholder="Brynoxa" value={form.businessName} maxLength={120} onChange={(e) => set('businessName', e.target.value)} />
-          <Input label="Registered address" value={form.address} maxLength={300} onChange={(e) => set('address', e.target.value)} />
+          <Input label={tr('set.ct.bizName')} placeholder="Brynoxa" value={form.businessName} maxLength={120} onChange={(e) => set('businessName', e.target.value)} />
+          <Input label={tr('set.ct.address')} value={form.address} maxLength={300} onChange={(e) => set('address', e.target.value)} />
           <Input label="ICE" inputMode="numeric" value={form.ice} maxLength={30} onChange={(e) => set('ice', e.target.value)} error={errors.ice} />
-          <Input label="RC (number and city)" placeholder="RC 12345 Casablanca" value={form.rc} maxLength={60} onChange={(e) => set('rc', e.target.value)} />
+          <Input label={tr('set.ct.rc')} placeholder="RC 12345 Casablanca" value={form.rc} maxLength={60} onChange={(e) => set('rc', e.target.value)} />
         </div>
       </SettingsCard>
     </>

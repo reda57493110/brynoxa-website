@@ -24,18 +24,21 @@ import { toast } from '@/store/toastStore'
 import { useAuthStore } from '@/store/authStore'
 import { hasPermission } from '@/lib/permissions'
 import { cn } from '@/lib/cn'
+import { useAdminT } from '@/store/adminLangStore'
+import { at } from '@/i18n/admin'
 import type { CustomerProfile as Profile, CustomerUpdatePayload, WholesaleReviewPayload } from '@/types'
 
 const TABS = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'orders', label: 'Orders & sales' },
-  { id: 'profit', label: 'Profitability' },
-  { id: 'payments', label: 'Payments' },
-  { id: 'activity', label: 'Activity' },
+  { id: 'overview', get label() { return at('ppl.tab.overview') } },
+  { id: 'orders', get label() { return at('ppl.tab.orders') } },
+  { id: 'profit', get label() { return at('ppl.tab.profit') } },
+  { id: 'payments', get label() { return at('ppl.tab.payments') } },
+  { id: 'activity', get label() { return at('ppl.tab.activity') } },
 ] as const
 type TabId = (typeof TABS)[number]['id']
 
 export function CustomerProfile() {
+  const tr = useAdminT()
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const qc = useQueryClient()
@@ -102,7 +105,7 @@ export function CustomerProfile() {
     onSuccess: (data, isActive) => {
       afterChange(data)
       qc.invalidateQueries({ queryKey: ['admin-dashboard'] })
-      toast.success(isActive ? 'Customer enabled' : 'Customer disabled')
+      toast.success(isActive ? tr('cust.enabled') : tr('cust.disabled'))
       setConfirm(null)
     },
     onError: (e) => toast.error(getErrorMessage(e)),
@@ -115,7 +118,7 @@ export function CustomerProfile() {
       qc.invalidateQueries({ queryKey: ['admin-customer-summary'] })
       qc.invalidateQueries({ queryKey: ['admin-dashboard'] })
       qc.removeQueries({ queryKey: ['admin-customer', id] })
-      toast.success('Customer deleted')
+      toast.success(tr('ppl.deleted'))
       navigate('/admin/customers')
     },
     onError: (e) => toast.error(getErrorMessage(e)),
@@ -155,7 +158,7 @@ export function CustomerProfile() {
 
   const backLink = (
     <Link to="/admin/customers" className="inline-flex items-center gap-1 text-sm text-[var(--fg-muted)] hover:text-[var(--fg)]">
-      <SiteIcon name="arrow-left" size={14} /> Customers
+      <SiteIcon name="arrow-left" size={14} /> {tr('cust.title')}
     </Link>
   )
 
@@ -173,7 +176,7 @@ export function CustomerProfile() {
     return (
       <div className="space-y-4">
         {backLink}
-        <QueryErrorState title="Could not load this customer" onRetry={() => profile.refetch()} />
+        <QueryErrorState title={tr('ppl.loadError')} onRetry={() => profile.refetch()} />
       </div>
     )
   }
@@ -199,7 +202,7 @@ export function CustomerProfile() {
           <div className="mt-2 flex flex-wrap gap-1.5">
             <TypeBadge type={c.customerType} tierName={c.tier?.name} />
             <StatusBadge status={c.status} />
-            {c.isGuest ? <Badge variant="muted">Guest</Badge> : null}
+            {c.isGuest ? <Badge variant="muted">{tr('cust.guest')}</Badge> : null}
             {c.segments.map((s) => (
               <Badge key={s} variant="default">
                 {SEGMENT_LABELS[s] ?? s}
@@ -208,7 +211,7 @@ export function CustomerProfile() {
           </div>
           {c.inactive ? (
             <p className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-[color-mix(in_srgb,var(--warning)_14%,transparent)] px-3 py-1.5 text-xs text-[var(--warning)]">
-              <SiteIcon name="alert" size={14} /> Inactive for {c.daysInactive} days (threshold {c.inactiveDays} days)
+              <SiteIcon name="alert" size={14} /> {tr('ppl.inactiveFor', { days: c.daysInactive, limit: c.inactiveDays })}
             </p>
           ) : null}
         </div>
@@ -218,13 +221,13 @@ export function CustomerProfile() {
             to={`/admin/emails?to=${encodeURIComponent(c.email)}`}
             className="inline-flex h-9 items-center gap-2 rounded-full border border-[var(--border)] px-3 text-sm hover:border-[var(--brand)] hover:text-[var(--brand-text)]"
           >
-            <SiteIcon name="mail" size={14} /> Email customer
+            <SiteIcon name="mail" size={14} /> {tr('ppl.emailCustomer')}
           </Link>
           ) : null}
           {canRecordDeposit ? (
             <>
               <Button size="sm" variant="outline" onClick={() => setRecording(true)}>
-                <SiteIcon name="banknote" size={14} /> Record deposit
+                <SiteIcon name="banknote" size={14} /> {tr('ppl.recordDeposit')}
               </Button>
               <RecordDepositDialog open={recording} onClose={() => setRecording(false)} customer={{ id, name: c.name, email: c.email }} />
             </>
@@ -234,7 +237,7 @@ export function CustomerProfile() {
               {c.isActive && shownEmail(c.email) ? (
                 <>
                   <Button size="sm" variant="outline" onClick={() => setPasswordLink(true)}>
-                    <SiteIcon name="shield" size={14} /> Password reset link
+                    <SiteIcon name="shield" size={14} /> {tr('ppl.resetLink')}
                   </Button>
                   <PasswordLinkDialog
                     open={passwordLink}
@@ -244,10 +247,10 @@ export function CustomerProfile() {
                 </>
               ) : null}
               <Button size="sm" variant="outline" onClick={() => setConfirm('toggle')}>
-                {c.isActive ? 'Disable' : 'Enable'}
+                {c.isActive ? tr('cust.disable') : tr('cust.enable')}
               </Button>
               <Button size="sm" variant="outline" className="text-[var(--danger)]" onClick={() => setConfirm('delete')}>
-                <SiteIcon name="trash" size={14} /> Delete
+                <SiteIcon name="trash" size={14} /> {tr('ppl.delete')}
               </Button>
             </>
           ) : null}
@@ -259,7 +262,7 @@ export function CustomerProfile() {
       {/* Tabs */}
       <div
         role="tablist"
-        aria-label="Customer sections"
+        aria-label={tr('ppl.sectionsAria')}
         className="-mx-3 flex gap-1 overflow-x-auto border-b border-[var(--border)] px-3 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
       >
         {TABS.map((t, i) => (
@@ -312,22 +315,22 @@ export function CustomerProfile() {
 
       <ConfirmDialog
         open={confirm === 'toggle'}
-        title={c.isActive ? 'Disable this customer?' : 'Enable this customer?'}
+        title={c.isActive ? tr('cust.disableTitle') : tr('cust.enableTitle')}
         description={
           c.isActive
-            ? `${c.name} will be signed out and unable to sign in. Orders are not affected.`
-            : `${c.name} will be able to sign in and order again.`
+            ? tr('cust.disableDesc', { name: c.name })
+            : tr('cust.enableDesc', { name: c.name })
         }
-        confirmLabel={c.isActive ? 'Disable' : 'Enable'}
+        confirmLabel={c.isActive ? tr('cust.disable') : tr('cust.enable')}
         loading={toggleMut.isPending}
         onClose={() => setConfirm(null)}
         onConfirm={() => toggleMut.mutate(!c.isActive)}
       />
       <DeleteWithReason
         open={confirm === 'delete'}
-        title="Delete this customer account?"
-        description={`This permanently deletes ${c.name}'s account and wishlist. Orders and financial records are kept.`}
-        confirmLabel="Delete account"
+        title={tr('ppl.deleteTitle')}
+        description={tr('ppl.deleteDesc', { name: c.name })}
+        confirmLabel={tr('ppl.deleteAccount')}
         loading={removeMut.isPending}
         onClose={() => setConfirm(null)}
         onConfirm={(reason) => removeMut.mutate(reason)}

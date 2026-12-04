@@ -59,5 +59,5 @@ test('writing as a business: company required, details kept, shown in the Inbox'
   assert.ok(page.includes("const business = topic === 'bulk'") && page.includes('role="radiogroup"'), 'Customer / Business switch');
   assert.ok(page.includes("if (business && company.trim().length < 2) next.company = t('contact.errCompany')"));
   const inbox = fs.readFileSync(path.join(ROOT, 'frontend/src/pages/admin/Messages.tsx'), 'utf8');
-  assert.ok(inbox.includes("['Company', m.business.company]"));
+  assert.ok(inbox.includes("[tr('mkt.msg.company'), m.business.company]") && fs.readFileSync(path.join(ROOT, 'frontend/src/i18n/adminText/marketing.ts'), 'utf8').includes("'mkt.msg.company': 'Company'"));
 });

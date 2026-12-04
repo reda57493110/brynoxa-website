@@ -18,8 +18,10 @@ import { QueryErrorState } from '@/components/ui/QueryErrorState'
 import { SiteIcon } from '@/components/ui/SiteIcon'
 import { Spinner } from '@/components/ui/Spinner'
 import { formatCurrency, formatDate, formatDateTime } from '@/lib/format'
+import { useAdminT } from '@/store/adminLangStore'
 
 export function InventoryRepair() {
+  const tr = useAdminT()
   const { id = '' } = useParams()
   const repair = useQuery({
     queryKey: ['admin-inventory', 'repair', id],
@@ -34,16 +36,16 @@ export function InventoryRepair() {
       </div>
     )
   }
-  if (repair.isError) return <QueryErrorState title="Could not load this repair" onRetry={() => repair.refetch()} />
+  if (repair.isError) return <QueryErrorState title={tr('ops.rep.loadError')} onRetry={() => repair.refetch()} />
   const r = repair.data
   const final = typeof r.finalProduct === 'object' ? r.finalProduct : null
   const qcOpen = !r.closed && (r.status === 'repair-completed' || r.status === 'qc-pending')
 
   const facts: { label: string; value: ReactNode }[] = [
-    { label: 'Serial', value: r.serial ? <span className="font-mono text-xs">{r.serial}</span> : '—' },
-    { label: 'Qty', value: r.qty },
+    { label: tr('ops.col.serial'), value: r.serial ? <span className="font-mono text-xs">{r.serial}</span> : '—' },
+    { label: tr('ops.qty'), value: r.qty },
     {
-      label: 'Source',
+      label: tr('ops.col.source'),
       value: (
         <>
           {REPAIR_SOURCE_LABELS[r.source]}
@@ -51,22 +53,22 @@ export function InventoryRepair() {
             <>
               {' · '}
               <Link to={`/admin/inventory/returns/${r.customerReturn}`} className="text-[var(--brand-text)] hover:underline">
-                view return
+                {tr('ops.rep.viewReturn')}
               </Link>
             </>
           ) : null}
         </>
       ),
     },
-    { label: 'Opened', value: formatDate(r.createdAt) },
-    { label: 'Technician', value: r.technician || '—' },
-    { label: 'Repair cost', value: formatCurrency(r.cost || 0) },
+    { label: tr('ops.rep.opened'), value: formatDate(r.createdAt) },
+    { label: tr('ops.col.technician'), value: r.technician || '—' },
+    { label: tr('ops.rep.repairCost'), value: formatCurrency(r.cost || 0) },
   ]
 
   return (
     <div className="min-w-0 space-y-4 sm:space-y-6">
       <Link to="/admin/inventory/repairs" className="inline-flex items-center gap-1 text-sm text-[var(--fg-muted)] hover:text-[var(--fg)]">
-        <SiteIcon name="arrow-left" size={14} /> Repairs
+        <SiteIcon name="arrow-left" size={14} /> {tr('ops.rep.title')}
       </Link>
       <AdminHeader
         title={r.name}
@@ -74,14 +76,14 @@ export function InventoryRepair() {
         actions={
           <>
             <Badge variant={repairStatusVariant(r.status)}>{REPAIR_STATUS_LABELS[r.status]}</Badge>
-            <Badge variant={r.closed ? 'muted' : 'brand'}>{r.closed ? 'Closed' : 'Open'}</Badge>
+            <Badge variant={r.closed ? 'muted' : 'brand'}>{r.closed ? tr('ops.rep.closed') : tr('ops.rep.open')}</Badge>
           </>
         }
       />
 
       <section className={`${invCard} space-y-3 p-3 sm:p-5`}>
         <Link to={`/admin/inventory/products/${r.product}`} className="inline-flex items-center gap-1 text-sm text-[var(--brand-text)] hover:underline">
-          <SiteIcon name="warehouse" size={14} /> Product stock
+          <SiteIcon name="warehouse" size={14} /> {tr('ops.rep.productStock')}
         </Link>
         <dl className="grid min-w-0 grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
           {facts.map((f) => (
@@ -92,25 +94,25 @@ export function InventoryRepair() {
           ))}
         </dl>
         <div className="text-sm">
-          <p className="text-xs text-[var(--fg-muted)]">Reported fault</p>
+          <p className="text-xs text-[var(--fg-muted)]">{tr('ops.rep.reportedFault')}</p>
           <p className="break-words">{r.reportedFault}</p>
         </div>
         {r.diagnosis ? (
           <div className="text-sm">
-            <p className="text-xs text-[var(--fg-muted)]">Diagnosis</p>
+            <p className="text-xs text-[var(--fg-muted)]">{tr('ops.rep.diagnosis')}</p>
             <p className="break-words">{r.diagnosis}</p>
           </div>
         ) : null}
         {r.partsReplaced.length ? (
           <div className="text-sm">
-            <p className="text-xs text-[var(--fg-muted)]">Parts replaced</p>
+            <p className="text-xs text-[var(--fg-muted)]">{tr('ops.rep.parts')}</p>
             <p className="break-words">{r.partsReplaced.join(', ')}</p>
           </div>
         ) : null}
         {r.closed ? (
           <div className="rounded-lg bg-[var(--bg-muted)] px-3 py-2 text-sm">
             <p>
-              QC <strong>{r.qcResult === 'passed' ? 'passed' : 'failed'}</strong>
+              {tr('ops.rep.qc')} <strong>{r.qcResult === 'passed' ? tr('ops.rep.qcPassed') : tr('ops.rep.qcFailed')}</strong>
               {r.finalStatus ? ` → ${FINAL_STATUS_LABELS[r.finalStatus]}` : ''}
               {final ? (
                 <>
@@ -132,7 +134,7 @@ export function InventoryRepair() {
       {!r.closed ? (
         <>
           <p className="rounded-lg border border-dashed border-[var(--border)] px-3 py-2 text-xs text-[var(--fg-muted)]">
-            A repaired unit only becomes sellable after passing QC with approval. Its repair cost is added to the unit's value.
+            {tr('ops.rep.info')}
           </p>
           <section className={`${invCard} p-3 sm:p-5`}>
             <RepairWorkForm key={r.updatedAt} repair={r} />
@@ -142,13 +144,13 @@ export function InventoryRepair() {
               <RepairQcForm repair={r} />
             </section>
           ) : (
-            <p className="text-xs text-[var(--fg-muted)]">Set the status to "Repair completed" to run the quality check.</p>
+            <p className="text-xs text-[var(--fg-muted)]">{tr('ops.rep.setCompleted', { status: REPAIR_STATUS_LABELS['repair-completed'] })}</p>
           )}
         </>
       ) : null}
 
       <section className={`${invCard} p-3 sm:p-5`}>
-        <h2 className="font-semibold">History</h2>
+        <h2 className="font-semibold">{tr('ops.rep.history')}</h2>
         <ol className="mt-3 space-y-3 border-s border-[var(--border)] ps-4">
           {[...r.history].reverse().map((h, i) => (
             <li key={`${h.at}-${i}`} className="relative text-sm">

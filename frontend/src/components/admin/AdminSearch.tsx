@@ -12,6 +12,7 @@ import { formatCurrency } from '@/lib/format'
 import { orderStatusLabel } from '@/lib/admin'
 import { cn } from '@/lib/cn'
 import { useAuthStore } from '@/store/authStore'
+import { useAdminT } from '@/store/adminLangStore'
 
 type Hit = { key: string; icon: SiteIconName; title: string; detail?: string; to: string; image?: string; more?: boolean }
 type Group = { id: string; label: string; hits: Hit[]; loading?: boolean }
@@ -45,6 +46,66 @@ function rememberRecent(userId: string | undefined, hit: Hit) {
 /** The quick actions shown when nothing is typed yet (each only if the role can open it). */
 const QUICK = ['Add an order', 'Add a product', 'Return & refund', 'Record a deposit', 'Receive stock', 'Add an expense']
 
+/** Each page's name and hint in the admin language (its English name in lib/adminSearch is the id) */
+const PAGE_IDS = {
+  Dashboard: 'dashboard',
+  Orders: 'orders',
+  'Pending orders': 'pendingOrders',
+  'Delivered orders': 'deliveredOrders',
+  'Deposits & payments': 'depositsPayments',
+  Inbox: 'inbox',
+  Customers: 'customers',
+  Products: 'products',
+  Inventory: 'inventory',
+  Returns: 'returns',
+  Repairs: 'repairs',
+  'Stock movements': 'stockMovements',
+  'Complete your setup': 'completeYourSetup',
+  Profit: 'profit',
+  Expenses: 'expenses',
+  'Product costs': 'productCosts',
+  'Courier prices': 'courierPrices',
+  Analytics: 'analytics',
+  'Social media': 'socialMedia',
+  'Ads & campaigns': 'adsCampaigns',
+  Coupons: 'coupons',
+  'Push notifications': 'pushNotifications',
+  Emails: 'emails',
+  Settings: 'settings',
+  'General settings': 'generalSettings',
+  'Payment options': 'paymentOptions',
+  'Home page & shop header': 'homePageShopHeader',
+  'Contact & business': 'contactBusiness',
+  'Tracking codes': 'trackingCodes',
+  'Blocked phone numbers': 'blockedPhoneNumbers',
+  'Delivery prices': 'deliveryPrices',
+  Brands: 'brands',
+  'Catalog settings': 'catalogSettings',
+  'Inventory settings': 'inventorySettings',
+  'Customers & pricing': 'customersPricing',
+  'Automatic emails': 'automaticEmails',
+  Roles: 'roles',
+  Security: 'security',
+  'Edit a product': 'editAProduct',
+  'Change a price': 'changeAPrice',
+  'Add a product': 'addAProduct',
+  'Add an order': 'addAnOrder',
+  'Return & refund': 'returnRefund',
+  'Record a deposit': 'recordADeposit',
+  'Receive stock': 'receiveStock',
+  'Add an expense': 'addAnExpense',
+  'Add a coupon': 'addACoupon',
+  'Add a staff member': 'addAStaffMember',
+  'Send a push notification': 'sendAPushNotification',
+  'Change my password': 'changeMyPassword',
+  'Change home page deals': 'changeHomePageDeals',
+  'Set the delivery fee': 'setTheDeliveryFee',
+  'Change the WhatsApp number': 'changeTheWhatsappNumber',
+  'Add a category': 'addACategory',
+} as const
+type PageId = (typeof PAGE_IDS)[keyof typeof PAGE_IDS]
+const pageId = (label: string): PageId | undefined => (PAGE_IDS as Record<string, PageId>)[label]
+
 /** The words typed, after a short pause (no request per key press). */
 function useSettled(value: string, ms = 250) {
   const [settled, setSettled] = useState(value)
@@ -61,6 +122,7 @@ function useSettled(value: string, ms = 250) {
  * inbox messages and staff. Each group only for staff who can open it. ↑ ↓ to move, Enter to open.
  */
 export function AdminSearch() {
+  const tr = useAdminT()
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
@@ -87,14 +149,14 @@ export function AdminSearch() {
         className="hidden h-9 w-full max-w-md items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--fg-muted)] transition hover:border-[var(--brand)] md:flex"
       >
         <SiteIcon name="search" size={15} />
-        <span className="min-w-0 flex-1 truncate text-start">Search orders, customers, products, settings…</span>
+        <span className="min-w-0 flex-1 truncate text-start">{tr('set.s.placeholder')}</span>
         <kbd className="rounded-md border border-[var(--border)] px-1.5 py-0.5 text-[10px] font-semibold">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
       </button>
       {/* Phones: an icon */}
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="Search the admin"
+        aria-label={tr('set.s.aria')}
         className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-[var(--fg-muted)] hover:bg-[var(--bg-muted)] hover:text-[var(--fg)] md:hidden"
       >
         <SiteIcon name="search" size={17} />
@@ -105,6 +167,15 @@ export function AdminSearch() {
 }
 
 function SearchPanel({ onClose }: { onClose: () => void }) {
+  const tr = useAdminT()
+  const pageLabel = (p: (typeof ADMIN_PAGES)[number]) => {
+    const id = pageId(p.label)
+    return id ? tr(`set.q.${id}`) : p.label
+  }
+  const pageHint = (p: (typeof ADMIN_PAGES)[number]) => {
+    const id = pageId(p.label)
+    return id ? tr(`set.q.${id}.h`) : p.hint
+  }
   const navigate = useNavigate()
   const role = useAuthStore((s) => s.user?.role)
   const userId = useAuthStore((s) => s.user?._id)
@@ -168,27 +239,36 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
 
   const groups: Group[] = useMemo(() => {
     const words = searchText(lookup)
-    const pageHit = (p: (typeof ADMIN_PAGES)[number]) => ({ key: `page-${p.label}`, icon: p.icon, title: p.label, detail: p.hint, to: p.to })
+    const pageHit = (p: (typeof ADMIN_PAGES)[number]) => ({ key: `page-${p.label}`, icon: p.icon, title: pageLabel(p), detail: pageHint(p), to: p.to })
     const out: Group[] = []
     if (!query) {
       // Nothing typed yet: where you went last, and the usual jobs
       const mine = recent.filter((r) => can(r.to))
-      if (mine.length) out.push({ id: 'recent', label: 'Recent', hits: mine.map((r) => ({ ...r, key: `recent-${r.key}` })) })
+      if (mine.length) {
+        // A page opened before: its name in today's admin language
+        const named = (r: Recent) => {
+          const id = r.key.startsWith('page-') ? pageId(r.key.slice(5)) : undefined
+          return id ? { ...r, title: tr(`set.q.${id}`), detail: tr(`set.q.${id}.h`) } : r
+        }
+        out.push({ id: 'recent', label: tr('set.s.recent'), hits: mine.map((r) => ({ ...named(r), key: `recent-${r.key}` })) })
+      }
       out.push({
         id: 'quick',
-        label: 'Quick actions',
+        label: tr('set.s.quick'),
         hits: ADMIN_PAGES.filter((p) => QUICK.includes(p.label) && can(p.to)).map(pageHit),
       })
       return out
     }
-    const pages = matchPages(query).filter((p) => can(p.to)).slice(0, 5)
-    if (pages.length) out.push({ id: 'pages', label: 'Pages, settings & actions', hits: pages.map(pageHit) })
+    // Names and hints in the admin language are searched too
+    const searchable = ADMIN_PAGES.map((p) => ({ ...p, words: `${p.words} ${pageLabel(p)} ${pageHint(p)}` }))
+    const pages = matchPages(query, searchable).filter((p) => can(p.to)).slice(0, 5)
+    if (pages.length) out.push({ id: 'pages', label: tr('set.s.pages'), hits: pages.map(pageHit) })
     if (!ready) return out
     const seeAll = (label: string, to: string): Hit => ({ key: `more-${to}`, icon: 'search', title: label, to, more: true })
     if (can('/admin/orders'))
       out.push({
         id: 'orders',
-        label: 'Orders',
+        label: tr('set.s.orders'),
         loading: orders.isFetching && !orders.data,
         hits: (orders.data ?? []).map((o): Hit => ({
           key: `order-${o._id}`,
@@ -202,12 +282,12 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
             .filter(Boolean)
             .join(' · '),
           to: `/admin/orders/${o._id}`,
-        })).concat(orders.data && orders.data.length >= 5 ? [seeAll(`See all orders matching “${lookup}”`, `/admin/orders?q=${encodeURIComponent(lookup)}`)] : []),
+        })).concat(orders.data && orders.data.length >= 5 ? [seeAll(tr('set.s.allOrders', { q: lookup }), `/admin/orders?q=${encodeURIComponent(lookup)}`)] : []),
       })
     if (can('/admin/customers'))
       out.push({
         id: 'customers',
-        label: 'Customers',
+        label: tr('set.s.customers'),
         loading: customers.isFetching && !customers.data,
         hits: (customers.data ?? []).map((c): Hit => ({
           key: `customer-${c._id}`,
@@ -215,26 +295,26 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
           title: c.name,
           detail: [c.phone, c.email, c.companyName].filter(Boolean).join(' · '),
           to: `/admin/customers/${c._id}`,
-        })).concat(customers.data && customers.data.length >= 5 ? [seeAll(`See all customers matching “${lookup}”`, `/admin/customers?q=${encodeURIComponent(lookup)}`)] : []),
+        })).concat(customers.data && customers.data.length >= 5 ? [seeAll(tr('set.s.allCustomers', { q: lookup }), `/admin/customers?q=${encodeURIComponent(lookup)}`)] : []),
       })
     if (can('/admin/products'))
       out.push({
         id: 'products',
-        label: 'Products',
+        label: tr('set.s.products'),
         loading: products.isFetching && !products.data,
         hits: (products.data ?? []).map((p): Hit => ({
           key: `product-${p._id}`,
           icon: 'package',
           title: p.name,
-          detail: [p.sku, formatCurrency(p.price), `${p.stock} in stock`].filter(Boolean).join(' · '),
+          detail: [p.sku, formatCurrency(p.price), tr('set.s.inStock', { count: p.stock })].filter(Boolean).join(' · '),
           to: `/admin/products/${p._id}/edit`,
           image: (p.images?.find((i) => i.isPrimary) ?? p.images?.[0])?.url,
-        })).concat(products.data && products.data.length >= 5 ? [seeAll(`See all products matching “${lookup}”`, `/admin/products?q=${encodeURIComponent(lookup)}`)] : []),
+        })).concat(products.data && products.data.length >= 5 ? [seeAll(tr('set.s.allProducts', { q: lookup }), `/admin/products?q=${encodeURIComponent(lookup)}`)] : []),
       })
     if (can('/admin/coupons'))
       out.push({
         id: 'coupons',
-        label: 'Coupons',
+        label: tr('set.s.coupons'),
         loading: coupons.isFetching && !coupons.data,
         hits: (coupons.data ?? [])
           .filter((c) => searchText(c.code).includes(words))
@@ -243,14 +323,14 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
             key: `coupon-${c._id}`,
             icon: 'ticket',
             title: c.code,
-            detail: c.type === 'percent' ? `${c.value}% off` : c.type === 'fixed' ? `${formatCurrency(c.value)} off` : 'Special prices',
+            detail: c.type === 'percent' ? tr('set.s.pctOff', { value: c.value }) : c.type === 'fixed' ? tr('set.s.amountOff', { value: formatCurrency(c.value) }) : tr('set.s.special'),
             to: '/admin/coupons',
           })),
       })
     if (can('/admin/messages'))
       out.push({
         id: 'messages',
-        label: 'Inbox',
+        label: tr('set.s.inbox'),
         loading: messages.isFetching && !messages.data,
         hits: (messages.data ?? [])
           .filter((m) => searchText(`${m.name} ${m.email} ${m.subject} ${m.message}`).includes(words))
@@ -260,7 +340,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
     if (can('/admin/roles'))
       out.push({
         id: 'staff',
-        label: 'Staff',
+        label: tr('set.s.staff'),
         loading: staff.isFetching && !staff.data,
         hits: (staff.data ?? []).map((u) => ({ key: `staff-${u._id}`, icon: 'shield', title: u.name, detail: `${u.email} · ${u.role}`, to: `/admin/roles/${u._id}` })),
       })
@@ -289,7 +369,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-0 z-[80] flex items-start justify-center bg-black/50 px-3 pt-[8vh] backdrop-blur-sm sm:pt-[12vh]" onMouseDown={onClose}>
       <div
         role="dialog"
-        aria-label="Search the admin"
+        aria-label={tr('set.s.aria')}
         className="flex max-h-[78vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--fg)] shadow-soft-lg"
         onMouseDown={(e) => e.stopPropagation()}
       >
@@ -312,8 +392,8 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
                 go(flat[active])
               }
             }}
-            placeholder="Search or type what you want to do (e.g. edit product, refund, 06…)"
-            aria-label="Search"
+            placeholder={tr('set.s.inputPh')}
+            aria-label={tr('set.s.inputAria')}
             className="h-14 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-[var(--fg-muted)]"
           />
           {searching && q.trim().length >= 2 ? <Spinner size="sm" /> : null}
@@ -327,7 +407,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
             <section key={g.id} className="mb-1">
               <p className="px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--fg-muted)]">{g.label}</p>
               {g.loading && !g.hits.length ? (
-                <p className="px-2 py-2 text-sm text-[var(--fg-muted)]">Searching…</p>
+                <p className="px-2 py-2 text-sm text-[var(--fg-muted)]">{tr('set.s.searching')}</p>
               ) : (
                 g.hits.map((hit) => {
                   index += 1
@@ -341,18 +421,15 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
           ))}
           {q.trim().length >= 2 && !searching && !flat.length ? (
             <Empty>
-              Nothing found for “{q.trim()}”.
-              <span className="mt-1 block text-xs">
-                Try an order number (BRX-…), a phone number, a customer’s name, a product name or SKU — or what you want to do, like
-                “add order”, “refund”, “delivery fee”.
-              </span>
+              {tr('set.s.nothing', { q: q.trim() })}
+              <span className="mt-1 block text-xs">{tr('set.s.nothingHint')}</span>
             </Empty>
           ) : null}
-          {q.trim().length === 1 ? <Empty>Type at least 2 letters to search orders, customers and products.</Empty> : null}
+          {q.trim().length === 1 ? <Empty>{tr('set.s.min2')}</Empty> : null}
         </div>
 
         <p className="hidden border-t border-[var(--border)] px-4 py-2 text-[11px] text-[var(--fg-muted)] sm:block">
-          ↑ ↓ to move · Enter to open · Esc to close · {isMac ? '⌘K' : 'Ctrl K'} or / from anywhere in the admin
+          {tr('set.s.keys', { shortcut: isMac ? '⌘K' : 'Ctrl K' })}
         </p>
       </div>
     </div>
@@ -365,7 +442,7 @@ function Marked({ text, words }: { text: string; words: string }) {
     .trim()
     .split(/\s+/)
     .filter((w) => w.length >= 2)
-    .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\function Row({ hit, index, active, onHover, onPick }: { hit: Hit; index: number; active: boolean; onHover: () => void; onPick: () => void }) {'))
+    .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
   if (!parts.length) return <>{text}</>
   const rx = new RegExp(`(${parts.join('|')})`, 'ig')
   return (

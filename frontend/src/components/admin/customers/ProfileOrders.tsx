@@ -7,6 +7,15 @@ import { orderStatusLabel, orderStatusVariant } from '@/lib/admin'
 import type { CustomerMetrics, CustomerProfile } from '@/types'
 import { Section, StatCard } from './shared'
 import { money } from './utils'
+import { useAdminT } from '@/store/adminLangStore'
+import { at, type AdminKey } from '@/i18n/admin'
+import type { OrderOrigin } from '@/lib/orderOrigin'
+
+/** Where the order came from, in the admin language (brand names stay as they are). */
+const originText = (o: OrderOrigin) =>
+  o === 'phone' || o === 'store' || o === 'other' ? at(`cust.origin.${o}` as AdminKey) : ORDER_ORIGIN_LABEL[o]
+const channelText = (c: string) => (c === 'retail' || c === 'wholesale' ? at(`cust.type.${c}` as AdminKey) : c)
+const depositText = (s: string) => (s === 'received' ? at('ppl.dep.received') : s === 'pending' ? at('ppl.dep.pending') : s)
 
 const th = 'px-3 py-2.5 font-medium'
 const td = 'px-3 py-2.5'
@@ -28,37 +37,38 @@ export function ProfileOrders({
   metrics: CustomerMetrics
   lifetime: CustomerMetrics | null
 }) {
+  const tr = useAdminT()
   const o = metrics.orders
   const s = metrics.sales
-  const life = (fn: (m: CustomerMetrics) => string) => (lifetime ? `All time: ${fn(lifetime)}` : undefined)
+  const life = (fn: (m: CustomerMetrics) => string) => (lifetime ? tr('ppl.allTimeValue', { value: fn(lifetime) }) : undefined)
 
   return (
     <div className="min-w-0 space-y-4">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6">
-        <StatCard label="Orders" value={o.total} hint={life((m) => String(m.orders.total))} />
-        <StatCard label="Completed" value={o.completed} hint={life((m) => String(m.orders.completed))} />
-        <StatCard label="Open" value={o.open} />
-        <StatCard label="Cancelled" value={o.cancelled} />
+        <StatCard label={tr('ppl.col.orders')} value={o.total} hint={life((m) => String(m.orders.total))} />
+        <StatCard label={tr('ppl.pr.completed')} value={o.completed} hint={life((m) => String(m.orders.completed))} />
+        <StatCard label={tr('ppl.ord.open')} value={o.open} />
+        <StatCard label={tr('ppl.ord.cancelled')} value={o.cancelled} />
         <StatCard
-          label="Refunded"
+          label={tr('ppl.pay.refunded')}
           value={o.refunded}
-          hint={o.partiallyRefunded ? `+${o.partiallyRefunded} partial` : undefined}
+          hint={o.partiallyRefunded ? tr('ppl.ord.partial', { count: o.partiallyRefunded }) : undefined}
         />
       </div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">
-        <StatCard label="Order value" value={money(s.totalOrderValue)} hint={life((m) => money(m.sales.totalOrderValue))} />
+        <StatCard label={tr('ppl.ord.value')} value={money(s.totalOrderValue)} hint={life((m) => money(m.sales.totalOrderValue))} />
         <StatCard
-          label="Sales"
+          label={tr('ppl.ord.sales')}
           value={money(s.completedOrderValue)}
           hint={life((m) => money(m.sales.completedOrderValue))}
         />
-        <StatCard label="Avg. order" value={money(s.averageOrderValue)} hint={life((m) => money(m.sales.averageOrderValue))} />
-        <StatCard label="First order" value={dateOr(metrics.dates.firstOrder)} />
-        <StatCard label="Last order" value={dateOr(metrics.dates.lastOrder)} />
+        <StatCard label={tr('cust.avgOrder')} value={money(s.averageOrderValue)} hint={life((m) => money(m.sales.averageOrderValue))} />
+        <StatCard label={tr('cust.th.firstOrder')} value={dateOr(metrics.dates.firstOrder)} />
+        <StatCard label={tr('cust.lastOrder')} value={dateOr(metrics.dates.lastOrder)} />
       </div>
 
       <div className="grid min-w-0 gap-4 lg:grid-cols-2">
-        <Section title="Top products">
+        <Section title={tr('ppl.ord.topProducts')}>
           {profile.topProducts.length ? (
             <>
               {/* Phones: one line per product */}
@@ -74,7 +84,7 @@ export function ProfileOrders({
                         <span className="block truncate">{p.name}</span>
                       )}
                       <span className="text-xs text-[var(--fg-muted)]">
-                        {p.qty} units · {p.orders} {p.orders === 1 ? 'order' : 'orders'}
+                        {tr('ppl.ord.units', { count: p.qty })} · {p.orders === 1 ? tr('ppl.ord.oneOrder') : tr('ppl.ord.nOrders', { count: p.orders })}
                       </span>
                     </span>
                     <span className="shrink-0 font-medium tabular-nums">{money(p.spent)}</span>
@@ -85,10 +95,10 @@ export function ProfileOrders({
               <table className="w-full min-w-[420px] text-start text-sm">
                 <thead className="text-xs text-[var(--fg-muted)]">
                   <tr>
-                    <th className={th}>Product</th>
-                    <th className={`${th} text-right`}>Qty</th>
-                    <th className={`${th} text-right`}>Orders</th>
-                    <th className={`${th} text-right`}>Spent</th>
+                    <th className={th}>{tr('ppl.ord.product')}</th>
+                    <th className={`${th} text-end`}>{tr('ppl.ord.qty')}</th>
+                    <th className={`${th} text-end`}>{tr('ppl.col.orders')}</th>
+                    <th className={`${th} text-end`}>{tr('ppl.ord.spent')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -103,9 +113,9 @@ export function ProfileOrders({
                           <span className="block truncate">{p.name}</span>
                         )}
                       </td>
-                      <td className={`${td} text-right`}>{p.qty}</td>
-                      <td className={`${td} text-right`}>{p.orders}</td>
-                      <td className={`${td} text-right whitespace-nowrap`}>{money(p.spent)}</td>
+                      <td className={`${td} text-end`}>{p.qty}</td>
+                      <td className={`${td} text-end`}>{p.orders}</td>
+                      <td className={`${td} text-end whitespace-nowrap`}>{money(p.spent)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -113,38 +123,38 @@ export function ProfileOrders({
             </div>
             </>
           ) : (
-            <p className="text-sm text-[var(--fg-muted)]">No purchases yet.</p>
+            <p className="text-sm text-[var(--fg-muted)]">{tr('ppl.ord.noPurchases')}</p>
           )}
         </Section>
-        <Section title="Categories">
+        <Section title={tr('ppl.ord.categories')}>
           {profile.categories.length ? (
             <div className="-mx-4 overflow-x-auto sm:-mx-5">
               <table className="w-full text-start text-sm">
                 <thead className="text-xs text-[var(--fg-muted)]">
                   <tr>
-                    <th className={th}>Category</th>
-                    <th className={`${th} text-right`}>Qty</th>
-                    <th className={`${th} text-right`}>Spent</th>
+                    <th className={th}>{tr('ppl.ord.category')}</th>
+                    <th className={`${th} text-end`}>{tr('ppl.ord.qty')}</th>
+                    <th className={`${th} text-end`}>{tr('ppl.ord.spent')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {profile.categories.map((c) => (
                     <tr key={c.name} className="border-t border-[var(--border)]">
                       <td className={td}>{c.name}</td>
-                      <td className={`${td} text-right`}>{c.qty}</td>
-                      <td className={`${td} text-right whitespace-nowrap`}>{money(c.spent)}</td>
+                      <td className={`${td} text-end`}>{c.qty}</td>
+                      <td className={`${td} text-end whitespace-nowrap`}>{money(c.spent)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           ) : (
-            <p className="text-sm text-[var(--fg-muted)]">No purchases yet.</p>
+            <p className="text-sm text-[var(--fg-muted)]">{tr('ppl.ord.noPurchases')}</p>
           )}
         </Section>
       </div>
 
-      <Section title={`Orders (${profile.orders.length})`}>
+      <Section title={tr('ppl.ord.orders', { count: profile.orders.length })}>
         {profile.orders.length ? (
           <>
             {/* Phones: one card per order with what matters most */}
@@ -156,9 +166,9 @@ export function ProfileOrders({
                       <span className="min-w-0">
                         <span className="block truncate font-medium">#{ord.orderNumber}</span>
                         <span className="text-xs text-[var(--fg-muted)]">
-                          {formatDate(ord.createdAt)} · {ord.items} {ord.items === 1 ? 'item' : 'items'}
-                          {originOf(ord) !== 'website' ? ` · ${ORDER_ORIGIN_LABEL[originOf(ord)]}` : ''}
-                          {ord.channel === 'wholesale' ? ` · wholesale${ord.tierName ? ` (${ord.tierName})` : ''}` : ''}
+                          {formatDate(ord.createdAt)} · {ord.items === 1 ? tr('ppl.ord.oneItem') : tr('ppl.ord.nItems', { count: ord.items })}
+                          {originOf(ord) !== 'website' ? ` · ${originText(originOf(ord))}` : ''}
+                          {ord.channel === 'wholesale' ? ` · ${channelText('wholesale').toLowerCase()}${ord.tierName ? ` (${ord.tierName})` : ''}` : ''}
                         </span>
                       </span>
                       <span className="shrink-0 text-end">
@@ -168,16 +178,16 @@ export function ProfileOrders({
                     </span>
                     {ord.discount || ord.deposit || ord.refunded ? (
                       <span className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--fg-muted)]">
-                        {ord.discount ? <span>Discount {money(ord.discount)}</span> : null}
+                        {ord.discount ? <span>{tr('ppl.ord.discount')} {money(ord.discount)}</span> : null}
                         {ord.deposit ? (
                           <span>
-                            Deposit {money(ord.deposit.amount)} · {ord.deposit.status}
+                            {tr('ppl.ord.deposit')} {money(ord.deposit.amount)} · {depositText(ord.deposit.status)}
                           </span>
                         ) : null}
                         {ord.refunded ? (
                           <span className="text-[var(--danger)]">
-                            Refunded {money(ord.refunded)}
-                            {ord.fullyRefunded ? ' (full)' : ''}
+                            {tr('ppl.pay.refunded')} {money(ord.refunded)}
+                            {ord.fullyRefunded ? ` (${tr('ppl.ord.full')})` : ''}
                           </span>
                         ) : null}
                       </span>
@@ -195,18 +205,18 @@ export function ProfileOrders({
             <table className="w-full min-w-[960px] text-start text-sm">
               <thead className="text-xs text-[var(--fg-muted)]">
                 <tr>
-                  <th className={th}>Order</th>
-                  <th className={th}>Date</th>
-                  <th className={th}>Status</th>
-                  <th className={th}>Channel</th>
-                  <th className={`${th} text-right`}>Items</th>
-                  <th className={`${th} text-right`}>Total</th>
-                  <th className={`${th} text-right`}>Discount</th>
-                  <th className={th}>Deposit</th>
-                  <th className={`${th} text-right`}>Refunded</th>
-                  <th className={th}>Completed</th>
+                  <th className={th}>{tr('common.order')}</th>
+                  <th className={th}>{tr('common.date')}</th>
+                  <th className={th}>{tr('common.status')}</th>
+                  <th className={th}>{tr('ppl.ord.channel')}</th>
+                  <th className={`${th} text-end`}>{tr('ppl.ord.items')}</th>
+                  <th className={`${th} text-end`}>{tr('common.total')}</th>
+                  <th className={`${th} text-end`}>{tr('ppl.ord.discount')}</th>
+                  <th className={th}>{tr('ppl.ord.deposit')}</th>
+                  <th className={`${th} text-end`}>{tr('ppl.pay.refunded')}</th>
+                  <th className={th}>{tr('ppl.pr.completed')}</th>
                   <th className={th}>
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">{tr('cust.th.actions')}</span>
                   </th>
                 </tr>
               </thead>
@@ -219,7 +229,7 @@ export function ProfileOrders({
                       </Link>
                       {originOf(ord) !== 'website' ? (
                         <span className="ms-1.5 rounded-full bg-[color-mix(in_srgb,var(--brand)_14%,transparent)] px-1.5 py-px text-[10px] font-medium text-[var(--brand-text)]">
-                          {ORDER_ORIGIN_LABEL[originOf(ord)]}
+                          {originText(originOf(ord))}
                         </span>
                       ) : null}
                     </td>
@@ -228,36 +238,36 @@ export function ProfileOrders({
                       <Badge variant={orderStatusVariant(ord.orderStatus)}>{orderStatusLabel(ord.orderStatus)}</Badge>
                     </td>
                     <td className={`${td} capitalize`}>
-                      {ord.channel}
+                      {channelText(ord.channel)}
                       {ord.tierName ? <span className="block text-xs text-[var(--fg-muted)]">{ord.tierName}</span> : null}
                     </td>
-                    <td className={`${td} text-right`}>{ord.items}</td>
-                    <td className={`${td} text-right whitespace-nowrap`}>{money(ord.total)}</td>
-                    <td className={`${td} text-right whitespace-nowrap`}>{ord.discount ? money(ord.discount) : '—'}</td>
+                    <td className={`${td} text-end`}>{ord.items}</td>
+                    <td className={`${td} text-end whitespace-nowrap`}>{money(ord.total)}</td>
+                    <td className={`${td} text-end whitespace-nowrap`}>{ord.discount ? money(ord.discount) : '—'}</td>
                     <td className={`${td} whitespace-nowrap`}>
                       {ord.deposit ? (
                         <>
                           {money(ord.deposit.amount)}{' '}
                           <Badge variant={ord.deposit.status === 'received' ? 'success' : 'warning'}>
-                            {ord.deposit.status}
+                            {depositText(ord.deposit.status)}
                           </Badge>
                         </>
                       ) : (
                         '—'
                       )}
                     </td>
-                    <td className={`${td} text-right whitespace-nowrap`}>
+                    <td className={`${td} text-end whitespace-nowrap`}>
                       {ord.refunded ? (
                         <span className="text-[var(--danger)]">
                           {money(ord.refunded)}
-                          {ord.fullyRefunded ? ' (full)' : ''}
+                          {ord.fullyRefunded ? ` (${tr('ppl.ord.full')})` : ''}
                         </span>
                       ) : (
                         '—'
                       )}
                     </td>
                     <td className={td}>
-                      <Badge variant={ord.completed ? 'success' : 'muted'}>{ord.completed ? 'Yes' : 'No'}</Badge>
+                      <Badge variant={ord.completed ? 'success' : 'muted'}>{ord.completed ? tr('ppl.yes') : tr('ppl.no')}</Badge>
                     </td>
                     <td className={`${td} whitespace-nowrap`}>
                       {canReturn(ord) ? <ReturnRefundButton orderId={ord._id} /> : null}
@@ -269,7 +279,7 @@ export function ProfileOrders({
           </div>
           </>
         ) : (
-          <p className="text-sm text-[var(--fg-muted)]">No orders yet.</p>
+          <p className="text-sm text-[var(--fg-muted)]">{tr('ppl.noOrders')}</p>
         )}
       </Section>
     </div>

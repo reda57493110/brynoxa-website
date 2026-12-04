@@ -3,63 +3,67 @@ import { formatCurrency, formatDate } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import type { InventorySummary } from '@/types'
 import { pctText } from './ProductLabels'
+import { useAdminT } from '@/store/adminLangStore'
+import type { AdminKey } from '@/i18n/admin'
 
-const CONDITIONS = [
-  { key: 'new', label: 'New' },
-  { key: 'refurbished', label: 'Refurbished' },
-  { key: 'used', label: 'Used' },
+const CONDITIONS: { key: string; label: AdminKey }[] = [
+  { key: 'new', label: 'inv.condNew' },
+  { key: 'refurbished', label: 'inv.condRefurbished' },
+  { key: 'used', label: 'inv.condUsed' },
 ]
 
 function Uncosted({ n }: { n: number }) {
+  const tr = useAdminT()
   if (n <= 0) return null
-  return <span className="ml-1 text-[11px] text-[var(--warning)]">(+{n} no cost)</span>
+  return <span className="ms-1 text-[11px] text-[var(--warning)]">{tr('inv.plusNoCost', { count: n })}</span>
 }
 
 export function DashboardReports({ summary }: { summary: InventorySummary }) {
+  const tr = useAdminT()
   const { value, reports } = summary
   return (
     <div className="space-y-3">
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-        <Section title="Value by condition">
+        <Section title={tr('inv.valueByCondition')}>
           <dl className="divide-y divide-[var(--border)]">
             {CONDITIONS.map((c) => {
               const row = value.byCondition[c.key] ?? { units: 0, value: 0, uncostedUnits: 0 }
               return (
-                <KV key={c.key} label={c.label}>
-                  <span className="text-[var(--fg-muted)]">{row.units} u · </span>
+                <KV key={c.key} label={tr(c.label)}>
+                  <span className="text-[var(--fg-muted)]">{tr('inv.unitsShort', { count: row.units })} · </span>
                   {formatCurrency(row.value)}
                   <Uncosted n={row.uncostedUnits} />
                 </KV>
               )
             })}
-            <KV label="Defective">{formatCurrency(value.defective)}</KV>
+            <KV label={tr('inv.bk.defective')}>{formatCurrency(value.defective)}</KV>
           </dl>
         </Section>
-        <Section title="Repairs">
+        <Section title={tr('inv.navRepairs')}>
           <dl className="divide-y divide-[var(--border)]">
-            <KV label="Open">{reports.repairs.open}</KV>
-            <KV label="Closed">{reports.repairs.closed}</KV>
-            <KV label="Success">{pctText(reports.repairs.successRate)}</KV>
-            <KV label="Cost">{formatCurrency(reports.repairs.cost)}</KV>
+            <KV label={tr('inv.repOpen')}>{reports.repairs.open}</KV>
+            <KV label={tr('inv.repClosed')}>{reports.repairs.closed}</KV>
+            <KV label={tr('inv.repSuccess')}>{pctText(reports.repairs.successRate)}</KV>
+            <KV label={tr('inv.cost')}>{formatCurrency(reports.repairs.cost)}</KV>
           </dl>
         </Section>
-        <Section title="Write-offs">
+        <Section title={tr('inv.writeOffs')}>
           <dl className="divide-y divide-[var(--border)]">
-            <KV label="Units">{reports.writeOffs.units}</KV>
-            <KV label="Value">
+            <KV label={tr('inv.units')}>{reports.writeOffs.units}</KV>
+            <KV label={tr('inv.value')}>
               {formatCurrency(reports.writeOffs.value)}
               <Uncosted n={reports.writeOffs.uncostedUnits} />
             </KV>
           </dl>
         </Section>
-        <Section title="Customer returns">
+        <Section title={tr('inv.customerReturns')}>
           <dl>
-            <KV label="Units returned">{reports.customerReturns.units}</KV>
+            <KV label={tr('inv.unitsReturned')}>{reports.customerReturns.units}</KV>
           </dl>
         </Section>
       </div>
 
-      <Section title="Suppliers">
+      <Section title={tr('inv.suppliers')}>
         {reports.suppliers.length ? (
           <>
           {/* Phones: one card per supplier */}
@@ -71,12 +75,12 @@ export function DashboardReports({ summary }: { summary: InventorySummary }) {
                   <span
                     className={cn('shrink-0 text-xs', (s.defectRate ?? 0) >= 10 ? 'font-semibold text-[var(--danger)]' : 'text-[var(--fg-muted)]')}
                   >
-                    {pctText(s.defectRate)} faulty
+                    {tr('inv.pctFaulty', { pct: pctText(s.defectRate) })}
                   </span>
                 </div>
                 <p className="mt-0.5 text-xs text-[var(--fg-muted)]">
-                  {s.deliveries} deliveries · {s.units} units · {s.faulty} faulty
-                  {s.lastDelivery ? ` · last ${formatDate(s.lastDelivery)}` : ''}
+                  {tr('inv.supplierLine', { deliveries: s.deliveries, units: s.units, faulty: s.faulty })}
+                  {s.lastDelivery ? ` · ${tr('inv.lastOn', { date: formatDate(s.lastDelivery) })}` : ''}
                 </p>
               </li>
             ))}
@@ -85,12 +89,12 @@ export function DashboardReports({ summary }: { summary: InventorySummary }) {
             <table className="w-full min-w-[640px] text-start text-sm">
               <thead className="bg-[var(--bg-muted)] text-xs text-[var(--fg-muted)]">
                 <tr>
-                  <th className="px-3 py-2.5 font-medium">Supplier</th>
-                  <th className="px-3 py-2.5 text-right font-medium">Deliveries</th>
-                  <th className="px-3 py-2.5 text-right font-medium">Units</th>
-                  <th className="px-3 py-2.5 text-right font-medium">Faulty</th>
-                  <th className="px-3 py-2.5 text-right font-medium">Defect rate</th>
-                  <th className="px-3 py-2.5 font-medium">Last delivery</th>
+                  <th className="px-3 py-2.5 font-medium">{tr('inv.supplier')}</th>
+                  <th className="px-3 py-2.5 text-right font-medium">{tr('inv.deliveries')}</th>
+                  <th className="px-3 py-2.5 text-right font-medium">{tr('inv.units')}</th>
+                  <th className="px-3 py-2.5 text-right font-medium">{tr('inv.faulty')}</th>
+                  <th className="px-3 py-2.5 text-right font-medium">{tr('inv.defectRate')}</th>
+                  <th className="px-3 py-2.5 font-medium">{tr('inv.lastDelivery')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -116,7 +120,7 @@ export function DashboardReports({ summary }: { summary: InventorySummary }) {
           </div>
           </>
         ) : (
-          <p className="text-sm text-[var(--fg-muted)]">No deliveries yet.</p>
+          <p className="text-sm text-[var(--fg-muted)]">{tr('inv.noDeliveries')}</p>
         )}
       </Section>
     </div>

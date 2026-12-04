@@ -16,26 +16,28 @@ import { AddStockDialog, type AddStockTarget } from '@/components/admin/inventor
 import { cardClass } from '@/components/admin/customers/shared'
 import { cn } from '@/lib/cn'
 import type { Category, InventoryQueryParams } from '@/types'
+import { useAdminT } from '@/store/adminLangStore'
+import type { AdminKey } from '@/i18n/admin'
 
 const PAGE_SIZE = 25
 
-const STOCK_OPTIONS = [
-  { value: '', label: 'Any stock' },
-  { value: 'in-stock', label: 'In stock' },
-  { value: 'low', label: 'Low stock' },
-  { value: 'out', label: 'Out of stock' },
-  { value: 'awaiting', label: 'To inspect / returns' },
-  { value: 'defective', label: 'Defective' },
-  { value: 'repair', label: 'In repair' },
-  { value: 'non-sellable', label: 'Has non-sellable' },
+const STOCK_OPTIONS: { value: string; label: AdminKey }[] = [
+  { value: '', label: 'inv.anyStock' },
+  { value: 'in-stock', label: 'inv.inStock' },
+  { value: 'low', label: 'inv.lowStock' },
+  { value: 'out', label: 'inv.outOfStock' },
+  { value: 'awaiting', label: 'inv.toInspectReturns' },
+  { value: 'defective', label: 'inv.bk.defective' },
+  { value: 'repair', label: 'inv.rs.inRepair' },
+  { value: 'non-sellable', label: 'inv.hasNonSellable' },
 ]
 
-const SORT_OPTIONS: { value: NonNullable<InventoryQueryParams['sort']>; label: string }[] = [
-  { value: 'name', label: 'Name' },
-  { value: 'available', label: 'In stock' },
-  { value: 'physical', label: 'Physical' },
-  { value: 'value', label: 'Value' },
-  { value: 'nonSellable', label: 'Not sellable' },
+const SORT_OPTIONS: { value: NonNullable<InventoryQueryParams['sort']>; label: AdminKey }[] = [
+  { value: 'name', label: 'inv.name' },
+  { value: 'available', label: 'inv.inStock' },
+  { value: 'physical', label: 'inv.physical' },
+  { value: 'value', label: 'inv.value' },
+  { value: 'nonSellable', label: 'inv.notSellable' },
 ]
 
 const selectCls =
@@ -56,6 +58,7 @@ function useDebouncedParam(current: string, apply: (v: string) => void) {
 }
 
 export function Inventory() {
+  const tr = useAdminT()
   const [params, setParams] = useSearchParams()
   const get = (k: string) => params.get(k) || ''
   const [addStockFor, setAddStockFor] = useState<AddStockTarget | null>(null)
@@ -129,7 +132,7 @@ export function Inventory() {
   return (
     <div className="min-w-0 space-y-4 sm:space-y-6">
       <InventoryNav />
-      <AdminHeader title="Inventory" description="Stock, condition and status of every product." />
+      <AdminHeader title={tr('inv.title')} description={tr('inv.desc')} />
 
       {summary.isPending ? (
         <div className="flex justify-center py-10">
@@ -146,33 +149,33 @@ export function Inventory() {
       )}
 
       <section className="space-y-3">
-        <h2 className="font-display text-base font-semibold">Products</h2>
+        <h2 className="font-display text-base font-semibold">{tr('inv.products')}</h2>
         <div className={cn(cardClass, 'space-y-2 p-3 sm:p-4')}>
           <div className="grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))]">
-            <Input placeholder="Search name or SKU" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search name or SKU" />
-            <select className={selectCls} value={category} onChange={(e) => update({ category: e.target.value || undefined })} aria-label="Category">
-              <option value="">All categories</option>
+            <Input placeholder={tr('inv.searchNameSku')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={tr('inv.searchNameSku')} />
+            <select className={selectCls} value={category} onChange={(e) => update({ category: e.target.value || undefined })} aria-label={tr('inv.category')}>
+              <option value="">{tr('inv.allCategories')}</option>
               {(categories.data ?? []).map((c) => (
                 <option key={c._id} value={c._id}>
                   {c.name}
                 </option>
               ))}
             </select>
-            <select className={selectCls} value={condition || ''} onChange={(e) => update({ condition: e.target.value || undefined })} aria-label="Condition">
-              <option value="">Any condition</option>
-              <option value="new">New</option>
-              <option value="refurbished">Refurbished</option>
-              <option value="used">Used</option>
+            <select className={selectCls} value={condition || ''} onChange={(e) => update({ condition: e.target.value || undefined })} aria-label={tr('inv.condition')}>
+              <option value="">{tr('inv.anyCondition')}</option>
+              <option value="new">{tr('inv.condNew')}</option>
+              <option value="refurbished">{tr('inv.condRefurbished')}</option>
+              <option value="used">{tr('inv.condUsed')}</option>
             </select>
-            <select className={selectCls} value={active || ''} onChange={(e) => update({ active: e.target.value || undefined })} aria-label="Status">
-              <option value="">Active & inactive</option>
-              <option value="true">Active</option>
-              <option value="false">Inactive</option>
+            <select className={selectCls} value={active || ''} onChange={(e) => update({ active: e.target.value || undefined })} aria-label={tr('inv.status')}>
+              <option value="">{tr('inv.activeInactive')}</option>
+              <option value="true">{tr('inv.active')}</option>
+              <option value="false">{tr('inv.inactive')}</option>
             </select>
-            <select className={selectCls} value={stock} onChange={(e) => update({ status: e.target.value || undefined })} aria-label="Stock">
+            <select className={selectCls} value={stock} onChange={(e) => update({ status: e.target.value || undefined })} aria-label={tr('inv.stock')}>
               {STOCK_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
-                  {o.label}
+                  {tr(o.label)}
                 </option>
               ))}
             </select>
@@ -180,10 +183,10 @@ export function Inventory() {
 
           {showMore ? (
             <div className="grid min-w-0 gap-2 sm:grid-cols-3">
-              <Input placeholder="Serial number" value={serial} onChange={(e) => setSerial(e.target.value)} aria-label="Serial number" />
-              <Input placeholder="Supplier" value={supplier} onChange={(e) => setSupplier(e.target.value)} aria-label="Supplier" />
-              <select className={selectCls} value={location} onChange={(e) => update({ location: e.target.value || undefined })} aria-label="Location">
-                <option value="">Any location</option>
+              <Input placeholder={tr('inv.serialNumber')} value={serial} onChange={(e) => setSerial(e.target.value)} aria-label={tr('inv.serialNumber')} />
+              <Input placeholder={tr('inv.supplier')} value={supplier} onChange={(e) => setSupplier(e.target.value)} aria-label={tr('inv.supplier')} />
+              <select className={selectCls} value={location} onChange={(e) => update({ location: e.target.value || undefined })} aria-label={tr('inv.location')}>
+                <option value="">{tr('inv.anyLocation')}</option>
                 {(summary.data?.locations ?? []).map((l) => (
                   <option key={l} value={l}>
                     {l}
@@ -198,17 +201,17 @@ export function Inventory() {
               className={cn(selectCls, 'h-9 w-auto')}
               value={sort}
               onChange={(e) => update({ sort: e.target.value, dir: undefined })}
-              aria-label="Sort by"
+              aria-label={tr('inv.sortBy')}
             >
               {SORT_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
-                  Sort: {o.label}
+                  {tr('inv.sortLabel', { label: tr(o.label) })}
                 </option>
               ))}
             </select>
-            <select className={cn(selectCls, 'h-9 w-auto')} value={dir} onChange={(e) => update({ dir: e.target.value })} aria-label="Sort direction">
-              <option value="asc">Ascending</option>
-              <option value="desc">Descending</option>
+            <select className={cn(selectCls, 'h-9 w-auto')} value={dir} onChange={(e) => update({ dir: e.target.value })} aria-label={tr('inv.sortDir')}>
+              <option value="asc">{tr('inv.asc')}</option>
+              <option value="desc">{tr('inv.desc2')}</option>
             </select>
             <button
               type="button"
@@ -216,7 +219,7 @@ export function Inventory() {
               aria-expanded={showMore}
               className="h-9 rounded-xl px-2 text-sm font-medium text-[var(--brand-text)] hover:underline"
             >
-              {showMore ? 'Fewer filters' : 'More filters'}
+              {showMore ? tr('inv.fewerFilters') : tr('inv.moreFilters')}
             </button>
             {hasFilters ? (
               <button
@@ -229,7 +232,7 @@ export function Inventory() {
                 }}
                 className="h-9 rounded-xl border border-[var(--border)] px-3 text-sm hover:border-[var(--brand)]"
               >
-                Clear filters
+                {tr('inv.clearFilters')}
               </button>
             ) : null}
           </div>
@@ -243,7 +246,7 @@ export function Inventory() {
           <QueryErrorState onRetry={() => list.refetch()} />
         ) : (
           <div className={cn('space-y-3', list.isFetching && 'opacity-70 transition-opacity')}>
-            <p className="text-xs text-[var(--fg-muted)]">{list.data.meta?.total ?? list.data.items.length} products</p>
+            <p className="text-xs text-[var(--fg-muted)]">{tr('inv.nProducts', { count: list.data.meta?.total ?? list.data.items.length })}</p>
             <DashboardTable rows={list.data.items} onAddStock={(row) => setAddStockFor(row)} />
             <Pagination page={page} pages={list.data.meta?.pages || 1} onChange={(p) => update({ page: String(p) })} />
           </div>
@@ -254,8 +257,8 @@ export function Inventory() {
         <details className="group">
           <summary className="cursor-pointer list-none font-display text-base font-semibold">
             <span className="inline-flex items-center gap-1.5">
-              Reports
-              <span className="text-xs font-normal text-[var(--fg-muted)] group-open:hidden">(show)</span>
+              {tr('inv.reports')}
+              <span className="text-xs font-normal text-[var(--fg-muted)] group-open:hidden">{tr('inv.show')}</span>
             </span>
           </summary>
           <div className="mt-3">

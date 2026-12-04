@@ -13,6 +13,8 @@ import { SiteIcon } from '@/components/ui/SiteIcon'
 import { AdminHeader } from '@/components/admin/AdminHeader'
 import { Panel } from '@/components/admin/Panel'
 import { toast } from '@/store/toastStore'
+import { useAdminT } from '@/store/adminLangStore'
+import { at } from '@/i18n/admin'
 import { formatCurrency, formatDate } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import type { Coupon, Product } from '@/types'
@@ -33,10 +35,10 @@ const EMPTY = {
 
 /** "10%", "50 DH off" or "Special price · 2 products". */
 function discountLabel(c: Coupon) {
-  if (c.type === 'percent') return `${c.value}% off`
-  if (c.type === 'fixed') return `${formatCurrency(c.value)} off`
+  if (c.type === 'percent') return at('mkt.cp.offPct', { value: c.value })
+  if (c.type === 'fixed') return at('mkt.cp.offFixed', { amount: formatCurrency(c.value) })
   const n = c.productPrices?.length ?? 0
-  return `Special price · ${n} product${n === 1 ? '' : 's'}`
+  return n === 1 ? at('mkt.cp.special.one') : at('mkt.cp.special.many', { count: n })
 }
 
 /** Products of a special-price coupon, e.g. "Laptop X → 4,500 DH". */
@@ -48,6 +50,7 @@ function specialPricesText(c: Coupon) {
 
 /** Coupon form: choose products and the price the customer pays for each. */
 function SpecialPrices({ value, onChange }: { value: PickedPrice[]; onChange: (next: PickedPrice[]) => void }) {
+  const tr = useAdminT()
   const [query, setQuery] = useState('')
   const q = useDeferredValue(query.trim())
   const results = useQuery({
@@ -59,15 +62,15 @@ function SpecialPrices({ value, onChange }: { value: PickedPrice[]; onChange: (n
   const options = (results.data ?? []).filter((p) => !picked.has(p._id))
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium">Products and their special price</p>
+      <p className="text-sm font-medium">{tr('mkt.cp.productsTitle')}</p>
       <div className="relative">
         <SiteIcon name="search" size={15} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-[var(--fg-muted)]" />
         <input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Find a product…"
-          aria-label="Find a product"
+          placeholder={tr('mkt.cp.findProduct')}
+          aria-label={tr('mkt.cp.findProductAria')}
           className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-input)] ps-9 pe-3 text-sm outline-none ring-brand"
         />
         {q.length >= 2 ? (
@@ -87,7 +90,7 @@ function SpecialPrices({ value, onChange }: { value: PickedPrice[]; onChange: (n
                 </button>
               </li>
             ))}
-            {!options.length ? <li className="px-3 py-2.5 text-sm text-[var(--fg-muted)]">{results.isFetching ? 'Searching…' : 'No product found.'}</li> : null}
+            {!options.length ? <li className="px-3 py-2.5 text-sm text-[var(--fg-muted)]">{results.isFetching ? tr('mkt.cp.searching') : tr('mkt.cp.noProduct')}</li> : null}
           </ul>
         ) : null}
       </div>
@@ -101,12 +104,12 @@ function SpecialPrices({ value, onChange }: { value: PickedPrice[]; onChange: (n
                 <span className="min-w-0 flex-1 basis-40">
                   <span className="block truncate text-sm font-medium">{p.product.name}</span>
                   <span className="block text-xs text-[var(--fg-muted)]">
-                    Shop price {formatCurrency(p.product.price)}
-                    {saving !== null && saving > 0 ? ` · saves ${formatCurrency(saving)}` : ''}
+                    {tr('mkt.cp.shopPrice', { price: formatCurrency(p.product.price) })}
+                    {saving !== null && saving > 0 ? tr('mkt.cp.saves', { amount: formatCurrency(saving) }) : ''}
                   </span>
                 </span>
                 <label className="flex items-center gap-1.5 text-xs text-[var(--fg-muted)]">
-                  Pays (DH)
+                  {tr('mkt.cp.pays')}
                   <input
                     type="number"
                     min={0}
@@ -119,7 +122,7 @@ function SpecialPrices({ value, onChange }: { value: PickedPrice[]; onChange: (n
                 <button
                   type="button"
                   onClick={() => onChange(value.filter((_, j) => j !== i))}
-                  aria-label={`Remove ${p.product.name}`}
+                  aria-label={tr('mkt.cp.remove', { name: p.product.name })}
                   className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--fg-muted)] hover:text-[var(--danger)]"
                 >
                   <SiteIcon name="trash" size={14} />
@@ -129,7 +132,7 @@ function SpecialPrices({ value, onChange }: { value: PickedPrice[]; onChange: (n
           })}
         </ul>
       ) : (
-        <p className="text-xs text-[var(--fg-muted)]">Add the products your friend gets at a special price. Other products in the cart keep their normal price.</p>
+        <p className="text-xs text-[var(--fg-muted)]">{tr('mkt.cp.specialHint')}</p>
       )}
     </div>
   )
@@ -137,14 +140,15 @@ function SpecialPrices({ value, onChange }: { value: PickedPrice[]; onChange: (n
 
 /** What the shop will actually do with this code right now. */
 function couponState(c: Coupon): { label: string; variant: BadgeVariant } {
-  if (!c.isActive) return { label: 'Off', variant: 'muted' }
-  if (c.expiresAt && new Date(c.expiresAt).getTime() < Date.now()) return { label: 'Expired', variant: 'danger' }
-  if (c.maxUses > 0 && c.usedCount >= c.maxUses) return { label: 'Used up', variant: 'warning' }
-  if (c.startsAt && new Date(c.startsAt).getTime() > Date.now()) return { label: 'Scheduled', variant: 'brand' }
-  return { label: 'Active', variant: 'success' }
+  if (!c.isActive) return { label: at('mkt.cp.stOff'), variant: 'muted' }
+  if (c.expiresAt && new Date(c.expiresAt).getTime() < Date.now()) return { label: at('mkt.cp.stExpired'), variant: 'danger' }
+  if (c.maxUses > 0 && c.usedCount >= c.maxUses) return { label: at('mkt.cp.stUsedUp'), variant: 'warning' }
+  if (c.startsAt && new Date(c.startsAt).getTime() > Date.now()) return { label: at('mkt.cp.stScheduled'), variant: 'brand' }
+  return { label: at('mkt.cp.stActive'), variant: 'success' }
 }
 
 export function Coupons() {
+  const tr = useAdminT()
   const qc = useQueryClient()
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [form, setForm] = useState(EMPTY)
@@ -158,24 +162,24 @@ export function Coupons() {
   const isPrice = form.type === 'price'
   const badPrice = (p: PickedPrice) => p.price === '' || !Number.isFinite(Number(p.price)) || Number(p.price) < 0 || Number(p.price) >= p.product.price
   const errors = {
-    code: form.code && form.code.trim().length < 3 ? '3 characters or more' : undefined,
+    code: form.code && form.code.trim().length < 3 ? tr('mkt.cp.errMin3') : undefined,
     productPrices: !isPrice
       ? undefined
       : !form.productPrices.length
-        ? 'Add at least one product'
+        ? tr('mkt.cp.errAddProduct')
         : form.productPrices.some(badPrice)
-          ? 'Give each product a price below its shop price'
+          ? tr('mkt.cp.errBelowPrice')
           : undefined,
     value: isPrice
       ? undefined
       : form.value === '' || !Number.isFinite(value) || value <= 0
-        ? 'Enter a value above 0'
+        ? tr('mkt.cp.errAbove0')
         : form.type === 'percent' && value > 100
-          ? 'Max 100%'
+          ? tr('mkt.cp.errMax100')
           : undefined,
-    minOrder: Number(form.minOrder) < 0 ? '0 or more' : undefined,
-    maxUses: !Number.isInteger(Number(form.maxUses)) || Number(form.maxUses) < 0 ? 'Whole number, 0 = unlimited' : undefined,
-    perCustomerLimit: !Number.isInteger(Number(form.perCustomerLimit)) || Number(form.perCustomerLimit) < 0 ? 'Whole number, 0 = unlimited' : undefined,
+    minOrder: Number(form.minOrder) < 0 ? tr('mkt.cp.errMin0') : undefined,
+    maxUses: !Number.isInteger(Number(form.maxUses)) || Number(form.maxUses) < 0 ? tr('mkt.cp.errWhole') : undefined,
+    perCustomerLimit: !Number.isInteger(Number(form.perCustomerLimit)) || Number(form.perCustomerLimit) < 0 ? tr('mkt.cp.errWhole') : undefined,
   }
   const valid = form.code.trim().length >= 3 && !Object.values(errors).some(Boolean)
 
@@ -194,7 +198,7 @@ export function Coupons() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-coupons'] })
       setForm(EMPTY)
-      toast.success('Coupon created')
+      toast.success(tr('mkt.cp.created'))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
@@ -204,7 +208,7 @@ export function Coupons() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-coupons'] })
       setDeleteId(null)
-      toast.success('Coupon deleted')
+      toast.success(tr('mkt.cp.deleted'))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
@@ -213,7 +217,7 @@ export function Coupons() {
     mutationFn: (c: { _id: string; isActive: boolean }) => adminApi.coupons.update(c._id, { isActive: !c.isActive }),
     onSuccess: (_r, c) => {
       qc.invalidateQueries({ queryKey: ['admin-coupons'] })
-      toast.success(c.isActive ? 'Coupon turned off' : 'Coupon turned on')
+      toast.success(c.isActive ? tr('mkt.cp.turnedOff') : tr('mkt.cp.turnedOn'))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
@@ -222,9 +226,9 @@ export function Coupons() {
 
   return (
     <div className="min-w-0 space-y-4 sm:space-y-6">
-      <AdminHeader title="Coupons" description="Discount codes customers enter at checkout." />
+      <AdminHeader title={tr('mkt.cp.title')} description={tr('mkt.cp.desc')} />
 
-      <Panel title="New coupon">
+      <Panel title={tr('mkt.cp.newCoupon')}>
         <form
           className="grid grid-cols-2 gap-3 lg:grid-cols-3"
           onSubmit={(e) => {
@@ -234,28 +238,28 @@ export function Coupons() {
         >
           <div className="col-span-2 lg:col-span-1">
           <Input
-            label="Code"
+            label={tr('mkt.cp.code')}
             value={form.code}
             maxLength={32}
-            placeholder="e.g. WELCOME10"
+            placeholder={tr('mkt.cp.codePh')}
             onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase().replace(/\s/g, '') })}
             error={errors.code}
             required
           />
           </div>
           <Select
-            label="Type"
+            label={tr('mkt.cp.type')}
             value={form.type}
             onChange={(e) => setForm({ ...form, type: e.target.value as CouponType })}
             options={[
-              { value: 'percent', label: 'Percent' },
-              { value: 'fixed', label: 'Fixed (DH)' },
-              { value: 'price', label: 'Special price on products' },
+              { value: 'percent', label: tr('mkt.cp.typePercent') },
+              { value: 'fixed', label: tr('mkt.cp.typeFixed') },
+              { value: 'price', label: tr('mkt.cp.typePrice') },
             ]}
           />
           {isPrice ? null : (
           <Input
-            label={form.type === 'percent' ? 'Discount (%)' : 'Discount (DH)'}
+            label={form.type === 'percent' ? tr('mkt.cp.discountPct') : tr('mkt.cp.discountDh')}
             type="number"
             min={0}
             max={form.type === 'percent' ? 100 : undefined}
@@ -272,7 +276,7 @@ export function Coupons() {
             </div>
           ) : null}
           <Input
-            label="Min order (DH)"
+            label={tr('mkt.cp.minOrderDh')}
             type="number"
             min={0}
             step="any"
@@ -281,7 +285,7 @@ export function Coupons() {
             error={errors.minOrder}
           />
           <Input
-            label="Max uses (0 = ∞)"
+            label={tr('mkt.cp.maxUses')}
             type="number"
             min={0}
             step={1}
@@ -290,7 +294,7 @@ export function Coupons() {
             error={errors.maxUses}
           />
           <Input
-            label="Uses per customer (0 = ∞)"
+            label={tr('mkt.cp.perCustomer')}
             type="number"
             min={0}
             step={1}
@@ -300,7 +304,7 @@ export function Coupons() {
           />
           <div className="col-span-2 lg:col-span-1">
           <Input
-            label="Expires (optional)"
+            label={tr('mkt.cp.expiresOpt')}
             type="datetime-local"
             value={form.expiresAt}
             onChange={(e) => setForm({ ...form, expiresAt: e.target.value })}
@@ -308,7 +312,7 @@ export function Coupons() {
           </div>
           <div className="col-span-2 lg:col-span-3">
             <Button type="submit" loading={create.isPending} disabled={!valid}>
-              <SiteIcon name="plus" size={14} /> Create coupon
+              <SiteIcon name="plus" size={14} /> {tr('mkt.cp.create')}
             </Button>
           </div>
         </form>
@@ -334,20 +338,20 @@ export function Coupons() {
                     <p className="truncate font-semibold tracking-wide">{c.code}</p>
                     <p className="text-xs text-[var(--fg-muted)]">
                       {discountLabel(c)}
-                      {c.minOrder ? ` · min ${formatCurrency(c.minOrder)}` : ''}
+                      {c.minOrder ? tr('mkt.cp.minShort', { amount: formatCurrency(c.minOrder) }) : ''}
                     </p>
                     {c.type === 'price' ? <p className="mt-0.5 text-[11px] text-[var(--fg-muted)]">{specialPricesText(c)}</p> : null}
                   </div>
                   <Badge variant={state.variant}>{state.label}</Badge>
                 </div>
                 <p className="mt-1.5 text-[11px] text-[var(--fg-muted)]">
-                  Used {c.usedCount}/{c.maxUses || '∞'} · {c.expiresAt ? `expires ${formatDate(c.expiresAt)}` : 'never expires'}
+                  {tr('mkt.cp.used', { used: c.usedCount, max: c.maxUses || '∞' })} · {c.expiresAt ? tr('mkt.cp.expiresOn', { date: formatDate(c.expiresAt) }) : tr('mkt.cp.neverExpires')}
                 </p>
                 <div className="mt-2 flex gap-2">
                   <Button variant="outline" size="sm" className="flex-1" disabled={pending} onClick={() => toggle.mutate(c)}>
-                    {c.isActive ? 'Turn off' : 'Turn on'}
+                    {c.isActive ? tr('mkt.cp.turnOff') : tr('mkt.cp.turnOn')}
                   </Button>
-                  <Button variant="ghost" size="sm" onClick={() => setDeleteId(c._id)} aria-label={`Delete ${c.code}`}>
+                  <Button variant="ghost" size="sm" onClick={() => setDeleteId(c._id)} aria-label={tr('mkt.cp.deleteAria', { code: c.code })}>
                     <SiteIcon name="trash" size={14} />
                   </Button>
                 </div>
@@ -359,12 +363,12 @@ export function Coupons() {
           <table className="w-full min-w-[40rem] text-sm">
             <thead className="bg-[var(--bg-muted)] text-start text-xs text-[var(--fg-muted)]">
               <tr>
-                <th className="px-4 py-2.5 font-medium">Code</th>
-                <th className="px-4 py-2.5 font-medium">Discount</th>
-                <th className="px-4 py-2.5 font-medium">Min order</th>
-                <th className="px-4 py-2.5 font-medium">Used</th>
-                <th className="px-4 py-2.5 font-medium">Expires</th>
-                <th className="px-4 py-2.5 font-medium">Status</th>
+                <th className="px-4 py-2.5 font-medium">{tr('mkt.cp.colCode')}</th>
+                <th className="px-4 py-2.5 font-medium">{tr('mkt.cp.colDiscount')}</th>
+                <th className="px-4 py-2.5 font-medium">{tr('mkt.cp.colMinOrder')}</th>
+                <th className="px-4 py-2.5 font-medium">{tr('mkt.cp.colUsed')}</th>
+                <th className="px-4 py-2.5 font-medium">{tr('mkt.cp.colExpires')}</th>
+                <th className="px-4 py-2.5 font-medium">{tr('mkt.cp.colStatus')}</th>
                 <th className="px-4 py-2.5" />
               </tr>
             </thead>
@@ -391,20 +395,20 @@ export function Coupons() {
                         </span>
                       ) : null}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-[var(--fg-muted)]">{c.expiresAt ? formatDate(c.expiresAt) : 'Never'}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-[var(--fg-muted)]">{c.expiresAt ? formatDate(c.expiresAt) : tr('mkt.cp.never')}</td>
                     <td className="px-4 py-3">
                       <Badge variant={state.variant}>{state.label}</Badge>
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-1">
                         <Button variant="outline" size="sm" disabled={pending} onClick={() => toggle.mutate(c)}>
-                          {c.isActive ? 'Turn off' : 'Turn on'}
+                          {c.isActive ? tr('mkt.cp.turnOff') : tr('mkt.cp.turnOn')}
                         </Button>
                         <button
                           type="button"
                           onClick={() => setDeleteId(c._id)}
                           className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--fg-muted)] hover:text-[var(--danger)]"
-                          aria-label={`Delete ${c.code}`}
+                          aria-label={tr('mkt.cp.deleteAria', { code: c.code })}
                         >
                           <SiteIcon name="trash" size={14} />
                         </button>
@@ -419,15 +423,15 @@ export function Coupons() {
         </>
       ) : (
         <p className="rounded-2xl border border-dashed border-[var(--border)] px-4 py-10 text-center text-sm text-[var(--fg-muted)]">
-          No coupons yet — create your first above.
+          {tr('mkt.cp.empty')}
         </p>
       )}
 
       <ConfirmDialog
         open={Boolean(deleteId)}
-        title="Delete coupon?"
-        description="This cannot be undone. Past orders keep their recorded discount."
-        confirmLabel="Delete"
+        title={tr('mkt.cp.delTitle')}
+        description={tr('mkt.cp.delDesc')}
+        confirmLabel={tr('mkt.cp.delete')}
         loading={remove.isPending}
         onClose={() => setDeleteId(null)}
         onConfirm={() => deleteId && remove.mutate(deleteId)}

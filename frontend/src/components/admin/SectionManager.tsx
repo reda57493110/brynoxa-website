@@ -13,19 +13,21 @@ import { HOME_FEATURED_LIMIT, HOME_ROW_LIMIT, useStorefrontPlacements } from '@/
 import { formatCurrency } from '@/lib/format'
 import { toast } from '@/store/toastStore'
 import type { Product } from '@/types'
+import { useAdminT } from '@/store/adminLangStore'
+import type { AdminKey } from '@/i18n/admin'
 
 export type ManagedSection = 'deals' | 'featured' | 'row'
 
-const TITLES: Record<ManagedSection, string> = {
-  deals: 'Hero',
-  featured: 'Featured',
-  row: 'Carousel',
+const TITLES: Record<ManagedSection, AdminKey> = {
+  deals: 'pe.sm.hero',
+  featured: 'pe.sm.featured',
+  row: 'pe.sm.carousel',
 }
 
-const HINTS: Record<ManagedSection, string> = {
-  deals: `Up to ${MAX_HOME_DEALS}, in this order.`,
-  featured: 'The first is the Featured product. The others feed the auto Hero.',
-  row: `The first ${HOME_ROW_LIMIT} are shown, in this order.`,
+const HINTS: Record<ManagedSection, AdminKey> = {
+  deals: 'pe.sm.hintDeals',
+  featured: 'pe.sm.hintFeatured',
+  row: 'pe.sm.hintRow',
 }
 
 /**
@@ -36,6 +38,7 @@ const HINTS: Record<ManagedSection, string> = {
  */
 export function SectionManager({ section, onClose }: { section: ManagedSection | null; onClose: () => void }) {
   const qc = useQueryClient()
+  const tr = useAdminT()
   const place = useStorefrontPlacements()
   const [adding, setAdding] = useState(false)
   const flag = section === 'row' ? 'isCarousel' : 'isFeatured'
@@ -101,7 +104,7 @@ export function SectionManager({ section, onClose }: { section: ManagedSection |
     },
     onSuccess: () => {
       refresh()
-      toast.success('Section updated')
+      toast.success(tr('pe.sm.updated'))
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   })
@@ -126,33 +129,33 @@ export function SectionManager({ section, onClose }: { section: ManagedSection |
   const shownIndex = (i: number) => visible.slice(0, i).filter(Boolean).length
 
   const statusOf = (p: Product, i: number) => {
-    if (!p.isActive) return <Badge variant="danger">Hidden — skipped</Badge>
-    if (section === 'deals' && p.stock <= 0) return <Badge variant="danger">Sold out — skipped</Badge>
-    if (section === 'featured' && shownIndex(i) === 0) return <Badge variant="brand">The Featured product</Badge>
+    if (!p.isActive) return <Badge variant="danger">{tr('pe.sm.hiddenSkipped')}</Badge>
+    if (section === 'deals' && p.stock <= 0) return <Badge variant="danger">{tr('pe.sm.soldOutSkipped')}</Badge>
+    if (section === 'featured' && shownIndex(i) === 0) return <Badge variant="brand">{tr('pe.sm.theFeatured')}</Badge>
     if (section === 'featured') {
       const inHero = place.deals.products.some((d) => d._id === p._id)
       return (
         <span className="text-[11px] text-[var(--fg-muted)]">
-          {inHero ? 'In the Hero (automatic)' : !place.rowFromCarousel && shownIndex(i) < limit ? 'In the carousel' : 'Not shown'}
+          {inHero ? tr('pe.sm.inHero') : !place.rowFromCarousel && shownIndex(i) < limit ? tr('pe.sm.inCarousel') : tr('pe.sm.notShown')}
         </span>
       )
     }
-    if (shownIndex(i) >= limit) return <Badge variant="warning">Not shown (over {limit})</Badge>
-    return <span className="text-[11px] text-[var(--success)]">Shown</span>
+    if (shownIndex(i) >= limit) return <Badge variant="warning">{tr('pe.sm.notShownOver', { limit })}</Badge>
+    return <span className="text-[11px] text-[var(--success)]">{tr('pe.sm.shown')}</span>
   }
 
   return (
-    <Modal open={Boolean(section)} onClose={onClose} title={TITLES[section]} size="md">
+    <Modal open={Boolean(section)} onClose={onClose} title={tr(TITLES[section])} size="md">
       <div className="space-y-3">
-        <p className="text-xs text-[var(--fg-muted)]">{HINTS[section]}</p>
+        <p className="text-xs text-[var(--fg-muted)]">{tr(HINTS[section], { max: MAX_HOME_DEALS, limit: HOME_ROW_LIMIT })}</p>
         {section === 'row' && !place.rowFromCarousel ? (
           <p className="rounded-lg bg-[var(--bg-muted)] px-3 py-2 text-xs">
-            Empty: showing your next featured products instead.
+            {tr('pe.sm.emptyRow')}
           </p>
         ) : null}
         {section === 'deals' && !dealIds.length ? (
           <p className="rounded-lg bg-[var(--bg-muted)] px-3 py-2 text-xs">
-            Automatic (featured products, biggest discount first). Add one to choose them yourself.
+            {tr('pe.sm.autoDeals')}
           </p>
         ) : null}
 
@@ -178,14 +181,14 @@ export function SectionManager({ section, onClose }: { section: ManagedSection |
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center">
-                  <Button size="sm" variant="ghost" className="h-8 w-8 !px-0" aria-label="Move up" disabled={i === 0 || save.isPending} onClick={() => move(i, i - 1)}>
+                  <Button size="sm" variant="ghost" className="h-8 w-8 !px-0" aria-label={tr('pe.cs.moveUp')} disabled={i === 0 || save.isPending} onClick={() => move(i, i - 1)}>
                     <SiteIcon name="arrow-up" size={14} />
                   </Button>
                   <Button
                     size="sm"
                     variant="ghost"
                     className="h-8 w-8 !px-0"
-                    aria-label="Move down"
+                    aria-label={tr('pe.cs.moveDown')}
                     disabled={i === items.length - 1 || save.isPending}
                     onClick={() => move(i, i + 1)}
                   >
@@ -195,8 +198,8 @@ export function SectionManager({ section, onClose }: { section: ManagedSection |
                     size="sm"
                     variant="ghost"
                     className="h-8 w-8 !px-0 text-[var(--danger)]"
-                    aria-label="Remove from section"
-                    title="Remove from this section (the product is not deleted)"
+                    aria-label={tr('pe.sm.removeAria')}
+                    title={tr('pe.sm.removeTitle')}
                     disabled={save.isPending}
                     onClick={() => save.mutate({ type: 'remove', id: p._id })}
                   >
@@ -207,14 +210,14 @@ export function SectionManager({ section, onClose }: { section: ManagedSection |
             ))}
           </ol>
         ) : (
-          <p className="py-4 text-center text-sm text-[var(--fg-muted)]">No products in this section yet.</p>
+          <p className="py-4 text-center text-sm text-[var(--fg-muted)]">{tr('pe.sm.empty')}</p>
         )}
 
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant={adding ? 'ghost' : 'outline'} disabled={!adding && full} onClick={() => setAdding((v) => !v)}>
-            {adding ? 'Done' : (
+            {adding ? tr('pe.sm.done') : (
               <>
-                <SiteIcon name="plus" size={14} /> Add a product
+                <SiteIcon name="plus" size={14} /> {tr('pe.rp.addProduct')}
               </>
             )}
           </Button>
@@ -226,7 +229,7 @@ export function SectionManager({ section, onClose }: { section: ManagedSection |
           <ProductSearch
             currentId=""
             chosenIds={ids}
-            actionLabel="Add"
+            actionLabel={tr('pe.add')}
             saving={save.isPending || full}
             onSelect={(id) => save.mutate({ type: 'add', id })}
           />
