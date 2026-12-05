@@ -25,7 +25,7 @@ test('no "6-month warranty" promise anywhere (shop, Help, Terms, emails, slips, 
 
 test('said in a few places only; the product page shows the product own warranty', () => {
   const src = (p) => fs.readFileSync(path.join(ROOT, 'frontend/src', p), 'utf8');
-  for (const p of ['pages/store/Shop.tsx', 'pages/store/Setups.tsx', 'pages/store/Cart.tsx', 'pages/store/Checkout.tsx']) {
+  for (const p of ['pages/store/Shop.tsx', 'pages/store/Setups.tsx', 'pages/store/Cart.tsx', 'pages/store/Checkout.tsx', ...fs.readdirSync(path.join(ROOT, 'frontend/src/components/checkout')).map((f) => `components/checkout/${f}`)]) {
     assert.ok(!/heroPerkWarranty|warrantyFromDelivery|warranty6/.test(src(p)), `${p}: no warranty line`);
   }
   assert.ok(src('pages/store/ProductDetail.tsx').includes("t('home.proofWarranty')"), 'the product page keeps it');

@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { SiteIcon, type SiteIconName } from '@/components/ui/SiteIcon'
-import { SafeImage } from '@/components/ui/SafeImage'
-import { imageFit, sizedImageUrl } from '@/lib/image'
+import { SiteIcon } from '@/components/ui/SiteIcon'
 import { ordersApi } from '@/api/ordersApi'
 import { couponsApi } from '@/api/couponsApi'
 import { settingsApi } from '@/api/settingsApi'
@@ -11,21 +9,24 @@ import { wholesaleApi } from '@/api/wholesaleApi'
 import { getErrorMessage } from '@/api/client'
 import { Container } from '@/components/ui/Container'
 import { Button } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
-import { Textarea } from '@/components/ui/Textarea'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHero } from '@/components/layout/PageHero'
 import { surfaceCard } from '@/components/layout/pageStyles'
 import { LegalConsent } from '@/components/legal/LegalConsent'
+import { CheckoutHeader } from '@/components/checkout/CheckoutHeader'
+import { CheckoutCustomerSection } from '@/components/checkout/CheckoutCustomerSection'
+import { CheckoutCouponNote } from '@/components/checkout/CheckoutCouponNote'
+import { CheckoutSummaryItems } from '@/components/checkout/CheckoutSummaryItems'
+import { CheckoutTotals } from '@/components/checkout/CheckoutTotals'
+import { CheckoutPaymentNote } from '@/components/checkout/CheckoutPaymentNote'
+import { CheckoutMobileBar } from '@/components/checkout/CheckoutMobileBar'
 import { useCartStore } from '@/store/cartStore'
 import { useCartLiveProducts } from '@/hooks/useCartLiveProducts'
 import { useAuthStore } from '@/store/authStore'
 import { useLocaleStore } from '@/store/localeStore'
 import { toast } from '@/store/toastStore'
-import { GoogleSignIn } from '@/components/auth/GoogleSignIn'
 import { saveGuestReceipt } from '@/lib/guestReceipt'
 import { linkPushToOrder } from '@/lib/push'
-import { formatCurrency } from '@/lib/format'
 import { deliveryAlwaysIncluded, resolveShippingFee } from '@/lib/shipping'
 import { orderDeposit } from '@/lib/deposit'
 import { wholesaleUnitPrice } from '@/lib/wholesale'
@@ -34,9 +35,6 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 import { useT } from '@/hooks/useT'
 import { cn } from '@/lib/cn'
 import type { Address, Product } from '@/types'
-import { ConditionBadge } from '@/components/product/ConditionBadge'
-import { isPreOwned } from '@/lib/condition'
-import { HelpLink } from '@/components/help/HelpLink'
 import { validCustomerPhone } from '@/lib/siteContact'
 import { readUtm } from '@/lib/adTracking'
 
@@ -182,18 +180,6 @@ export function Checkout() {
       })),
       total
     )
-  const wholesaleRow =
-    wholesaleTerms && wholesaleDiscount > 0 ? (
-      <div className="flex justify-between gap-3">
-        <span className="text-[var(--fg-muted)]">
-          {t('wholesale.checkoutRow', {
-            tier: wholesaleTerms.tierName,
-            percent: wholesaleTerms.discountPercent,
-          })}
-        </span>
-        <span className="shrink-0 text-[var(--success)]">-{formatCurrency(wholesaleDiscount)}</span>
-      </div>
-    ) : null
   const wholesaleBadge = wholesaleTerms ? (
     <p className="inline-flex items-center gap-1.5 rounded-full border border-[var(--brand)]/40 bg-[var(--brand)]/[0.06] px-2.5 py-1 text-xs font-medium text-[var(--brand-text)]">
       <SiteIcon name="package-check" size={12} />
@@ -201,22 +187,6 @@ export function Checkout() {
     </p>
   ) : null
   const deposit = depositFor(currentProducts.data ?? [])
-  const depositRows =
-    deposit > 0 ? (
-      <>
-        <div className="flex justify-between gap-3 text-[var(--fg)]">
-          <span>{t('deposit.payNow')}</span>
-          <span className="font-semibold">{formatCurrency(deposit)}</span>
-        </div>
-        <div className="flex justify-between gap-3">
-          <span className="text-[var(--fg-muted)]">{t('deposit.payOnDelivery')}</span>
-          <span>{formatCurrency(Math.max(0, total - deposit))}</span>
-        </div>
-        <p className="rounded-xl border border-[var(--brand)]/40 bg-[var(--brand)]/[0.06] px-3 py-2 text-xs leading-relaxed text-[var(--fg)]">
-          {t('deposit.checkoutNote')}
-        </p>
-      </>
-    ) : null
 
   const placeOrder = useMutation({
     mutationFn: () =>
@@ -395,152 +365,33 @@ export function Checkout() {
   const busy = placeOrder.isPending || stockChecking || settings.isLoading || currentProducts.isLoading
 
   const summaryItems = (
-    <ul className="space-y-3">
-      {items.map((i) => {
-        const condition =
-          currentProducts.data?.find((p) => p._id === i.productId)?.condition ?? i.condition
-        const fit = imageFit(i.image)
-        return (
-          <li key={i.productId} className="flex items-center gap-3">
-            <span className="relative shrink-0">
-              <span
-                className={cn(
-                  'block h-14 w-14 overflow-hidden rounded-xl border border-[var(--border)]',
-                  fit === 'contain' ? 'bg-white' : 'bg-[var(--bg-muted)]'
-                )}
-              >
-                {i.image ? (
-                  <SafeImage
-                    src={sizedImageUrl(i.image, 160)}
-                    alt=""
-                    referrerPolicy="no-referrer"
-                    className={cn(
-                      'h-full w-full',
-                      fit === 'contain' ? 'object-contain p-1 mix-blend-multiply' : 'object-cover'
-                    )}
-                  />
-                ) : null}
-              </span>
-              <span className="absolute -end-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--brand)] px-1 text-[10px] font-bold tabular-nums text-[var(--brand-fg)]">
-                {i.qty}
-              </span>
-            </span>
-            <span className="min-w-0 flex-1">
-              <Link
-                to={`/product/${i.slug}`}
-                className="line-clamp-2 text-sm font-medium leading-snug hover:text-[var(--brand-text)]"
-              >
-                {i.name}
-              </Link>
-              {isPreOwned(condition) ? (
-                <ConditionBadge condition={condition} size="sm" className="mt-1" />
-              ) : null}
-            </span>
-            <span className="shrink-0 text-sm font-medium tabular-nums">
-              {formatCurrency(
-                (lines.find((l) => l.item.productId === i.productId)?.list ?? i.price) *
-                  i.qty
-              )}
-            </span>
-          </li>
-        )
-      })}
-    </ul>
+    <CheckoutSummaryItems items={items} products={currentProducts.data} lines={lines} />
   )
 
   const totalsRows = (
-    <div className="space-y-2 text-sm">
-      <div className="flex justify-between">
-        <span className="text-[var(--fg-muted)]">{t('cart.subtotal')}</span>
-        <span className="tabular-nums">{formatCurrency(listSubtotal)}</span>
-      </div>
-      {wholesaleRow}
-      {discount > 0 ? (
-        <div className="flex justify-between">
-          <span className="text-[var(--fg-muted)]">
-            {t('checkout.discount')}
-            {appliedCoupon ? ` · ${appliedCoupon}` : ''}
-          </span>
-          <span className="tabular-nums text-[var(--success)]">-{formatCurrency(discount)}</span>
-        </div>
-      ) : null}
-      <div className="flex justify-between">
-        <span className="text-[var(--fg-muted)]">{t('checkout.shipping')}</span>
-        <span className={cn('tabular-nums', shipping === 0 && 'font-medium text-[var(--success)]')}>
-          {shipping > 0 ? formatCurrency(shipping) : deliveryIncluded ? t('cart.deliveryIncluded') : t('checkout.free')}
-        </span>
-      </div>
-      {taxRate > 0 ? (
-        <div className="flex justify-between">
-          <span className="text-[var(--fg-muted)]">{t('checkout.tax')}</span>
-          <span className="tabular-nums">{formatCurrency(tax)}</span>
-        </div>
-      ) : null}
-      <div className="flex items-baseline justify-between border-t border-[var(--border)] pt-3">
-        <span className="font-display text-base font-semibold">{t('checkout.totalCod')}</span>
-        <span className="font-display text-xl font-semibold tabular-nums">{formatCurrency(total)}</span>
-      </div>
-      {depositRows}
-    </div>
+    <CheckoutTotals
+      listSubtotal={listSubtotal}
+      wholesaleTerms={wholesaleTerms}
+      wholesaleDiscount={wholesaleDiscount}
+      discount={discount}
+      appliedCoupon={appliedCoupon}
+      shipping={shipping}
+      deliveryIncluded={deliveryIncluded}
+      taxRate={taxRate}
+      tax={tax}
+      total={total}
+      deposit={deposit}
+    />
   )
 
   // How payment works, said once (next to the total) instead of in its own section and badges
-  const paymentNote = (
-    <div className="rounded-xl bg-[var(--bg-muted)] px-3 py-2.5 text-xs leading-relaxed text-[var(--fg-muted)]">
-      <p className="flex items-start gap-2">
-        <SiteIcon name="banknote" size={16} className="mt-0.5 shrink-0 text-[var(--brand-text)]" />
-        <span>
-          <span className="font-semibold text-[var(--fg)]">{t('checkout.heroKicker')}</span> · {t('checkout.paymentBody')}{' '}
-        </span>
-      </p>
-      <HelpLink guide="pay" label={t('help.ctxPay')} className="mt-1.5 ps-6" />
-    </div>
-  )
+  const paymentNote = <CheckoutPaymentNote />
 
   return (
     <>
       <Container className="pb-32 pt-4 sm:pb-12 sm:pt-8">
         {/* Compact header: back to cart, title, progress */}
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-          <div>
-            <Link
-              to="/cart"
-              className="inline-flex items-center gap-1 text-xs font-medium text-[var(--brand-text)] hover:underline sm:text-sm"
-            >
-              <SiteIcon name="arrow-left" size={13} className="rtl:rotate-180" />
-              {t('checkout.backToCart')}
-            </Link>
-            <h1 id="page-heading" className="mt-1.5 flex items-center gap-2 font-display text-xl font-black uppercase tracking-tight sm:gap-2.5 sm:text-4xl">
-              <span className="h-5 w-1 shrink-0 -skew-x-12 rounded-sm bg-[var(--brand)] shadow-[0_0_12px_rgb(0_194_255/0.7)] sm:h-8 sm:w-2" aria-hidden="true" />
-              {t('checkout.heading')}
-            </h1>
-            <p className="mt-1 hidden text-sm text-[var(--fg-muted)] sm:block">{t('checkout.heroBody')}</p>
-          </div>
-          <ol className="flex items-center gap-2 text-[11px] font-medium sm:text-xs" aria-label={t('checkout.heading')}>
-            {[
-              { label: t('checkout.stepCart'), state: 'done' },
-              { label: t('checkout.stepDetails'), state: 'current' },
-              { label: t('checkout.stepDone'), state: 'next' },
-            ].map((s, index) => (
-              <li key={s.label} className="flex items-center gap-2" aria-current={s.state === 'current' ? 'step' : undefined}>
-                {index > 0 ? (
-                  <span className={cn('h-px w-5 sm:w-8', s.state === 'next' ? 'bg-[var(--border)]' : 'bg-[var(--brand)]')} />
-                ) : null}
-                <span
-                  className={cn(
-                    'flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold',
-                    s.state === 'done' && 'bg-[var(--brand)] text-[var(--brand-fg)]',
-                    s.state === 'current' && 'border-2 border-[var(--brand)] text-[var(--brand-text)]',
-                    s.state === 'next' && 'border border-[var(--border)] text-[var(--fg-muted)]'
-                  )}
-                >
-                  {s.state === 'done' ? <SiteIcon name="check" size={12} /> : index + 1}
-                </span>
-                <span className={s.state === 'next' ? 'text-[var(--fg-muted)]' : ''}>{s.label}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
+        <CheckoutHeader />
 
         <form
           id="checkout-form"
@@ -549,224 +400,43 @@ export function Checkout() {
         >
           <div className="space-y-4 sm:space-y-5">
             {/* 1. Who and where: a guest needs only name, phone, address and city */}
-            <section className={cn(surfaceCard, 'p-4 sm:p-6')}>
-              <SectionTitle n={1} icon="truck" title={t('checkout.yourInfo')} />
-              {!isAuth ? (
-                <>
-                  {/* One click: signed in with Google, the order goes on here (name and email filled in) */}
-                  <div className="mt-4">
-                    <GoogleSignIn
-                      onSignedIn={(u) => {
-                        setAddress((a) => ({ ...a, fullName: a.fullName || u.name }))
-                        toast.success(t('auth.welcomeBack'))
-                      }}
-                    />
-                  </div>
-                  <div role="radiogroup" aria-label={t('checkout.yourInfo')} className="mt-4 grid grid-cols-2 gap-1 rounded-full bg-[var(--bg-muted)] p-1">
-                    {(['guest', 'account'] as const).map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        role="radio"
-                        aria-checked={mode === m}
-                        onClick={() => setMode(m)}
-                        className={cn(
-                          'h-9 rounded-full px-2 text-xs font-semibold transition sm:text-sm',
-                          mode === m ? 'bg-[var(--bg-elevated)] text-[var(--fg)] shadow-soft' : 'text-[var(--fg-muted)] hover:text-[var(--fg)]'
-                        )}
-                      >
-                        {m === 'guest' ? t('checkout.asGuest') : t('checkout.withAccount')}
-                      </button>
-                    ))}
-                  </div>
-                  <p className="mt-2 text-xs text-[var(--fg-muted)]">
-                    {createAccount ? t('checkout.createAccountHint') : t('checkout.asGuestHint')}{' '}
-                    {t('checkout.haveAccount')}{' '}
-                    <Link
-                      to="/login"
-                      state={{ from: '/checkout' }}
-                      className="font-medium text-[var(--brand-text)] underline-offset-2 hover:underline"
-                    >
-                      {t('checkout.signIn')}
-                    </Link>
-                  </p>
-                </>
-              ) : null}
-              {isAuth && user?.addresses?.length ? (
-                <label className="mt-4 flex flex-col gap-1.5 text-sm">
-                  <span className="font-medium">{t('account.addresses')}</span>
-                  <select
-                    value={selectedAddressId}
-                    onChange={(e) => {
-                      const id = e.target.value
-                      setSelectedAddressId(id)
-                      const selected = user.addresses.find((item) => item._id === id)
-                      setAddress(
-                        selected
-                          ? {
-                              ...emptyAddress,
-                              ...selected,
-                              country: selected.country || 'MA',
-                              postalCode: selected.postalCode || '00000',
-                            }
-                          : emptyAddress
-                      )
-                    }}
-                    className="h-11 rounded-xl border border-[var(--border)] bg-[var(--bg-input)] px-3.5 text-[var(--fg)] outline-none ring-brand"
-                  >
-                    <option value="">{t('account.addAddress')}</option>
-                    {user.addresses.map((saved) => (
-                      <option key={saved._id} value={saved._id}>
-                        {saved.label} — {saved.line1}, {saved.city}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ) : null}
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <Input
-                  label={t('checkout.fullName')}
-                  autoComplete="name"
-                  value={address.fullName}
-                  onChange={(e) => set('fullName', e.target.value)}
-                  required
-                />
-                <Input
-                  label={t('ui.phone')}
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  dir="ltr"
-                  value={address.phone}
-                  onChange={(e) => set('phone', e.target.value)}
-                  required
-                />
-                <div className="sm:col-span-2">
-                  <Input
-                    label={t('checkout.address')}
-                    autoComplete="street-address"
-                    value={address.line1}
-                    onChange={(e) => set('line1', e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <Input
-                    label={t('checkout.city')}
-                    autoComplete="address-level2"
-                    value={address.city}
-                    onChange={(e) => set('city', e.target.value)}
-                    list={cityRateOptions.length ? 'checkout-city-rates' : undefined}
-                    required
-                  />
-                </div>
-                {cityRateOptions.length ? (
-                  <datalist id="checkout-city-rates">
-                    {cityRateOptions.map((row) => (
-                      <option key={row.city} value={row.city} />
-                    ))}
-                  </datalist>
-                ) : null}
-                {address.city.trim() && !deliveryIncluded ? (
-                  <p className="flex items-center gap-1.5 text-xs text-[var(--fg-muted)] sm:col-span-2">
-                    <SiteIcon name="truck" size={13} className="text-[var(--brand-text)]" />
-                    {qualifiesFreeShipping || shipping === 0
-                      ? t('cart.freeShippingUnlocked')
-                      : t('checkout.shippingForCity', { amount: formatCurrency(shipping) })}
-                  </p>
-                ) : null}
-                {!isAuth && createAccount ? (
-                  <>
-                    <div className="sm:col-span-2">
-                      <Input
-                        label={t('ui.email')}
-                        type="email"
-                        autoComplete="email"
-                        inputMode="email"
-                        dir="ltr"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        required
-                      />
-                    </div>
-                    <Input
-                      label={t('ui.password')}
-                      type="password"
-                      autoComplete="new-password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                      minLength={6}
-                    />
-                    <Input
-                      label={t('checkout.confirmPassword')}
-                      type="password"
-                      autoComplete="new-password"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      required
-                      minLength={6}
-                    />
-                  </>
-                ) : null}
-              </div>
-            </section>
+            <CheckoutCustomerSection
+              isAuth={isAuth}
+              user={user}
+              mode={mode}
+              setMode={setMode}
+              createAccount={createAccount}
+              address={address}
+              setAddress={setAddress}
+              set={set}
+              emptyAddress={emptyAddress}
+              selectedAddressId={selectedAddressId}
+              setSelectedAddressId={setSelectedAddressId}
+              email={email}
+              setEmail={setEmail}
+              password={password}
+              setPassword={setPassword}
+              confirmPassword={confirmPassword}
+              setConfirmPassword={setConfirmPassword}
+              cityRateOptions={cityRateOptions}
+              deliveryIncluded={deliveryIncluded}
+              qualifiesFreeShipping={qualifiesFreeShipping}
+              shipping={shipping}
+            />
 
             {/* 2. Coupon and note: folded, most people have neither */}
-            <details className={cn(surfaceCard, 'group')} open={Boolean(appliedCoupon || note) || undefined}>
-              <summary className="flex cursor-pointer list-none items-center gap-2.5 p-4 font-display text-base font-semibold sm:px-6 [&::-webkit-details-marker]:hidden">
-                <SiteIcon name="ticket" size={16} className="text-[var(--brand-text)]" />
-                {t('checkout.couponOrNote')}
-                <span className="text-xs font-normal text-[var(--fg-muted)]">{t('checkout.optional')}</span>
-                {appliedCoupon && discount > 0 ? (
-                  <span className="text-xs font-medium text-[var(--success)]">-{formatCurrency(discount)}</span>
-                ) : null}
-                <SiteIcon name="chevron-down" size={16} className="ms-auto text-[var(--fg-muted)] transition group-open:rotate-180" />
-              </summary>
-              <div className="border-t border-[var(--border)] p-4 sm:px-6">
-                <div className="flex gap-2">
-                  <Input
-                    value={couponCode}
-                    onChange={(e) => {
-                      const next = e.target.value.toUpperCase()
-                      setCouponCode(next)
-                      // A different code than the applied one: no discount until it is applied
-                      if (appliedCoupon && next.trim() !== appliedCoupon) {
-                        setAppliedCoupon('')
-                        setDiscount(0)
-                      }
-                    }}
-                    placeholder={t('checkout.couponCode')}
-                    aria-label={t('checkout.couponCode')}
-                    className="uppercase placeholder:normal-case"
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    loading={validating}
-                    onClick={() => void validateCoupon()}
-                    className="h-11 shrink-0 rounded-xl px-4"
-                  >
-                    {t('checkout.apply')}
-                  </Button>
-                </div>
-                {appliedCoupon && discount > 0 ? (
-                  <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-[var(--success)]">
-                    <SiteIcon name="check" size={12} />
-                    {t('checkout.couponApplied')}: {appliedCoupon} (-{formatCurrency(discount)})
-                  </p>
-                ) : null}
-                <div className="mt-4">
-                  <Textarea
-                    label={t('checkout.orderNote')}
-                    value={note}
-                    onChange={(e) => setNote(e.target.value)}
-                    placeholder={t('checkout.notePlaceholder')}
-                    rows={2}
-                  />
-                </div>
-              </div>
-            </details>
+            <CheckoutCouponNote
+              couponCode={couponCode}
+              setCouponCode={setCouponCode}
+              appliedCoupon={appliedCoupon}
+              setAppliedCoupon={setAppliedCoupon}
+              discount={discount}
+              setDiscount={setDiscount}
+              validating={validating}
+              validateCoupon={validateCoupon}
+              note={note}
+              setNote={setNote}
+            />
 
             {formError ? (
               <p
@@ -819,41 +489,12 @@ export function Checkout() {
         </form>
       </Container>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(0,0,0,0.12)] lg:hidden">
-        <div className="mx-auto flex max-w-3xl items-center gap-3">
-          <div className="min-w-0">
-            <p className="text-[11px] text-[var(--fg-muted)]">{t('checkout.totalCod')}</p>
-            <p className="font-display text-lg font-semibold tabular-nums">{formatCurrency(total)}</p>
-            {deposit > 0 ? (
-              <p className="text-[11px] text-[var(--fg-muted)]">
-                {t('deposit.payNow')}: {formatCurrency(deposit)}
-              </p>
-            ) : null}
-          </div>
-          <Button
-            type="submit"
-            form="checkout-form"
-            className="h-12 flex-1 rounded-full text-sm sm:text-base"
-            loading={busy}
-            disabled={settings.isLoading || currentProducts.isLoading}
-          >
-            {t('checkout.placeOrder')}
-          </Button>
-        </div>
-      </div>
+      <CheckoutMobileBar
+        total={total}
+        deposit={deposit}
+        busy={busy}
+        disabled={settings.isLoading || currentProducts.isLoading}
+      />
     </>
-  )
-}
-
-function SectionTitle({ n, icon, title, optional }: { n: number; icon: SiteIconName; title: string; optional?: string }) {
-  return (
-    <h2 className="flex items-center gap-2.5 font-display text-base font-semibold sm:text-lg">
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--brand)_14%,transparent)] text-xs font-bold text-[var(--brand-text)]">
-        {n}
-      </span>
-      {title}
-      {optional ? <span className="text-xs font-normal text-[var(--fg-muted)]">{optional}</span> : null}
-      <SiteIcon name={icon} size={16} className="ms-auto text-[var(--fg-muted)]" />
-    </h2>
   )
 }

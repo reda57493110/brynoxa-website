@@ -29,7 +29,8 @@ test('"today" is the Moroccan day, also just after midnight', () => {
   // 23:30 UTC on Dec 4 is 00:30 on Dec 5 in Morocco (UTC+1)
   assert.equal(moroccoDay(0, new Date('2026-12-04T23:30:00Z')), '2026-12-05')
   assert.equal(moroccoDay(-30, new Date('2026-12-04T12:00:00Z')), '2026-11-04')
-  for (const f of ['pages/admin/Ads.tsx', 'pages/admin/Social.tsx']) assert.doesNotMatch(src(f), /new Date\(\)\.toISOString\(\)\.slice\(0, 10\)/, f)
+  assert.ok(src('components/admin/ads/adsHelpers.ts').includes('export const today = () => moroccoDay()'), 'Ads "today" is the Moroccan day')
+  for (const f of ['pages/admin/Ads.tsx', 'components/admin/ads/adsHelpers.ts', 'components/admin/ads/CampaignForm.tsx', 'components/admin/ads/SpendForm.tsx', 'pages/admin/Social.tsx']) assert.doesNotMatch(src(f), /new Date\(\)\.toISOString\(\)\.slice\(0, 10\)/, f)
 })
 
 test('shop: account, password, verify, Buy now, Setups, My orders', () => {

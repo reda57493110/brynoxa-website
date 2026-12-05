@@ -28,7 +28,16 @@ test('the orders screen uses the admin texts', () => {
   const page = src('pages/admin/Orders.tsx')
   assert.match(page, /import \{ useAdminT \} from '@\/store\/adminLangStore'/)
   assert.match(page, /const tr = useAdminT\(\)/)
-  assert.doesNotMatch(page, />No orders found\.<|placeholder="Order #, name or phone"|title="Delete order\?"/, 'no English left in the code')
+  // The list's parts live in components/admin/orders/ (each with its own admin texts)
+  const partsDir = path.join(root, 'frontend/src/components/admin/orders')
+  const parts = fs.readdirSync(partsDir).filter((f) => f.endsWith('.tsx'))
+  assert.ok(parts.length >= 5, parts.join(','))
+  for (const f of parts) {
+    const part = src(`components/admin/orders/${f}`)
+    if (/tr\(/.test(part)) assert.match(part, /const tr = useAdminT\(\)/, f)
+  }
+  const all = [page, ...parts.map((f) => src(`components/admin/orders/${f}`))].join('\n')
+  assert.doesNotMatch(all, />No orders found\.<|placeholder="Order #, name or phone"|title="Delete order\?"/, 'no English left in the code')
   const deposits = src('components/admin/DepositsView.tsx')
   assert.match(deposits, /const tr = useAdminT\(\)/)
   assert.doesNotMatch(deposits, />Deposits & payments<|title="Deposits"/)
@@ -37,7 +46,7 @@ test('the orders screen uses the admin texts', () => {
 test('every "needs attention" reason from lib/orderStatus.ts has a translation on the orders screen', () => {
   const reasons = [...src('lib/orderStatus.ts').matchAll(/reasons\.push\('([^']+)'\)/g)].map((m) => m[1])
   assert.ok(reasons.length >= 5)
-  const page = src('pages/admin/Orders.tsx')
+  const page = src('components/admin/orders/OrderBadges.tsx')
   for (const r of reasons) assert.ok(page.includes(`'${r}': 'orders.`), r)
 })
 

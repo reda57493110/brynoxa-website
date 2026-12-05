@@ -1,5 +1,5 @@
 // Admin on phones: a table wider than a phone screen (600px or more) must come with a phone layout
-// in the same file (cards / list shown with `sm:hidden`, the table from `sm:` up), so staff never
+// in the same file, or in the page showing a table part that is hidden on phones (cards / list shown with `sm:hidden`, the table from `sm:` up), so staff never
 // have to scroll sideways. Print-only pages are skipped.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -27,7 +27,12 @@ test('wide admin tables have a phone layout', () => {
     const widest = Math.max(0, ...[...text.matchAll(wide)].map((m) => Number(m[1])));
     if (widest < 600) continue;
     checked++;
-    assert.match(text, /\b(sm|md|lg):hidden\b/, `${path.relative(root, f)}: a ${widest}px table with no phone layout`);
+    // A table in its own file: hidden on phones itself, and the page showing it has the phone layout
+    const name = /export function (\w+)/.exec(text)?.[1];
+    const hiddenOnPhones = /className="hidden [^"]*\b(sm|md|lg):block\b/.test(text);
+    const own = /\b(sm|md|lg):hidden\b/.test(text);
+    const parent = !own && hiddenOnPhones && name ? dirs.flatMap(files).find((p) => p !== f && new RegExp(`<${name}\\b`).test(fs.readFileSync(p, 'utf8'))) : undefined;
+    assert.match(parent ? fs.readFileSync(parent, 'utf8') : text, /\b(sm|md|lg):hidden\b/, `${path.relative(root, f)}: a ${widest}px table with no phone layout`);
   }
   assert.ok(checked >= 10, 'the wide admin tables were found');
 });

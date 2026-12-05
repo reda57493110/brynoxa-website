@@ -161,5 +161,5 @@ test('delivery included in the prices: no "fee for your city" anywhere, the cart
     assert.doesNotMatch(text, /delivery fee for your city|frais de livraison de votre ville|مصاريف التوصيل لمدينتك|depends on your city\. You see|Cela dépend de votre ville|المصاريف حسب مدينتك|حسب مدينتك. ترى المبلغ/);
   }
   assert.match(fs.readFileSync(path.join(src, 'pages/store/Cart.tsx'), 'utf8'), /const included = deliveryAlwaysIncluded\(settings\.data\)/);
-  assert.match(fs.readFileSync(path.join(src, 'pages/store/Checkout.tsx'), 'utf8'), /deliveryIncluded \? t\('cart\.deliveryIncluded'\)/);
+  assert.match(fs.readFileSync(path.join(src, 'components/checkout/CheckoutTotals.tsx'), 'utf8'), /deliveryIncluded \? t\('cart\.deliveryIncluded'\)/);
 });
