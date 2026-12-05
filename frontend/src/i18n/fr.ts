@@ -632,8 +632,6 @@ export const fr: Messages = {
     completeSetup: 'Complétez votre équipement',
     completeSetupBody: 'Des accessoires qui vont bien avec ce produit',
     titleFallback: 'Produit — Brynoxa',
-    notFound: 'Produit introuvable',
-    notFoundBody: 'Il a peut-être été retiré du catalogue.',
     gallery: 'Images du produit',
     description: 'Description',
     specifications: 'Caractéristiques',

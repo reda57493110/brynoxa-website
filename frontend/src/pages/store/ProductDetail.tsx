@@ -7,7 +7,8 @@ import { Container } from '@/components/ui/Container'
 import { Button } from '@/components/ui/Button'
 import { PageLoader } from '@/components/ui/PageLoader'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { EmptyState } from '@/components/ui/EmptyState'
+import axios from 'axios'
+import { NotFound } from '@/pages/store/NotFound'
 import { QueryErrorState } from '@/components/ui/QueryErrorState'
 import { ImageGallery } from '@/components/product/ImageGallery'
 import { Price } from '@/components/product/Price'
@@ -62,7 +63,15 @@ function ProductDetailPage() {
 
   const product = useQuery({
     queryKey: ['product', slug],
-    queryFn: async () => (await productsApi.getBySlug(slug)).data.data,
+    queryFn: async () => {
+      try {
+        return (await productsApi.getBySlug(slug)).data.data
+      } catch (e) {
+        // No such product (old or mistyped link): the 404 page with suggestions, not "check your connection"
+        if (axios.isAxiosError(e) && e.response?.status === 404) return null
+        throw e
+      }
+    },
     enabled: Boolean(slug),
   })
 
@@ -163,18 +172,8 @@ function ProductDetailPage() {
     )
   }
 
-  if (!product.data) {
-    return (
-      <Container className="py-8 sm:py-10">
-        <EmptyState
-          title={t('productPage.notFound')}
-          description={t('productPage.notFoundBody')}
-          actionLabel={t('shop.backToShop')}
-          onAction={() => navigate('/shop')}
-        />
-      </Container>
-    )
-  }
+  // Removed or mistyped product: the 404 page, with the closest products to this address
+  if (!product.data) return <NotFound />
 
   const p = withProductText(product.data, locale)
   const category = typeof p.category === 'object' ? (p.category as Category) : null

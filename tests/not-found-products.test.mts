@@ -19,6 +19,13 @@ test('words to search from a broken address', () => {
   assert.equal(wordsFromPath('/'), '')
 })
 
+test('an old product link shows the 404 page with suggestions, not "check your connection"', () => {
+  const page = src('pages/store/ProductDetail.tsx')
+  assert.ok(page.includes('if (axios.isAxiosError(e) && e.response?.status === 404) return null'), 'missing product = no data, not an error (no retries)')
+  assert.ok(page.includes('if (!product.data) return <NotFound />'))
+  assert.ok(page.includes('<QueryErrorState'), 'a real network problem still offers Retry')
+})
+
 test('the page: matches first, best sellers otherwise, never indexed', () => {
   const page = src('pages/store/NotFound.tsx')
   assert.ok(page.includes('productsApi.list({ q: words, inStock: true, limit: SHOWN })'))

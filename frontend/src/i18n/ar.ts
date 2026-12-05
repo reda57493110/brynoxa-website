@@ -631,8 +631,6 @@ export const ar: Messages = {
     completeSetup: 'أكمل تجهيزك',
     completeSetupBody: 'إكسسوارات تناسب هذا المنتج',
     titleFallback: 'منتج — برينوكسا',
-    notFound: 'المنتج غير موجود',
-    notFoundBody: 'ربما أُزيل من الكتالوج.',
     gallery: 'صور المنتج',
     description: 'الوصف',
     specifications: 'المواصفات',

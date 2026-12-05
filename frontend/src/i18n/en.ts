@@ -629,8 +629,6 @@ export const en = {
     completeSetup: 'Complete your setup',
     completeSetupBody: 'Accessories that go well with this product',
     titleFallback: 'Product — Brynoxa',
-    notFound: 'Product not found',
-    notFoundBody: 'It may have been removed from the catalog.',
     gallery: 'Product images',
     description: 'Description',
     specifications: 'Specifications',
