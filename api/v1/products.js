@@ -138,6 +138,8 @@ module.exports = async (req, res) => {
         limit: result.limit,
         total: result.total,
         pages: Math.ceil(result.total / result.limit) || 1,
+        // No exact match: related products for these words (the shop says so)
+        ...(result.related ? { related: result.related } : {}),
       },
     });
   } catch (err) {

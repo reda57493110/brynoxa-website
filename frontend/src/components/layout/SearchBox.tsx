@@ -1,3 +1,4 @@
+import { foldWord, searchAlternatives } from '@/lib/searchWords'
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type Ref } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -110,7 +111,7 @@ export function SearchBox({
     queryKey: ['search-suggest', debounced],
     queryFn: async () => {
       const res = await productsApi.list({ q: debounced, limit: 6 })
-      return { items: res.data.data, total: (res.data as { meta?: { total?: number } }).meta?.total ?? res.data.data.length }
+      return { items: res.data.data, total: res.data.meta?.total ?? res.data.data.length, related: Boolean(res.data.meta?.related) }
     },
     enabled: open && searching,
     staleTime: 60_000,
@@ -142,8 +143,14 @@ export function SearchBox({
     if (!searching) {
       return [...recent.map((r) => ({ kind: 'recent' as const, q: r })), ...cats.filter((c) => !c.sub).slice(0, 6)]
     }
-    const lower = debounced.toLowerCase()
-    const matchingCats = cats.filter((c) => c.label.toLowerCase().includes(lower) || c.slug.includes(lower)).slice(0, 3)
+    // A category matches when one typed word (or a word meaning the same: "screen" → Monitors) is in its name
+    const alternatives = debounced.split(/\s+/).filter((w) => w.length >= 2).map(searchAlternatives)
+    const matchingCats = cats
+      .filter((c) => {
+        const text = foldWord(`${c.label} ${c.slug}`)
+        return alternatives.some((alts) => alts.some((a) => text.includes(foldWord(a))))
+      })
+      .slice(0, 3)
     return [
       ...matchingCats,
       ...(results.data?.items ?? []).map((product) => ({ kind: 'product' as const, product })),
@@ -361,7 +368,7 @@ export function SearchBox({
                 })}
 
               {productOptions.length ? (
-                <p className="px-2.5 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--fg-muted)]">{t('searchBox.products')}</p>
+                <p className="px-2.5 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--fg-muted)]">{results.data?.related ? t('searchBox.related') : t('searchBox.products')}</p>
               ) : null}
               {productOptions.map((o) => {
                 idx++

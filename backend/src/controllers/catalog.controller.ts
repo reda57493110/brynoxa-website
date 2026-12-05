@@ -75,6 +75,8 @@ export const getProducts = asyncHandler(async (req: Request, res: Response) => {
     page: result.page,
     limit: result.limit,
     total: result.total,
+    // No exact match: related products for these words (the shop says so)
+    ...('related' in result && result.related ? { related: result.related } : {}),
   });
 });
 

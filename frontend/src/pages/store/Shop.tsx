@@ -272,6 +272,16 @@ export function Shop({ categorySlug }: { categorySlug?: string } = {}) {
           </aside>
 
           <div className="min-w-0">
+            {/* No product matched every word: related products for the words that matched something */}
+            {!productsLoading && products.data?.meta?.related && filters.q ? (
+              <div role="status" className="mb-3 flex items-start gap-2.5 rounded-2xl border border-[rgb(0_194_255/0.35)] bg-[rgb(0_194_255/0.06)] px-3.5 py-3 text-sm sm:mb-4">
+                <SiteIcon name="search" size={16} className="mt-0.5 shrink-0 text-[var(--brand-text)]" />
+                <p className="min-w-0">
+                  <span className="font-semibold">{t('shop.relatedTitle', { q: filters.q })}</span>{' '}
+                  <span className="text-[var(--fg-muted)]">{t('shop.relatedBody', { words: products.data.meta.related.words.join(' ') })}</span>
+                </p>
+              </div>
+            ) : null}
             {/* Toolbar: how many, Filters (phones), sort, grid / list */}
             {/* Phones / tablets: stays under the menu bar while scrolling (Filters and Sort at hand) */}
             <div className="sticky top-[calc(var(--nav-height)+0.25rem)] z-20 mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)]/95 p-2 shadow-soft backdrop-blur sm:mb-4 sm:gap-3 sm:p-2.5 lg:static lg:bg-[var(--bg-elevated)] lg:shadow-none lg:backdrop-blur-none">

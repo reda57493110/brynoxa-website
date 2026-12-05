@@ -1,5 +1,6 @@
 import { SETUP_CATEGORIES, isSetupId, sanitizeSetups } from '../utils/setups';
 import { mixByCategory } from '../utils/mixByCategory';
+import { searchAlternatives } from '../utils/searchWords';
 import { getSettingsCached } from '../models/Settings';
 import { HIDE_PRIVATE_PRODUCT_FIELDS } from '../utils/publicProduct';
 import mongoose from 'mongoose';
@@ -42,18 +43,23 @@ function escapeRegex(value: string) {
  * category / brand name. "laptops" also finds "laptop". (Before, a single word only matched the
  * start of the SKU or name, so "laptop" or "gaming" found nothing.)
  */
-async function searchConditions(q: string) {
-  const words = q
+/** The words of a search (at most 6), as the shop reads them. */
+function searchWordsOf(q: string) {
+  return q
     .toLowerCase()
     .split(/\s+/)
     .map((w) => w.replace(/[^\p{L}\p{N}\-_.+"]/gu, ''))
     .filter((w) => w.length >= 2)
     .slice(0, 6);
+}
+
+async function searchConditions(q: string) {
+  const words = searchWordsOf(q);
   return Promise.all(
     words.map(async (word) => {
-      // Simple plural: "laptops" → "laptop", "pcs" → "pc"
-      const stem = word.length > 3 && word.endsWith('s') ? word.slice(0, -1) : word;
-      const rx = new RegExp(escapeRegex(stem), 'i');
+      // The word, its plural cut ("laptops" → "laptop") and words meaning the same in EN / FR / AR /
+      // Darija ("screen" = "écran" = "شاشة" = "monitor"): any of them matches
+      const rx = new RegExp(searchAlternatives(word).map(escapeRegex).join('|'), 'i');
       const [cats, brands] = await Promise.all([
         Category.find({ $or: [{ name: rx }, { slug: rx }] }).select('_id').lean(),
         Brand.find({ name: rx }).select('_id').lean(),
@@ -440,7 +446,25 @@ type ProductQuery = {
   placement?: string;
 };
 
+/**
+ * Shop list. A search where no product matches every word ("screen lenovo" when no Lenovo is sold)
+ * shows related products instead of nothing: the words that match nothing are left out, and
+ * `related` tells the shop which words were used (shown as "No exact match… showing results for").
+ */
 export async function listProducts(query: ProductQuery) {
+  const result = await listProductsExact(query);
+  const words = searchWordsOf(query.q || '');
+  if (result.total > 0 || query.admin || words.length < 2) return result;
+  const found = await Promise.all(words.map(async (w) => (await listProductsExact({ ...query, q: w, page: 1, limit: 1 })).total > 0));
+  const kept = words.filter((_, i) => found[i]);
+  if (!kept.length) return result;
+  const relaxed = await listProductsExact({ ...query, q: kept.join(' ') });
+  // Each kept word matches alone, but maybe not together: then the first one (usually the product kind)
+  const final = relaxed.total > 0 ? { ...relaxed, words: kept } : { ...(await listProductsExact({ ...query, q: kept[0] })), words: [kept[0]] };
+  return { ...final, related: { words: final.words, dropped: words.filter((w) => !final.words.includes(w)) } };
+}
+
+async function listProductsExact(query: ProductQuery) {
   const filter: Record<string, unknown> = {};
   if (!query.admin) filter.isActive = true;
   else if (query.isActive !== undefined) filter.isActive = query.isActive;

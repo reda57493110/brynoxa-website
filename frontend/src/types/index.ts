@@ -3,6 +3,8 @@ export interface ApiMeta {
   limit: number
   total: number
   pages: number
+  /** Search with no exact match: related products for these words (the others matched nothing) */
+  related?: { words: string[]; dropped: string[] }
 }
 
 export interface ApiResponse<T> {

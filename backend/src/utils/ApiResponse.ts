@@ -16,7 +16,7 @@ export function sendSuccess<T>(
 export function sendPaginated<T>(
   res: Response,
   data: T[],
-  meta: { page: number; limit: number; total: number },
+  meta: { page: number; limit: number; total: number; related?: { words: string[]; dropped: string[] } },
   message = 'Success'
 ) {
   return res.status(200).json({
