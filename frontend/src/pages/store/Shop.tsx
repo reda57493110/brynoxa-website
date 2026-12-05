@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { SiteIcon } from '@/components/ui/SiteIcon'
+import { WhatsAppIcon } from '@/components/contact/BrandIcons'
+import { whatsappHref } from '@/lib/whatsapp'
 import { productsApi } from '@/api/productsApi'
 import { categoriesApi } from '@/api/categoriesApi'
 import { brandsApi } from '@/api/brandsApi'
@@ -274,12 +276,22 @@ export function Shop({ categorySlug }: { categorySlug?: string } = {}) {
           <div className="min-w-0">
             {/* No product matched every word: related products for the words that matched something */}
             {!productsLoading && products.data?.meta?.related && filters.q ? (
-              <div role="status" className="mb-3 flex items-start gap-2.5 rounded-2xl border border-[rgb(0_194_255/0.35)] bg-[rgb(0_194_255/0.06)] px-3.5 py-3 text-sm sm:mb-4">
-                <SiteIcon name="search" size={16} className="mt-0.5 shrink-0 text-[var(--brand-text)]" />
-                <p className="min-w-0">
-                  <span className="font-semibold">{t('shop.relatedTitle', { q: filters.q })}</span>{' '}
+              <div role="status" className="mb-3 flex flex-wrap items-center gap-3 rounded-2xl border border-[color-mix(in_srgb,var(--warning)_45%,transparent)] bg-[color-mix(in_srgb,var(--warning)_9%,var(--bg-elevated))] px-4 py-3.5 sm:mb-4">
+                <SiteIcon name="search" size={18} className="shrink-0 text-[var(--warning)]" />
+                <p className="min-w-0 flex-1 text-sm">
+                  {/* Say plainly what is not sold, so related products are never taken for it */}
+                  <span className="block font-display text-base font-semibold">{t('shop.relatedTitle', { missing: products.data.meta.related.dropped.join(' ') })}</span>
                   <span className="text-[var(--fg-muted)]">{t('shop.relatedBody', { words: products.data.meta.related.words.join(' ') })}</span>
                 </p>
+                <a
+                  href={whatsappHref(t('shop.relatedAsk', { q: filters.q }))}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg)] px-4 text-sm font-semibold transition hover:border-[#25D366]"
+                >
+                  <WhatsAppIcon size={16} />
+                  {t('shop.relatedAskButton')}
+                </a>
               </div>
             ) : null}
             {/* Toolbar: how many, Filters (phones), sort, grid / list */}

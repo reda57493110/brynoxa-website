@@ -111,7 +111,7 @@ export function SearchBox({
     queryKey: ['search-suggest', debounced],
     queryFn: async () => {
       const res = await productsApi.list({ q: debounced, limit: 6 })
-      return { items: res.data.data, total: res.data.meta?.total ?? res.data.data.length, related: Boolean(res.data.meta?.related) }
+      return { items: res.data.data, total: res.data.meta?.total ?? res.data.data.length, related: res.data.meta?.related?.dropped.join(' ') || '' }
     },
     enabled: open && searching,
     staleTime: 60_000,
@@ -368,7 +368,7 @@ export function SearchBox({
                 })}
 
               {productOptions.length ? (
-                <p className="px-2.5 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--fg-muted)]">{results.data?.related ? t('searchBox.related') : t('searchBox.products')}</p>
+                <p className="px-2.5 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--fg-muted)]">{results.data?.related ? t('searchBox.related', { missing: results.data.related }) : t('searchBox.products')}</p>
               ) : null}
               {productOptions.map((o) => {
                 idx++
