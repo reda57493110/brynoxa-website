@@ -49,8 +49,17 @@ test('the server: every word with its synonyms; no exact match → related produ
 
 test('the shop and the search box say when products are related, in 3 languages', () => {
   const shopPage = read('frontend/src/pages/store/Shop.tsx')
-  assert.ok(shopPage.includes("t('shop.relatedTitle', { missing: products.data.meta.related.dropped.join(' ') })") && shopPage.includes("t('shop.relatedBody', { words: products.data.meta.related.words.join(' ') })"))
+  assert.ok(shopPage.includes("t('shop.relatedTitle', { missing: products.data.meta.related.dropped.join(' ') })") && shopPage.includes("t('shop.relatedBody', { words: products.data.meta.related.words.join(' '), missing: products.data.meta.related.dropped.join(' ') })"))
   assert.ok(shopPage.includes("href={whatsappHref(t('shop.relatedAsk', { q: filters.q }))}"), 'ask on WhatsApp for what is not sold')
+  // Every {placeholder} of the notice texts is given by the page (no raw {missing} on screen)
+  for (const l of ['en', 'fr', 'ar']) {
+    const block = read(`frontend/src/i18n/${l}.ts`).split('\n  shop: {')[1].split('\n  },')[0]
+    for (const k of ['relatedTitle', 'relatedBody']) {
+      const text = new RegExp(`\\n {4}${k}: '([^\\n]*)'`).exec(block)![1]
+      const call = shopPage.slice(shopPage.indexOf(`t('shop.${k}'`)).split(')}')[0]
+      for (const [, name] of text.matchAll(/\{(\w+)\}/g)) assert.ok(call.includes(`${name}:`), `${l}: shop.${k} needs {${name}}`)
+    }
+  }
   const box = read('frontend/src/components/layout/SearchBox.tsx')
   assert.ok(box.includes("results.data?.related ? t('searchBox.related', { missing: results.data.related }) : t('searchBox.products')"))
   assert.ok(box.includes('.map(searchAlternatives)'), 'categories found by synonyms ("screen" → Monitors)')

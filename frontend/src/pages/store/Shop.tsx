@@ -281,7 +281,7 @@ export function Shop({ categorySlug }: { categorySlug?: string } = {}) {
                 <p className="min-w-0 flex-1 text-sm">
                   {/* Say plainly what is not sold, so related products are never taken for it */}
                   <span className="block font-display text-base font-semibold">{t('shop.relatedTitle', { missing: products.data.meta.related.dropped.join(' ') })}</span>
-                  <span className="text-[var(--fg-muted)]">{t('shop.relatedBody', { words: products.data.meta.related.words.join(' ') })}</span>
+                  <span className="text-[var(--fg-muted)]">{t('shop.relatedBody', { words: products.data.meta.related.words.join(' '), missing: products.data.meta.related.dropped.join(' ') })}</span>
                 </p>
                 <a
                   href={whatsappHref(t('shop.relatedAsk', { q: filters.q }))}
