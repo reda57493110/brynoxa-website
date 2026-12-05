@@ -4,7 +4,7 @@ const SKIP = new Set(['product', 'products', 'category', 'categories', 'shop', '
 
 /**
  * Words to search from a broken address: "/product/asus-tuf-a15-old" → "asus tuf a15 old".
- * Letters and numbers only, up to 4 words, so an old product link still finds its closest match.
+ * Letters and numbers only, the first 4 words (brand and model come first), so an old product link still finds its closest match.
  */
 export function wordsFromPath(pathname: string) {
   let path = pathname
@@ -17,5 +17,11 @@ export function wordsFromPath(pathname: string) {
     .toLowerCase()
     .split(/[^\p{L}\p{N}]+/u)
     .filter((w) => w.length >= 2 && !SKIP.has(w) && !/^[a-f0-9]{16,}$/.test(w))
-  return words.slice(-4).join(' ')
+  return words.slice(0, 4).join(' ')
+}
+
+/** Searches to try, widest match last: all the words, then fewer from the end (at most 3 tries). */
+export function searchSteps(words: string) {
+  const list = words.split(' ').filter(Boolean)
+  return [...new Set([list, list.slice(0, 2), list.slice(0, 1)].map((w) => w.join(' ')).filter(Boolean))]
 }
