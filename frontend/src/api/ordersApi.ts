@@ -11,6 +11,10 @@ export const ordersApi = {
   getByNumber: (orderNumber: string) =>
     api.get<ApiResponse<Order>>(`/orders/${orderNumber}`),
 
+  /** Guest orders of this browser (receipt keys) into the signed-in account */
+  claimGuestOrders: (receipts: { orderNumber: string; receiptToken: string }[]) =>
+    api.post<ApiResponse<{ claimed: string[] }>>('/orders/claim', { receipts }),
+
   getGuestReceipt: (orderNumber: string, token: string) =>
     api.post<ApiResponse<Order>>(`/orders/${orderNumber}/receipt`, { token }),
 

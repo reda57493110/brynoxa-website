@@ -504,6 +504,7 @@ export const fr: Messages = {
     guestSaveNumber:
       'Conservez votre numéro de commande — nous enverrons aussi des mises à jour à l’e-mail indiqué.',
     createAccountTrack: 'Créer un compte pour suivre',
+    addedToAccount: 'Votre commande en tant qu’invité a été ajoutée à votre compte',
     qty: 'Qté {qty}',
     orderLine: 'Commande {number} · {amount} à payer à la livraison',
     continueShopping: 'Continuer les achats',

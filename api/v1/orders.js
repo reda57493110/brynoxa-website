@@ -111,6 +111,16 @@ module.exports = async (req, res) => {
       return;
     }
 
+    // POST /orders/claim — guest orders of this device (receipt keys) into the signed-in account
+    if (route === 'claim' && req.method === 'POST') {
+      const user = await requireUser(req, res);
+      if (!user) return;
+      const body = parseBody(schemas.claimGuestOrdersSchema, await readJsonBody(req));
+      if (!(await rateLimit(req, res, 'track', user._id.toString()))) return;
+      sendJson(res, 200, { success: true, message: 'Success', data: await orderService.claimGuestOrders(user._id.toString(), body.receipts) });
+      return;
+    }
+
     // POST /orders — place COD order (guest or logged-in)
     if (!route && req.method === 'POST') {
       const body = parseBody(schemas.createOrderSchema, await readJsonBody(req));

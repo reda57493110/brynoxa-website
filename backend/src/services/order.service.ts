@@ -561,6 +561,40 @@ export async function getGuestOrderReceipt(orderNumber: string, receiptToken: st
   return order;
 }
 
+/**
+ * A guest ordered, then created an account (or signed in / used Google) on the same device: the
+ * orders they prove with their receipt key (kept by that browser only) move into the account.
+ * Only orders of guest records move — never another real account's — and never by phone alone.
+ */
+export async function claimGuestOrders(userId: string, receipts: { orderNumber: string; receiptToken: string }[]) {
+  const account = await User.findById(userId);
+  if (!account || account.isGuest || account.role !== 'customer') throw new ApiError(403, 'Only customer accounts can add orders');
+  const claimed: string[] = [];
+  for (const r of receipts.slice(0, 5)) {
+    const order = await Order.findOne({ orderNumber: r.orderNumber, receiptTokenHash: hashReceiptToken(r.receiptToken) });
+    if (!order) continue;
+    if (String(order.user) === String(account._id)) {
+      claimed.push(order.orderNumber);
+      continue;
+    }
+    const guest = await User.findById(order.user);
+    if (!guest || !guest.isGuest) continue;
+    order.user = account._id as Types.ObjectId;
+    order.timeline.push({ status: order.orderStatus, note: 'Added to the account the customer created', internal: true, at: new Date() });
+    await order.save();
+    // What the account is missing, from the guest details of this order
+    if (!account.phone && guest.phone) account.phone = guest.phone;
+    if (account.addresses.length === 0 && guest.addresses.length > 0) {
+      const a = guest.addresses[0];
+      account.addresses.push({ label: a.label, fullName: a.fullName, line1: a.line1, line2: a.line2, city: a.city, state: a.state, postalCode: a.postalCode, country: a.country, phone: a.phone, isDefault: true });
+    }
+    claimed.push(order.orderNumber);
+  }
+  if (account.isModified()) await account.save();
+  if (claimed.length) invalidateDashboardCache();
+  return { claimed };
+}
+
 /** Normalize Moroccan / international phone digits for comparison. */
 export function normalizePhoneDigits(phone: string) {
   let digits = String(phone || '').replace(/\D/g, '');

@@ -78,6 +78,10 @@ export const trackGuestOrder = asyncHandler(async (req: AuthRequest, res: Respon
   sendSuccess(res, await orderService.customerOrderViewWithPayment(order));
 });
 
+export const claimGuestOrders = asyncHandler(async (req: AuthRequest, res: Response) => {
+  sendSuccess(res, await orderService.claimGuestOrders(req.user!.userId, req.body.receipts));
+});
+
 export const cancelMyOrder = asyncHandler(async (req: AuthRequest, res: Response) => {
   const order = await orderService.cancelUserOrder(req.user!.userId, param(req, 'orderNumber'));
   sendSuccess(res, orderService.customerOrderView(order), 'Order cancelled');

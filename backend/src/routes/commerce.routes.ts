@@ -18,6 +18,7 @@ import {
   validateCouponSchema,
   guestOrderReceiptSchema,
   trackOrderSchema,
+  claimGuestOrdersSchema,
   couponSchema,
   settingsUpdateSchema,
   storageLimitSchema,
@@ -53,6 +54,8 @@ const router = Router();
 router.post('/orders', optionalAuth, orderLimiter, validate(createOrderSchema), refuseExpiredSession, order.createOrder);
 router.post('/orders/track', orderLimiter, validate(trackOrderSchema), order.trackGuestOrder);
 router.get('/orders', requireAuth, order.myOrders);
+// Guest orders of this device (receipt keys) into the account just created / signed in
+router.post('/orders/claim', requireAuth, orderLimiter, validate(claimGuestOrdersSchema), order.claimGuestOrders);
 router.post(
   '/orders/:orderNumber/receipt',
   orderLimiter,

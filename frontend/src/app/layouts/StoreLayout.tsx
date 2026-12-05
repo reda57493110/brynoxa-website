@@ -12,6 +12,7 @@ import { CookieBanner } from '@/components/legal/CookieBanner'
 import { useT } from '@/hooks/useT'
 import { useSiteContactSync } from '@/hooks/useSiteContactSync'
 import { useTrackingSync } from '@/hooks/useTrackingSync'
+import { useClaimGuestOrders } from '@/hooks/useClaimGuestOrders'
 
 const scrollPositions = new Map<string, number>()
 
@@ -26,6 +27,8 @@ function jumpTo(y: number) {
 export function StoreLayout() {
   useSiteContactSync()
   useTrackingSync()
+  // Guest orders of this tab move into the account once the customer signs up / signs in
+  useClaimGuestOrders()
   const location = useLocation()
   const navigationType = useNavigationType()
   const reduceMotion = useReducedMotion()

@@ -503,6 +503,7 @@ export const ar: Messages = {
     trackNotFound: 'تعذر العثور على طلب بهذه البيانات.',
     guestSaveNumber: 'احفظ رقم طلبك — سنرسل التحديثات أيضاً إلى البريد الذي استخدمته.',
     createAccountTrack: 'إنشاء حساب للتتبع',
+    addedToAccount: 'تمت إضافة طلبك كضيف إلى حسابك',
     qty: 'الكمية {qty}',
     orderLine: 'طلب {number} · {amount} مستحق عند التسليم',
     continueShopping: 'متابعة التسوق',

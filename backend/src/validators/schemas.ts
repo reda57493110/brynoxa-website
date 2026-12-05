@@ -280,6 +280,14 @@ export const guestOrderReceiptSchema = z.object({
   token: z.string().regex(/^[a-f0-9]{64}$/i, 'Invalid receipt token'),
 });
 
+/** Guest orders placed on this device, proven by their receipt key, moved into the signed-in account */
+export const claimGuestOrdersSchema = z.object({
+  receipts: z
+    .array(z.object({ orderNumber: z.string().trim().min(6).max(40), receiptToken: z.string().regex(/^[a-f0-9]{64}$/) }))
+    .min(1)
+    .max(5),
+});
+
 export const trackOrderSchema = z.object({
   /** Empty: lost order number → the orders made with this phone (short view) */
   orderNumber: z.union([z.string().trim().min(6).max(40), z.literal('')]).optional(),

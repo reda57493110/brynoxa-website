@@ -501,6 +501,7 @@ export const en = {
     trackNotFound: 'We could not find an order with those details.',
     guestSaveNumber: 'Save your order number — we’ll also email updates to the address you used.',
     createAccountTrack: 'Create an account to track',
+    addedToAccount: 'Your guest order was added to your account',
     qty: 'Qty {qty}',
     orderLine: 'Order {number} · {amount} due on delivery',
     continueShopping: 'Continue shopping',
