@@ -19,9 +19,3 @@ export function wordsFromPath(pathname: string) {
     .filter((w) => w.length >= 2 && !SKIP.has(w) && !/^[a-f0-9]{16,}$/.test(w))
   return words.slice(0, 4).join(' ')
 }
-
-/** Searches to try, widest match last: all the words, then fewer from the end (at most 3 tries). */
-export function searchSteps(words: string) {
-  const list = words.split(' ').filter(Boolean)
-  return [...new Set([list, list.slice(0, 2), list.slice(0, 1)].map((w) => w.join(' ')).filter(Boolean))]
-}

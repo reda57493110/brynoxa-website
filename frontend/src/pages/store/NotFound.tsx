@@ -6,7 +6,7 @@ import { Container } from '@/components/ui/Container'
 import { SiteIcon } from '@/components/ui/SiteIcon'
 import { useT } from '@/hooks/useT'
 import { useSeo } from '@/hooks/useSeo'
-import { searchSteps, wordsFromPath } from '@/lib/notFoundWords'
+import { wordsFromPath } from '@/lib/notFoundWords'
 
 const SHOWN = 4
 /** Unknown address: a real "not found" page (kept out of Google), with products to carry on shopping. */
@@ -19,14 +19,8 @@ export function NotFound() {
   // Products matching the old address first, otherwise the shop's best sellers (same list as the home page)
   const guessed = useQuery({
     queryKey: ['products', 'not-found', words],
-    // The search needs every word: "razer headset old" finds nothing, so try "razer headset", then "razer"
-    queryFn: async () => {
-      for (const q of searchSteps(words)) {
-        const found = (await productsApi.list({ q, inStock: true, limit: SHOWN })).data.data
-        if (found.length) return found
-      }
-      return []
-    },
+    // The shop search leaves out words that match nothing ("razer headset old" → razer headset)
+    queryFn: async () => (await productsApi.list({ q: words, inStock: true, limit: SHOWN })).data.data,
     enabled: words.length > 0,
     staleTime: 5 * 60_000,
   })

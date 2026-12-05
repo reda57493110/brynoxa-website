@@ -8,12 +8,6 @@ export function bestDiscount(products: Product[]) {
   }, 0)
 }
 
-/** Newest "added" date in the row. */
-export function latestAdded(products: Product[]) {
-  const times = products.map((p) => (p.createdAt ? Date.parse(p.createdAt) : NaN)).filter((n) => !Number.isNaN(n))
-  return times.length ? new Date(Math.max(...times)) : null
-}
-
 /** "Shop by budget" price bands, in DH (min included, max excluded). */
 export type Budget = { id: string; label: 'home.budgetUnder' | 'home.budgetBetween' | 'home.budgetOver'; min?: number; max?: number }
 

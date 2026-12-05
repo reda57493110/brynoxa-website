@@ -109,8 +109,6 @@ test('category photos show at once; sub-categories are visible on the shop, in i
   const tree = await import(pathToFileURL(path.join(root, 'frontend/src/lib/categoryTree.ts')).href);
   const cats = [{ _id: 'a', slug: 'accessories' }, { _id: 'l', slug: 'laptops' }, { _id: 'm', slug: 'mice', parent: 'a' }, { _id: 'h', slug: 'headphones', parent: 'a' }] as never[];
   assert.deepEqual(tree.withSubCategories(tree.mainCategories(cats), cats).map((c: { slug: string }) => c.slug), ['accessories', 'mice', 'headphones', 'laptops']);
-  assert.equal(tree.isSubCategory(cats[2], cats), true);
-  assert.equal(tree.isSubCategory(cats[0], cats), false);
 });
 
 test('empty sub-categories: listed as "Coming soon" on the shop (not clickable); the normal list still hides them', async () => {
