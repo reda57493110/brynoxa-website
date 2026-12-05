@@ -1,0 +1,21 @@
+/** 404 page: what the broken address was about, to suggest the closest products. */
+// Parts of an address that say nothing about what the visitor wanted
+const SKIP = new Set(['product', 'products', 'category', 'categories', 'shop', 'fr', 'ar', 'en', 'www', 'html', 'php', 'index'])
+
+/**
+ * Words to search from a broken address: "/product/asus-tuf-a15-old" → "asus tuf a15 old".
+ * Letters and numbers only, up to 4 words, so an old product link still finds its closest match.
+ */
+export function wordsFromPath(pathname: string) {
+  let path = pathname
+  try {
+    path = decodeURIComponent(pathname)
+  } catch {
+    /* a broken % sequence: keep it as written */
+  }
+  const words = path
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w.length >= 2 && !SKIP.has(w) && !/^[a-f0-9]{16,}$/.test(w))
+  return words.slice(-4).join(' ')
+}

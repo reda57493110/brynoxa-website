@@ -560,6 +560,8 @@ export const fr: Messages = {
     body: 'Le lien est peut-être ancien ou mal écrit. Le produit a peut-être aussi été retiré.',
     shop: 'Aller à la boutique',
     home: 'Accueil',
+    maybe: 'Vous cherchiez peut-être l’un de ces produits ?',
+    popular: 'Les plus demandés en ce moment',
   },
   searchBox: {
     recent: 'Recherches récentes',

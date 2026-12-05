@@ -557,6 +557,8 @@ export const en = {
     body: 'The link may be old or mistyped. The product may also be sold out and removed.',
     shop: 'Go to the shop',
     home: 'Home page',
+    maybe: 'Were you looking for one of these?',
+    popular: 'Popular right now',
   },
   searchBox: {
     recent: 'Recent searches',
